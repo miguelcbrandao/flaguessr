@@ -4,7 +4,8 @@ from game import new_game, next_country, answer_right, answer_wrong, is_over
 
 
 def main(page: ft.Page):
-    game  =  new_game(load_countries())
+    countries = load_countries()
+    game  =  new_game(countries)
     country = next_country(game)
     flag_code = ft.Text(country.code, size=60)
     answer_text = ft.Text("", size=30)
@@ -28,6 +29,8 @@ def main(page: ft.Page):
             button_right.visible=False
             button_wrong.visible=False
             flag_code.visible=False
+            button_restart.visible=True
+
             answer_text.value = "Game over"
             score_text.value = f"Score: {game.score} Lives: {game.lives}"
         else:
@@ -45,9 +48,21 @@ def main(page: ft.Page):
     def wrong_click(e):
         after_answer(False)
 
+    def play_again(e):
+        nonlocal game
+        game = new_game(countries)
+        country = next_country(game)
+        answer_text.value=""
+        score_text.value = f"Score: {game.score} Lives: {game.lives}"
+        flag_code.value = country.code
+        flag_code.visible=True
+        button_answer.visible=True
+        button_restart.visible=False
+
     button_answer = ft.Button("Show answer", on_click=show_answer)
     button_right = ft.Button("got it", on_click=right_click, visible=False)
     button_wrong = ft.Button("missed", on_click=wrong_click, visible=False)
+    button_restart = ft.Button("Play again", on_click=play_again, visible=False)
 
     page.add(
         score_text,
@@ -55,7 +70,8 @@ def main(page: ft.Page):
         answer_text,
         button_answer,
         button_right,
-        button_wrong
+        button_wrong,
+        button_restart
     )
 
 ft.run(main)
