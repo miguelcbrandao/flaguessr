@@ -2,13 +2,113 @@ import flet as ft
 from countries import load_countries
 from game import new_game, next_country, answer_right, answer_wrong, is_over
 
+# Treasure-map palette: dark ink on old paper, leather-like buttons.
+INK = "#3B2412"
+CREAM = "#F5E6C8"
+LEATHER = "#6B4226"
+MOSS = "#4F6B2E"
+WAX_RED = "#8B2E1F"
+HEART_RED = "#D62828"
+
+# Fonts. MAIN_FONT is the app-wide theme font (file in assets/fonts/).
+# NUMBER_FONT is only for the score: Fell draws digits at lowercase height
+# ("old-style" numerals), so the score uses a font with full-height digits.
+MAIN_FONT = "Fell"
+MAIN_FONT_FILE = "fonts/IMFellEnglishSC-Regular.ttf"
+NUMBER_FONT = "Roboto"
+
+# Text and icon sizes.
+TITLE_SIZE = 64
+ANSWER_SIZE = 30
+BUTTON_TEXT_SIZE = 24
+LABEL_SIZE = 24
+SCORE_SIZE = 40
+BUTTON_ICON_SIZE = 34
+HEART_SIZE = 32
+
+# Every screen uses the same old-paper background (assets/images/parchment.jpg).
+PARCHMENT = ft.BoxDecoration(
+    image=ft.DecorationImage(src="images/parchment.jpg", fit=ft.BoxFit.COVER)
+)
+
+
+def styled_button(label, color, on_click=None, visible=True, disabled=False, width=240, icon=None):
+    # One place defines how every button looks, so all screens stay consistent.
+    # With an icon, the button shows only the icon (label is unused).
+    if icon:
+        content = ft.Icon(icon, size=BUTTON_ICON_SIZE)
+    else:
+        content = ft.Text(label, size=BUTTON_TEXT_SIZE, weight=ft.FontWeight.BOLD)
+    return ft.Button(
+        content=content,
+        width=width,
+        height=56,
+        on_click=on_click,
+        visible=visible,
+        disabled=disabled,
+        style=ft.ButtonStyle(
+            bgcolor={
+                ft.ControlState.DEFAULT: color,
+                ft.ControlState.DISABLED: ft.Colors.with_opacity(0.35, color),
+            },
+            color={
+                ft.ControlState.DEFAULT: CREAM,
+                ft.ControlState.DISABLED: ft.Colors.with_opacity(0.7, CREAM),
+            },
+            shape=ft.RoundedRectangleBorder(radius=12),
+            side=ft.BorderSide(2, INK),
+            elevation=4,
+        ),
+    )
+
 
 def main(page: ft.Page):
+    page.fonts = {MAIN_FONT: MAIN_FONT_FILE}
+    page.theme = ft.Theme(font_family=MAIN_FONT)
     countries = load_countries()
     game = new_game(countries)
     country = next_country(game)
-    answer_text = ft.Text("", size=30, text_align=ft.TextAlign.CENTER)
-    score_text = ft.Text(f"Score: {game.score} Lives: {game.lives}")
+    answer_text = ft.Text(
+        "", size=ANSWER_SIZE, weight=ft.FontWeight.BOLD, color=INK, text_align=ft.TextAlign.CENTER
+    )
+    # Status bar: big score number on the left, one heart per remaining life on the right.
+    # The score sits inside a leather "badge" so it stands out.
+    score_number = ft.Text(
+        "0", size=SCORE_SIZE, weight=ft.FontWeight.BOLD, color=CREAM, font_family=NUMBER_FONT
+    )
+    score_badge = ft.Container(
+        content=score_number,
+        bgcolor=LEATHER,
+        border=ft.Border.all(2, INK),
+        border_radius=12,
+        padding=ft.Padding.symmetric(horizontal=16, vertical=0),
+    )
+    hearts = ft.Row(spacing=4)
+    status_bar = ft.Row(
+        width=324,
+        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        controls=[
+            ft.Row(
+                spacing=10,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=[
+                    ft.Text("Score", size=LABEL_SIZE, weight=ft.FontWeight.BOLD, color=INK),
+                    score_badge,
+                ],
+            ),
+            hearts,
+        ],
+    )
+
+    def update_status():
+        # The only place that turns score/lives into what's on screen.
+        score_number.value = str(game.score)
+        hearts.controls = [
+            ft.Icon(ft.Icons.FAVORITE, color=HEART_RED, size=HEART_SIZE) for _ in range(game.lives)
+        ]
+
+    update_status()
 
     def flag_src(country):
         return f"flags/{country.code.lower()}.svg"
@@ -18,14 +118,22 @@ def main(page: ft.Page):
     flag_image = ft.Image(
         src=flag_src(country), width=300, height=200, fit=ft.BoxFit.CONTAIN
     )
+    # The flag sits in a cream "frame", like a picture pinned to the map.
     flag_box = ft.Container(
-        content=flag_image, width=300, height=200, alignment=ft.Alignment.CENTER
+        content=flag_image,
+        width=324,
+        height=224,
+        padding=12,
+        alignment=ft.Alignment.CENTER,
+        bgcolor=CREAM,
+        border=ft.Border.all(3, INK),
+        border_radius=8,
     )
 
-    # Fixed-height slot for the answer: empty or a long two-line name
+    # Fixed-height slot for the answer: empty or a long three-line name
     # takes the same space, so the buttons below stay in place.
     answer_box = ft.Container(
-        content=answer_text, width=300, height=90, alignment=ft.Alignment.CENTER
+        content=answer_text, width=320, height=125, alignment=ft.Alignment.CENTER
     )
 
     def show_answer(e):
@@ -44,11 +152,10 @@ def main(page: ft.Page):
             button_answer.visible = False
             button_right.visible = False
             button_wrong.visible = False
-            flag_image.visible = False
+            flag_box.visible = False  # hide the whole frame, not just the flag
             button_restart.visible = True
 
             answer_text.value = "Game over"
-            score_text.value = f"Score: {game.score} Lives: {game.lives}"
         else:
             country = next_country(game)
             flag_image.src = flag_src(country)
@@ -57,7 +164,7 @@ def main(page: ft.Page):
             button_right.visible = False
             button_wrong.visible = False
 
-        score_text.value = f"Score: {game.score} Lives: {game.lives}"
+        update_status()
 
     def right_click(e):
         after_answer(True)
@@ -70,9 +177,9 @@ def main(page: ft.Page):
         game = new_game(countries)
         country = next_country(game)
         answer_text.value = ""
-        score_text.value = f"Score: {game.score} Lives: {game.lives}"
+        update_status()
         flag_image.src = flag_src(country)
-        flag_image.visible = True
+        flag_box.visible = True
         button_answer.visible = True
         button_restart.visible = False
 
@@ -88,17 +195,16 @@ def main(page: ft.Page):
         page.views.append(
             ft.View(
                 route="/",
+                decoration=PARCHMENT,
+                bgcolor=ft.Colors.TRANSPARENT,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 vertical_alignment=ft.MainAxisAlignment.CENTER,
                 spacing=30,
                 controls=[
-                    ft.Text("Flaguessr", size=48, weight=ft.FontWeight.BOLD),
-                    ft.Button(
-                        content=ft.Text("Flags", size=20),
-                        width=220,
-                        height=56,
-                        on_click=start_flags,
-                    ),
+                    ft.Text("Flaguessr", size=TITLE_SIZE, weight=ft.FontWeight.BOLD, color=INK),
+                    styled_button("Flags", LEATHER, on_click=start_flags),
+                    # Visible but disabled until the capitals mode exists.
+                    styled_button("Capitals", LEATHER, disabled=True),
                 ],
             )
         )
@@ -108,8 +214,13 @@ def main(page: ft.Page):
             page.views.append(
                 ft.View(
                     route="/flags",
+                    decoration=PARCHMENT,
+                    bgcolor=ft.Colors.TRANSPARENT,
                     appbar=ft.AppBar(
-                        title=ft.Text("Flags"),
+                        title=ft.Text("Flags", weight=ft.FontWeight.BOLD),
+                        center_title=True,
+                        bgcolor=LEATHER,
+                        color=CREAM,
                         actions=[
                             ft.IconButton(ft.Icons.HOME, on_click=lambda: page.navigate("/")),
                         ],
@@ -121,7 +232,7 @@ def main(page: ft.Page):
                                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                                 spacing=20,
                                 controls=[
-                                    score_text,
+                                    status_bar,
                                     flag_box,
                                     answer_box,
                                     # Only one of these is visible at a time, and they
@@ -147,10 +258,14 @@ def main(page: ft.Page):
         page.views.remove(e.view)
         page.navigate(page.views[-1].route)
 
-    button_answer = ft.Button("Show answer", on_click=show_answer)
-    button_right = ft.Button("got it", on_click=right_click, visible=False)
-    button_wrong = ft.Button("missed", on_click=wrong_click, visible=False)
-    button_restart = ft.Button("Play again", on_click=reset_game, visible=False)
+    button_answer = styled_button("Show answer", LEATHER, on_click=show_answer)
+    button_right = styled_button(
+        "got it", MOSS, on_click=right_click, visible=False, width=150, icon=ft.Icons.CHECK
+    )
+    button_wrong = styled_button(
+        "missed", WAX_RED, on_click=wrong_click, visible=False, width=150, icon=ft.Icons.CLOSE
+    )
+    button_restart = styled_button("Play again", LEATHER, on_click=reset_game, visible=False)
 
     page.on_route_change = route_change
     page.on_view_pop = view_pop
