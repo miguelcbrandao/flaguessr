@@ -7,13 +7,26 @@ def main(page: ft.Page):
     countries = load_countries()
     game = new_game(countries)
     country = next_country(game)
-    answer_text = ft.Text("", size=30)
+    answer_text = ft.Text("", size=30, text_align=ft.TextAlign.CENTER)
     score_text = ft.Text(f"Score: {game.score} Lives: {game.lives}")
 
     def flag_src(country):
         return f"flags/{country.code.lower()}.svg"
 
-    flag_image = ft.Image(src=flag_src(country), width=300)
+    # Flags have different proportions. A fixed box with fit=CONTAIN scales each
+    # flag to fit inside it, so the flag's size never pushes the buttons around.
+    flag_image = ft.Image(
+        src=flag_src(country), width=300, height=200, fit=ft.BoxFit.CONTAIN
+    )
+    flag_box = ft.Container(
+        content=flag_image, width=300, height=200, alignment=ft.Alignment.CENTER
+    )
+
+    # Fixed-height slot for the answer: empty or a long two-line name
+    # takes the same space, so the buttons below stay in place.
+    answer_box = ft.Container(
+        content=answer_text, width=300, height=90, alignment=ft.Alignment.CENTER
+    )
 
     def show_answer(e):
         answer_text.value = game.current.name
@@ -75,9 +88,17 @@ def main(page: ft.Page):
         page.views.append(
             ft.View(
                 route="/",
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                vertical_alignment=ft.MainAxisAlignment.CENTER,
+                spacing=30,
                 controls=[
-                    ft.Text("Home"),
-                    ft.Button("Flags", on_click=start_flags),
+                    ft.Text("Flaguessr", size=48, weight=ft.FontWeight.BOLD),
+                    ft.Button(
+                        content=ft.Text("Flags", size=20),
+                        width=220,
+                        height=56,
+                        on_click=start_flags,
+                    ),
                 ],
             )
         )
@@ -93,18 +114,26 @@ def main(page: ft.Page):
                             ft.IconButton(ft.Icons.HOME, on_click=lambda: page.navigate("/")),
                         ],
                     ),
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                     controls=[
                         ft.SafeArea(
                             content=ft.Column(
+                                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                                spacing=20,
                                 controls=[
                                     score_text,
-                                    flag_image,
-                                    answer_text,
+                                    flag_box,
+                                    answer_box,
+                                    # Only one of these is visible at a time, and they
+                                    # all sit in the same spot under the answer.
                                     button_answer,
-                                    button_right,
-                                    button_wrong,
+                                    ft.Row(
+                                        controls=[button_right, button_wrong],
+                                        alignment=ft.MainAxisAlignment.CENTER,
+                                        spacing=20,
+                                    ),
                                     button_restart,
-                                ]
+                                ],
                             )
                         )
                     ],
