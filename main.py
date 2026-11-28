@@ -90,23 +90,12 @@ def button_style(color):
 
 def styled_button(
     label, color, on_click=None, visible=True, disabled=False, width=BUTTON_WIDTH,
-    icon=None, label_icon=None, label_icon_color=None,
+    icon=None,
 ):
     # One place defines how every button looks, so all screens stay consistent.
     # icon: the button shows only that icon (label is unused).
-    # label_icon: the button shows the label followed by that icon ("Flags - ♥").
     if icon:
         content = ft.Icon(icon, size=BUTTON_ICON_SIZE)
-    elif label_icon:
-        content = ft.Row(
-            alignment=ft.MainAxisAlignment.CENTER,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            spacing=8,
-            controls=[
-                ft.Text(label, size=BUTTON_TEXT_SIZE, weight=ft.FontWeight.BOLD),
-                ft.Icon(label_icon, size=BUTTON_TEXT_SIZE, color=label_icon_color),
-            ],
-        )
     else:
         content = ft.Text(label, size=BUTTON_TEXT_SIZE, weight=ft.FontWeight.BOLD)
     return ft.Button(
@@ -159,7 +148,9 @@ def main(page: ft.Page):
     quiz = "flags"  # "flags": guess the country; "capitals": guess its capital
     unlimited_lives = False
     flag_count = None  # None = all countries
-    capitals_unlimited = False  # the lives choice on the Capitals setup screen
+    # The lives choice on each mode's setup screen (False = lives, True = no lives).
+    # Each screen remembers its own, so switching modes doesn't reset the other.
+    lives_choice = {"flags": False, "capitals": False}
 
     game = new_game(countries)
     country = next_country(game)
@@ -352,76 +343,52 @@ def main(page: ft.Page):
         button_restart.visible = False
         show_question()
 
-    # Each mode has a route prefix: "/flags" (with lives), "/nolives" and "/capitals".
+    # Each mode has a route prefix: "/flags" and "/capitals".
     # "<prefix>" is its setup screen, "<prefix>/game" its game screen.
-    def start_game(unlimited, count, mode="flags"):
+    def start_game(mode, count):
         nonlocal unlimited_lives, flag_count, quiz
         quiz = mode
-        unlimited_lives = unlimited
+        unlimited_lives = lives_choice[mode]
         flag_count = count
         reset_game()
-        if mode == "capitals":
-            prefix = "/capitals"
-        else:
-            prefix = "/nolives" if unlimited else "/flags"
-        page.navigate(f"{prefix}/game")
+        page.navigate(f"/{mode}/game")
 
-    def count_button(count, unlimited):
-        # One button per option on a "how many flags?" screen.
-        label = "All" if count is None else str(count)
-        return styled_button(label, LEATHER, on_click=lambda: start_game(unlimited, count))
+    # Setup screens: pick lives (heart) or no lives (infinity), then how many.
+    # Each mode's two lives buttons are created once, so picking one can fade the other.
+    lives_buttons = {}
 
-    # Capitals setup screen: pick lives (heart) or no lives (infinity), then how many.
-    # The two lives buttons are created once so picking one can restyle both.
-    def pick_capitals_lives(unlimited):
-        nonlocal capitals_unlimited
-        capitals_unlimited = unlimited
-        capitals_lives_button.opacity = 0.45 if unlimited else 1
-        capitals_no_lives_button.opacity = 1 if unlimited else 0.45
+    def pick_lives(mode, unlimited):
+        lives_choice[mode] = unlimited
+        with_lives, without_lives = lives_buttons[mode]
+        with_lives.opacity = 0.45 if unlimited else 1
+        without_lives.opacity = 1 if unlimited else 0.45
 
-    capitals_lives_button = styled_button(
-        "", LEATHER, on_click=lambda: pick_capitals_lives(False), width=HALF_BUTTON_WIDTH,
-        icon=ft.Icons.FAVORITE,
-    )
-    capitals_no_lives_button = styled_button(
-        "", LEATHER, on_click=lambda: pick_capitals_lives(True), width=HALF_BUTTON_WIDTH,
-        icon=ft.Icons.ALL_INCLUSIVE,
-    )
-    capitals_lives_button.content.color = HEART_RED
-    pick_capitals_lives(False)
+    def lives_handler(mode, unlimited):
+        # A zero-argument handler. (A `lambda m=mode: ...` would not work: Flet sees
+        # one parameter and passes the click event into it, replacing `m`.)
+        return lambda: pick_lives(mode, unlimited)
 
-    def capitals_count_button(count):
-        # Reads capitals_unlimited when tapped, so it uses the latest lives choice.
-        label = "All" if count is None else str(count)
-        return styled_button(
-            label, LEATHER, on_click=lambda: start_game(capitals_unlimited, count, "capitals")
+    for mode in ("flags", "capitals"):
+        with_lives = styled_button(
+            "", LEATHER, on_click=lives_handler(mode, False), width=HALF_BUTTON_WIDTH,
+            icon=ft.Icons.FAVORITE,
         )
-
-    def capitals_view():
-        return ft.View(
-            route="/capitals",
-            decoration=PARCHMENT,
-            bgcolor=ft.Colors.TRANSPARENT,
-            appbar=app_bar("Capitals"),
-            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            vertical_alignment=ft.MainAxisAlignment.CENTER,
-            spacing=GAP,
-            controls=[
-                ft.Text("Lives?", size=SUBTITLE_SIZE, weight=ft.FontWeight.BOLD, color=INK),
-                ft.Row(
-                    controls=[capitals_lives_button, capitals_no_lives_button],
-                    spacing=GAP,
-                    alignment=ft.MainAxisAlignment.CENTER,
-                ),
-                ft.Text("How many countries?", size=SUBTITLE_SIZE, weight=ft.FontWeight.BOLD, color=INK),
-                *[capitals_count_button(count) for count in FLAG_COUNT_OPTIONS],
-            ],
+        with_lives.content.color = HEART_RED
+        without_lives = styled_button(
+            "", LEATHER, on_click=lives_handler(mode, True), width=HALF_BUTTON_WIDTH,
+            icon=ft.Icons.ALL_INCLUSIVE,
         )
+        lives_buttons[mode] = (with_lives, without_lives)
+        pick_lives(mode, False)
 
-    def count_view(prefix, title, unlimited):
-        # The "how many flags?" screen of one mode.
+    def count_button(mode, count):
+        # Starts the game with whatever lives choice is selected when tapped.
+        label = "All" if count is None else str(count)
+        return styled_button(label, LEATHER, on_click=lambda: start_game(mode, count))
+
+    def setup_view(mode, title, count_question):
         return ft.View(
-            route=prefix,
+            route=f"/{mode}",
             decoration=PARCHMENT,
             bgcolor=ft.Colors.TRANSPARENT,
             appbar=app_bar(title),
@@ -429,8 +396,14 @@ def main(page: ft.Page):
             vertical_alignment=ft.MainAxisAlignment.CENTER,
             spacing=GAP,
             controls=[
-                ft.Text("How many flags?", size=SUBTITLE_SIZE, weight=ft.FontWeight.BOLD, color=INK),
-                *[count_button(count, unlimited) for count in FLAG_COUNT_OPTIONS],
+                ft.Text("Lives?", size=SUBTITLE_SIZE, weight=ft.FontWeight.BOLD, color=INK),
+                ft.Row(
+                    controls=list(lives_buttons[mode]),
+                    spacing=GAP,
+                    alignment=ft.MainAxisAlignment.CENTER,
+                ),
+                ft.Text(count_question, size=SUBTITLE_SIZE, weight=ft.FontWeight.BOLD, color=INK),
+                *[count_button(mode, count) for count in FLAG_COUNT_OPTIONS],
             ],
         )
 
@@ -457,14 +430,7 @@ def main(page: ft.Page):
             spacing=HOME_GAP,
             controls=[
                 ft.Text("Flaguessr", size=TITLE_SIZE, weight=ft.FontWeight.BOLD, color=INK),
-                styled_button(
-                    "Flags -", LEATHER, on_click=lambda: page.navigate("/flags"),
-                    label_icon=ft.Icons.FAVORITE, label_icon_color=HEART_RED,
-                ),
-                styled_button(
-                    "Flags -", LEATHER, on_click=lambda: page.navigate("/nolives"),
-                    label_icon=ft.Icons.ALL_INCLUSIVE,
-                ),
+                styled_button("Flags", LEATHER, on_click=lambda: page.navigate("/flags")),
                 styled_button("Capitals", LEATHER, on_click=lambda: page.navigate("/capitals")),
             ],
         ),
@@ -486,21 +452,16 @@ def main(page: ft.Page):
             )
         )
 
-        # Each mode's "how many flags?" screen sits on top of home, so the back
-        # gesture from its game returns there, and from there returns home.
+        # Each mode's setup screen sits on top of home, so the back gesture from
+        # its game returns there, and from there returns home.
         if page.route.startswith("/flags"):
-            page.views.append(count_view("/flags", "Flags", unlimited=False))
-        if page.route.startswith("/nolives"):
-            page.views.append(count_view("/nolives", "No lives", unlimited=True))
+            page.views.append(setup_view("flags", "Flags", "How many flags?"))
         if page.route.startswith("/capitals"):
-            page.views.append(capitals_view())
+            page.views.append(setup_view("capitals", "Capitals", "How many countries?"))
 
         # The game screen goes on top, for any mode. All use the same controls.
-        if page.route in ("/flags/game", "/nolives/game", "/capitals/game"):
-            if quiz == "capitals":
-                title = "Capitals"
-            else:
-                title = "No lives" if unlimited_lives else "Flags"
+        if page.route in ("/flags/game", "/capitals/game"):
+            title = "Capitals" if quiz == "capitals" else "Flags"
             page.views.append(
                 ft.View(
                     route=page.route,
