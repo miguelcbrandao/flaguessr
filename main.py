@@ -7,9 +7,13 @@ def main(page: ft.Page):
     countries = load_countries()
     game  =  new_game(countries)
     country = next_country(game)
-    flag_code = ft.Text(country.code, size=60)
     answer_text = ft.Text("", size=30)
     score_text = ft.Text(f"Score: {game.score} Lives: {game.lives}")
+
+    def flag_src(country):
+        return f"flags/{country.code.lower()}.svg"
+
+    flag_image = ft.Image(src=flag_src(country), width=300)
 
     def show_answer(e):
         answer_text.value = game.current.name
@@ -28,14 +32,14 @@ def main(page: ft.Page):
             button_answer.visible=False
             button_right.visible=False
             button_wrong.visible=False
-            flag_code.visible=False
+            flag_image.visible=False
             button_restart.visible=True
 
             answer_text.value = "Game over"
             score_text.value = f"Score: {game.score} Lives: {game.lives}"
         else:
             country = next_country(game)
-            flag_code.value = country.code
+            flag_image.src = flag_src(country)
             answer_text.value = ""
             button_answer.visible=True
             button_right.visible=False
@@ -54,8 +58,8 @@ def main(page: ft.Page):
         country = next_country(game)
         answer_text.value=""
         score_text.value = f"Score: {game.score} Lives: {game.lives}"
-        flag_code.value = country.code
-        flag_code.visible=True
+        flag_image.src = flag_src(country)
+        flag_image.visible=True
         button_answer.visible=True
         button_restart.visible=False
 
@@ -66,7 +70,7 @@ def main(page: ft.Page):
 
     page.add(
         score_text,
-        flag_code,
+        flag_image,
         answer_text,
         button_answer,
         button_right,
@@ -74,4 +78,4 @@ def main(page: ft.Page):
         button_restart
     )
 
-ft.run(main)
+ft.run(main, assets_dir="assets")
