@@ -17,10 +17,14 @@ class Game:
     # are always enough of them, even on the last flag when `remaining` is empty.
     pool: list[Country] = field(default_factory=list)
     choices: list[Country] = field(default_factory=list)  # options for `current`
+    # Which Country field the options are judged by: "name" (Flags) or "capital"
+    # (Capitals). Two options never share the same text in this field.
+    answer_field: str = "name"
 
 
 def new_game(
-    countries: list[Country], unlimited_lives: bool = False, flag_count: int | None = None
+    countries: list[Country], unlimited_lives: bool = False, flag_count: int | None = None,
+    answer_field: str = "name",
 ) -> Game:
     """Copy and shuffle the countries. flag_count keeps only that many (None = all)."""
     remaining = countries.copy()
@@ -30,7 +34,7 @@ def new_game(
     lives = None if unlimited_lives else STARTING_LIVES
     return Game(
         remaining=remaining, current=None, score=0, lives=lives, total=len(remaining),
-        pool=countries.copy(),
+        pool=countries.copy(), answer_field=answer_field,
     )
 
 
@@ -39,16 +43,26 @@ def next_country(game: Game) -> Country | None:
     if not game.remaining:
         return None
     game.current = game.remaining.pop()
-    game.choices = make_choices(game.current, game.pool)
+    game.choices = make_choices(game.current, game.pool, game.answer_field)
     return game.current
 
 
-def make_choices(correct: Country, pool: list[Country]) -> list[Country]:
+def make_choices(
+    correct: Country, pool: list[Country], answer_field: str = "name"
+) -> list[Country]:
     """The correct country plus random wrong ones, in random order.
 
     Two separate draws: which countries are the wrong answers (random from the
-    pool, never the correct one, no repeats) and where the correct one goes."""
-    others = [c for c in pool if c.code != correct.code]
+    pool, never the correct one, no repeats) and where the correct one goes.
+    No two options show the same text: Jamaica and Norfolk Island both have
+    "Kingston" as capital, so only one of them can appear."""
+    seen = {getattr(correct, answer_field)}
+    others = []
+    for country in pool:
+        text = getattr(country, answer_field)
+        if text and text not in seen:
+            seen.add(text)
+            others.append(country)
     wrong = random.sample(others, min(CHOICES_COUNT - 1, len(others)))
     position = random.randint(0, len(wrong))
     return wrong[:position] + [correct] + wrong[position:]

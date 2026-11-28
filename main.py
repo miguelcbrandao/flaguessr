@@ -2,7 +2,7 @@ import asyncio
 import time
 
 import flet as ft
-from countries import load_countries
+from countries import load_countries, with_capitals
 from game import new_game, next_country, flags_shown, answer, is_over, is_won
 
 # Treasure-map palette: dark ink on old paper, leather-like buttons.
@@ -31,6 +31,7 @@ PROGRESS_SIZE = 20
 BUTTON_ICON_SIZE = 34
 CHOICE_TEXT_SIZE = 18  # country names on the answer buttons
 CHOICE_MAX_LINES = 2  # longer names are cut with "…" so every button keeps its size
+QUESTION_SIZE = 26  # the country name asked about in Capitals mode
 # Sized so 5 hearts and a 4-digit score (max is 2500) fit in one row.
 HEART_SIZE = 24
 
@@ -49,6 +50,8 @@ BUTTON_WIDTH = 240
 BUTTON_HEIGHT = 56
 HALF_BUTTON_WIDTH = (CONTENT_WIDTH - GAP) // 2  # two answer buttons share one row
 CHOICE_HEIGHT = 72  # fits CHOICE_MAX_LINES lines at CHOICE_TEXT_SIZE
+QUESTION_HEIGHT = 70  # fits a two-line country name at QUESTION_SIZE
+CHOICE_PADDING = 6  # side padding inside answer buttons
 CORNER_RADIUS = 12
 
 # Opening fade-in. The wait is a guess at how long the font takes to load:
@@ -59,7 +62,7 @@ FADE_IN_MS = 400
 # After an answer, how long the right/wrong colors stay before the next flag.
 FEEDBACK_S = 0.5
 
-# "No lives" mode: how many flags the player can choose (None = all countries).
+# How many flags the player can choose in every mode (None = all countries).
 FLAG_COUNT_OPTIONS = [10, 25, 50, 100, None]
 
 # Every screen uses the same old-paper background (assets/images/parchment.jpg).
@@ -132,19 +135,31 @@ def choice_button(on_click):
         width=HALF_BUTTON_WIDTH,
         height=CHOICE_HEIGHT,
         on_click=on_click,
-        style=button_style(LEATHER),
+        style=choice_style(LEATHER),
     )
+
+
+def choice_style(color):
+    # Answer buttons use less side padding than the default, so long single words
+    # ("Antananarivo", "Ouagadougou") fit on one line instead of breaking mid-word.
+    style = button_style(color)
+    style.padding = ft.Padding.symmetric(horizontal=CHOICE_PADDING, vertical=0)
+    return style
 
 
 def main(page: ft.Page):
     page.fonts = {MAIN_FONT: MAIN_FONT_FILE}
     page.theme = ft.Theme(font_family=MAIN_FONT)
     countries = load_countries()
+    # Capitals mode only asks about countries that have a capital.
+    capital_countries = with_capitals(countries)
 
     # Settings of the current mode, used by every new game until the mode changes.
     # They live here, not in game.py: which mode is picked is an interface choice.
+    quiz = "flags"  # "flags": guess the country; "capitals": guess its capital
     unlimited_lives = False
     flag_count = None  # None = all countries
+    capitals_unlimited = False  # the lives choice on the Capitals setup screen
 
     game = new_game(countries)
     country = next_country(game)
@@ -223,6 +238,16 @@ def main(page: ft.Page):
         border_radius=8,
     )
 
+    # Capitals mode: the country being asked about, under its flag.
+    question_text = ft.Text(
+        "", size=QUESTION_SIZE, weight=ft.FontWeight.BOLD, color=INK,
+        text_align=ft.TextAlign.CENTER, max_lines=2, overflow=ft.TextOverflow.ELLIPSIS,
+    )
+    question_box = ft.Container(
+        content=question_text, width=CONTENT_WIDTH, height=QUESTION_HEIGHT,
+        alignment=ft.Alignment.CENTER, visible=False,
+    )
+
     # End-of-game message ("You've won!" / "Game over" + score). Only shown at the end.
     answer_box = ft.Container(
         content=answer_text, width=CONTENT_WIDTH, height=ANSWER_HEIGHT, alignment=ft.Alignment.CENTER
@@ -254,9 +279,11 @@ def main(page: ft.Page):
         nonlocal showing_feedback
         showing_feedback = False
         flag_image.src = flag_src(game.current)
+        question_text.value = game.current.name
         for button, country in zip(choice_buttons, game.choices):
-            button.content.value = country.name
-            button.style = button_style(LEATHER)
+            # The country's name (Flags) or its capital (Capitals).
+            button.content.value = getattr(country, game.answer_field)
+            button.style = choice_style(LEATHER)
             button.visible = True
         for button in choice_buttons[len(game.choices):]:
             button.visible = False
@@ -264,6 +291,7 @@ def main(page: ft.Page):
     def show_end():
         # End phase: hide the flag and options, show the result and "Play again".
         flag_box.visible = False  # hide the whole frame, not just the flag
+        question_box.visible = False
         choices_grid.visible = False
         answer_box.visible = True
         button_restart.visible = True
@@ -285,9 +313,9 @@ def main(page: ft.Page):
         # Feedback phase: the correct option turns green; a wrong pick turns red.
         for button, country in zip(choice_buttons, game.choices):
             if country == game.current:
-                button.style = button_style(MOSS)
+                button.style = choice_style(MOSS)
             elif country == picked:
-                button.style = button_style(WAX_RED)
+                button.style = choice_style(WAX_RED)
         update_status()
         page.update()
         await asyncio.sleep(FEEDBACK_S)
@@ -308,29 +336,87 @@ def main(page: ft.Page):
     def reset_game():
         # Starts a new game with the current mode settings ("Play again" keeps them).
         nonlocal game
-        game = new_game(countries, unlimited_lives=unlimited_lives, flag_count=flag_count)
+        if quiz == "capitals":
+            game = new_game(
+                capital_countries, unlimited_lives=unlimited_lives, flag_count=flag_count,
+                answer_field="capital",
+            )
+        else:
+            game = new_game(countries, unlimited_lives=unlimited_lives, flag_count=flag_count)
         next_country(game)
         update_status()
         flag_box.visible = True
+        question_box.visible = quiz == "capitals"
         choices_grid.visible = True
         answer_box.visible = False
         button_restart.visible = False
         show_question()
 
-    # Each mode has a route prefix: "/flags" (with lives) and "/nolives".
-    # "<prefix>" is its "how many flags?" screen, "<prefix>/game" its game screen.
-    def start_game(unlimited, count):
-        nonlocal unlimited_lives, flag_count
+    # Each mode has a route prefix: "/flags" (with lives), "/nolives" and "/capitals".
+    # "<prefix>" is its setup screen, "<prefix>/game" its game screen.
+    def start_game(unlimited, count, mode="flags"):
+        nonlocal unlimited_lives, flag_count, quiz
+        quiz = mode
         unlimited_lives = unlimited
         flag_count = count
         reset_game()
-        prefix = "/nolives" if unlimited else "/flags"
+        if mode == "capitals":
+            prefix = "/capitals"
+        else:
+            prefix = "/nolives" if unlimited else "/flags"
         page.navigate(f"{prefix}/game")
 
     def count_button(count, unlimited):
         # One button per option on a "how many flags?" screen.
         label = "All" if count is None else str(count)
         return styled_button(label, LEATHER, on_click=lambda: start_game(unlimited, count))
+
+    # Capitals setup screen: pick lives (heart) or no lives (infinity), then how many.
+    # The two lives buttons are created once so picking one can restyle both.
+    def pick_capitals_lives(unlimited):
+        nonlocal capitals_unlimited
+        capitals_unlimited = unlimited
+        capitals_lives_button.opacity = 0.45 if unlimited else 1
+        capitals_no_lives_button.opacity = 1 if unlimited else 0.45
+
+    capitals_lives_button = styled_button(
+        "", LEATHER, on_click=lambda: pick_capitals_lives(False), width=HALF_BUTTON_WIDTH,
+        icon=ft.Icons.FAVORITE,
+    )
+    capitals_no_lives_button = styled_button(
+        "", LEATHER, on_click=lambda: pick_capitals_lives(True), width=HALF_BUTTON_WIDTH,
+        icon=ft.Icons.ALL_INCLUSIVE,
+    )
+    capitals_lives_button.content.color = HEART_RED
+    pick_capitals_lives(False)
+
+    def capitals_count_button(count):
+        # Reads capitals_unlimited when tapped, so it uses the latest lives choice.
+        label = "All" if count is None else str(count)
+        return styled_button(
+            label, LEATHER, on_click=lambda: start_game(capitals_unlimited, count, "capitals")
+        )
+
+    def capitals_view():
+        return ft.View(
+            route="/capitals",
+            decoration=PARCHMENT,
+            bgcolor=ft.Colors.TRANSPARENT,
+            appbar=app_bar("Capitals"),
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            vertical_alignment=ft.MainAxisAlignment.CENTER,
+            spacing=GAP,
+            controls=[
+                ft.Text("Lives?", size=SUBTITLE_SIZE, weight=ft.FontWeight.BOLD, color=INK),
+                ft.Row(
+                    controls=[capitals_lives_button, capitals_no_lives_button],
+                    spacing=GAP,
+                    alignment=ft.MainAxisAlignment.CENTER,
+                ),
+                ft.Text("How many countries?", size=SUBTITLE_SIZE, weight=ft.FontWeight.BOLD, color=INK),
+                *[capitals_count_button(count) for count in FLAG_COUNT_OPTIONS],
+            ],
+        )
 
     def count_view(prefix, title, unlimited):
         # The "how many flags?" screen of one mode.
@@ -379,8 +465,7 @@ def main(page: ft.Page):
                     "Flags -", LEATHER, on_click=lambda: page.navigate("/nolives"),
                     label_icon=ft.Icons.ALL_INCLUSIVE,
                 ),
-                # Visible but disabled until the capitals mode exists.
-                styled_button("Capitals", LEATHER, disabled=True),
+                styled_button("Capitals", LEATHER, on_click=lambda: page.navigate("/capitals")),
             ],
         ),
     )
@@ -407,15 +492,21 @@ def main(page: ft.Page):
             page.views.append(count_view("/flags", "Flags", unlimited=False))
         if page.route.startswith("/nolives"):
             page.views.append(count_view("/nolives", "No lives", unlimited=True))
+        if page.route.startswith("/capitals"):
+            page.views.append(capitals_view())
 
-        # The game screen goes on top, for either mode. Both use the same controls.
-        if page.route in ("/flags/game", "/nolives/game"):
+        # The game screen goes on top, for any mode. All use the same controls.
+        if page.route in ("/flags/game", "/nolives/game", "/capitals/game"):
+            if quiz == "capitals":
+                title = "Capitals"
+            else:
+                title = "No lives" if unlimited_lives else "Flags"
             page.views.append(
                 ft.View(
                     route=page.route,
                     decoration=PARCHMENT,
                     bgcolor=ft.Colors.TRANSPARENT,
-                    appbar=app_bar("No lives" if unlimited_lives else "Flags"),
+                    appbar=app_bar(title),
                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                     controls=[
                         ft.SafeArea(
@@ -426,6 +517,7 @@ def main(page: ft.Page):
                                     status_bar,
                                     progress_row,
                                     flag_box,
+                                    question_box,
                                     # Question/feedback phases show the choices;
                                     # the end phase shows the result and "Play again".
                                     choices_grid,

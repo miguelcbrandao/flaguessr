@@ -295,3 +295,35 @@ def test_answer_with_wrong_choice_costs_a_life():
     assert answer(game, wrong) is False
     assert game.score == 15
     assert game.lives == STARTING_LIVES - 1
+
+
+# --- capitals mode -------------------------------------------------------------
+
+def make_capital_countries(n):
+    return [Country(name=f"Country {i}", code=f"C{i}", capital=f"City {i}") for i in range(n)]
+
+
+def test_capitals_mode_options_have_unique_capitals():
+    # Two countries share a capital (like Jamaica and Norfolk Island, both
+    # "Kingston"): the options must never show the same capital twice.
+    countries = make_capital_countries(6)
+    countries.append(Country(name="Twin", code="TW", capital="City 0"))
+    for _ in range(100):
+        choices = make_choices(countries[0], countries, answer_field="capital")
+        capitals = [c.capital for c in choices]
+        assert len(capitals) == len(set(capitals))
+        assert countries[0] in choices
+
+
+def test_capitals_mode_skips_countries_without_a_capital():
+    countries = make_capital_countries(3) + [Country(name="Nowhere", code="NW")]
+    for _ in range(50):
+        choices = make_choices(countries[0], countries, answer_field="capital")
+        assert all(c.capital for c in choices)
+
+
+def test_new_game_passes_answer_field_to_choices():
+    game = new_game(make_capital_countries(10), answer_field="capital")
+    next_country(game)
+    assert game.answer_field == "capital"
+    assert game.current in game.choices
