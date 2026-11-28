@@ -22,11 +22,8 @@ def main(page: ft.Page):
         button_wrong.visible=True
 
     def after_answer(output: bool):
-        #if right answer button clicked: call answer_right()
         if output: answer_right(game)
-        #else if wrong answer button clicked: call answer_wrong()
         else: answer_wrong(game)
-        #check wether is_over, and proceeds (call game over, or call next country)
         if is_over(game):
             #show game over screen
             button_answer.visible=False
