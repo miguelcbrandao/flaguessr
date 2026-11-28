@@ -26,13 +26,29 @@ SCORE_SIZE = 40
 BUTTON_ICON_SIZE = 34
 HEART_SIZE = 32
 
+# Layout. Sizes that depend on each other are computed, not typed twice:
+# change FLAG_WIDTH and the frame, status bar, answer box and buttons follow.
+FLAG_WIDTH = 300
+FLAG_HEIGHT = 200
+FRAME_PADDING = 12
+FRAME_WIDTH = FLAG_WIDTH + 2 * FRAME_PADDING
+FRAME_HEIGHT = FLAG_HEIGHT + 2 * FRAME_PADDING
+CONTENT_WIDTH = FRAME_WIDTH  # everything on the game screen lines up with the frame
+ANSWER_HEIGHT = 125  # fits a three-line country name at ANSWER_SIZE
+GAP = 20  # space between elements on the game screen
+HOME_GAP = 30  # space between title and buttons on the home screen
+BUTTON_WIDTH = 240
+BUTTON_HEIGHT = 56
+HALF_BUTTON_WIDTH = (CONTENT_WIDTH - GAP) // 2  # check/X buttons share one row
+CORNER_RADIUS = 12
+
 # Every screen uses the same old-paper background (assets/images/parchment.jpg).
 PARCHMENT = ft.BoxDecoration(
     image=ft.DecorationImage(src="images/parchment.jpg", fit=ft.BoxFit.COVER)
 )
 
 
-def styled_button(label, color, on_click=None, visible=True, disabled=False, width=240, icon=None):
+def styled_button(label, color, on_click=None, visible=True, disabled=False, width=BUTTON_WIDTH, icon=None):
     # One place defines how every button looks, so all screens stay consistent.
     # With an icon, the button shows only the icon (label is unused).
     if icon:
@@ -42,7 +58,7 @@ def styled_button(label, color, on_click=None, visible=True, disabled=False, wid
     return ft.Button(
         content=content,
         width=width,
-        height=56,
+        height=BUTTON_HEIGHT,
         on_click=on_click,
         visible=visible,
         disabled=disabled,
@@ -55,7 +71,7 @@ def styled_button(label, color, on_click=None, visible=True, disabled=False, wid
                 ft.ControlState.DEFAULT: CREAM,
                 ft.ControlState.DISABLED: ft.Colors.with_opacity(0.7, CREAM),
             },
-            shape=ft.RoundedRectangleBorder(radius=12),
+            shape=ft.RoundedRectangleBorder(radius=CORNER_RADIUS),
             side=ft.BorderSide(2, INK),
             elevation=4,
         ),
@@ -80,12 +96,12 @@ def main(page: ft.Page):
         content=score_number,
         bgcolor=LEATHER,
         border=ft.Border.all(2, INK),
-        border_radius=12,
+        border_radius=CORNER_RADIUS,
         padding=ft.Padding.symmetric(horizontal=16, vertical=0),
     )
     hearts = ft.Row(spacing=4)
     status_bar = ft.Row(
-        width=324,
+        width=CONTENT_WIDTH,
         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
         controls=[
@@ -116,14 +132,14 @@ def main(page: ft.Page):
     # Flags have different proportions. A fixed box with fit=CONTAIN scales each
     # flag to fit inside it, so the flag's size never pushes the buttons around.
     flag_image = ft.Image(
-        src=flag_src(country), width=300, height=200, fit=ft.BoxFit.CONTAIN
+        src=flag_src(country), width=FLAG_WIDTH, height=FLAG_HEIGHT, fit=ft.BoxFit.CONTAIN
     )
     # The flag sits in a cream "frame", like a picture pinned to the map.
     flag_box = ft.Container(
         content=flag_image,
-        width=324,
-        height=224,
-        padding=12,
+        width=FRAME_WIDTH,
+        height=FRAME_HEIGHT,
+        padding=FRAME_PADDING,
         alignment=ft.Alignment.CENTER,
         bgcolor=CREAM,
         border=ft.Border.all(3, INK),
@@ -133,7 +149,7 @@ def main(page: ft.Page):
     # Fixed-height slot for the answer: empty or a long three-line name
     # takes the same space, so the buttons below stay in place.
     answer_box = ft.Container(
-        content=answer_text, width=320, height=125, alignment=ft.Alignment.CENTER
+        content=answer_text, width=CONTENT_WIDTH, height=ANSWER_HEIGHT, alignment=ft.Alignment.CENTER
     )
 
     def show_answer(e):
@@ -199,7 +215,7 @@ def main(page: ft.Page):
                 bgcolor=ft.Colors.TRANSPARENT,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 vertical_alignment=ft.MainAxisAlignment.CENTER,
-                spacing=30,
+                spacing=HOME_GAP,
                 controls=[
                     ft.Text("Flaguessr", size=TITLE_SIZE, weight=ft.FontWeight.BOLD, color=INK),
                     styled_button("Flags", LEATHER, on_click=start_flags),
@@ -230,7 +246,7 @@ def main(page: ft.Page):
                         ft.SafeArea(
                             content=ft.Column(
                                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                                spacing=20,
+                                spacing=GAP,
                                 controls=[
                                     status_bar,
                                     flag_box,
@@ -241,7 +257,7 @@ def main(page: ft.Page):
                                     ft.Row(
                                         controls=[button_right, button_wrong],
                                         alignment=ft.MainAxisAlignment.CENTER,
-                                        spacing=20,
+                                        spacing=GAP,
                                     ),
                                     button_restart,
                                 ],
@@ -260,10 +276,12 @@ def main(page: ft.Page):
 
     button_answer = styled_button("Show answer", LEATHER, on_click=show_answer)
     button_right = styled_button(
-        "got it", MOSS, on_click=right_click, visible=False, width=150, icon=ft.Icons.CHECK
+        "got it", MOSS, on_click=right_click, visible=False, width=HALF_BUTTON_WIDTH,
+        icon=ft.Icons.CHECK,
     )
     button_wrong = styled_button(
-        "missed", WAX_RED, on_click=wrong_click, visible=False, width=150, icon=ft.Icons.CLOSE
+        "missed", WAX_RED, on_click=wrong_click, visible=False, width=HALF_BUTTON_WIDTH,
+        icon=ft.Icons.CLOSE,
     )
     button_restart = styled_button("Play again", LEATHER, on_click=reset_game, visible=False)
 
