@@ -69,13 +69,19 @@ def main(page: ft.Page):
     button_restart = ft.Button("Play again", on_click=play_again, visible=False)
 
     page.add(
-        score_text,
-        flag_image,
-        answer_text,
-        button_answer,
-        button_right,
-        button_wrong,
-        button_restart
+        ft.SafeArea(
+            content=ft.Column(
+                controls=[
+                    score_text,
+                    flag_image,
+                    answer_text,
+                    button_answer,
+                    button_right,
+                    button_wrong,
+                    button_restart
+                ]
+            )
+        )
     )
 
 ft.run(main, assets_dir="assets")
