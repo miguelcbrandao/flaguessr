@@ -1,3 +1,5 @@
+import time
+
 import flet as ft
 from countries import load_countries
 from game import new_game, next_country, answer_right, answer_wrong, is_over
@@ -41,6 +43,11 @@ BUTTON_WIDTH = 240
 BUTTON_HEIGHT = 56
 HALF_BUTTON_WIDTH = (CONTENT_WIDTH - GAP) // 2  # check/X buttons share one row
 CORNER_RADIUS = 12
+
+# Opening fade-in. The wait is a guess at how long the font takes to load:
+# raise it if the title still switches fonts on a slow phone.
+FONT_LOAD_WAIT_S = 0.3
+FADE_IN_MS = 400
 
 # Every screen uses the same old-paper background (assets/images/parchment.jpg).
 PARCHMENT = ft.BoxDecoration(
@@ -203,6 +210,25 @@ def main(page: ft.Page):
         reset_game()
         page.navigate("/flags")
 
+    # Home content, created once (not inside route_change) so the fade-in below
+    # only happens when the app opens, not every time the player returns home.
+    # It starts invisible: the custom font loads after the first frame, so this
+    # hides the moment the title switches from the default font to Fell.
+    home_content = ft.Container(
+        opacity=0,
+        animate_opacity=ft.Animation(FADE_IN_MS, ft.AnimationCurve.EASE_IN),
+        content=ft.Column(
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            spacing=HOME_GAP,
+            controls=[
+                ft.Text("Flaguessr", size=TITLE_SIZE, weight=ft.FontWeight.BOLD, color=INK),
+                styled_button("Flags", LEATHER, on_click=start_flags),
+                # Visible but disabled until the capitals mode exists.
+                styled_button("Capitals", LEATHER, disabled=True),
+            ],
+        ),
+    )
+
     def route_change():
         # Rebuild the stack of screens from scratch to match page.route.
         page.views.clear()
@@ -215,13 +241,7 @@ def main(page: ft.Page):
                 bgcolor=ft.Colors.TRANSPARENT,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 vertical_alignment=ft.MainAxisAlignment.CENTER,
-                spacing=HOME_GAP,
-                controls=[
-                    ft.Text("Flaguessr", size=TITLE_SIZE, weight=ft.FontWeight.BOLD, color=INK),
-                    styled_button("Flags", LEATHER, on_click=start_flags),
-                    # Visible but disabled until the capitals mode exists.
-                    styled_button("Capitals", LEATHER, disabled=True),
-                ],
+                controls=[home_content],
             )
         )
 
@@ -288,6 +308,11 @@ def main(page: ft.Page):
     page.on_route_change = route_change
     page.on_view_pop = view_pop
     route_change()
+
+    # Give the font time to load while the home is invisible, then fade it in.
+    time.sleep(FONT_LOAD_WAIT_S)
+    home_content.opacity = 1
+    page.update()
 
 
 ft.run(main, assets_dir="assets")
