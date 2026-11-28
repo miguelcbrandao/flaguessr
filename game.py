@@ -1,36 +1,95 @@
-from dataclasses import dataclass
-from countries import Country 
+from dataclasses import dataclass, field
+from countries import Country
 import random
+
+STARTING_LIVES = 5
+CHOICES_COUNT = 4  # one correct answer + (CHOICES_COUNT - 1) wrong ones
+
 
 @dataclass
 class Game:
     remaining: list[Country]
     current: Country | None
     score: int
-    lives: int
+    lives: int | None  # None means the "no lives" mode: wrong answers never end the game
+    total: int  # how many flags this game has, for showing progress
+    # Every country, not just this game's: wrong answers are drawn from here, so there
+    # are always enough of them, even on the last flag when `remaining` is empty.
+    pool: list[Country] = field(default_factory=list)
+    choices: list[Country] = field(default_factory=list)  # options for `current`
 
-def new_game(countries: list[Country]) -> Game: #creates a new Game object, so we can use it on runs
-    """receives list containing countries, copies and shuffles it."""
+
+def new_game(
+    countries: list[Country], unlimited_lives: bool = False, flag_count: int | None = None
+) -> Game:
+    """Copy and shuffle the countries. flag_count keeps only that many (None = all)."""
     remaining = countries.copy()
     random.shuffle(remaining)
-    return Game(remaining=remaining, current=None, score=0, lives=3)
+    if flag_count is not None:
+        remaining = remaining[:flag_count]
+    lives = None if unlimited_lives else STARTING_LIVES
+    return Game(
+        remaining=remaining, current=None, score=0, lives=lives, total=len(remaining),
+        pool=countries.copy(),
+    )
+
 
 def next_country(game: Game) -> Country | None:
+    """Show the next flag and draw its answer options."""
     if not game.remaining:
         return None
     game.current = game.remaining.pop()
+    game.choices = make_choices(game.current, game.pool)
     return game.current
+
+
+def make_choices(correct: Country, pool: list[Country]) -> list[Country]:
+    """The correct country plus random wrong ones, in random order.
+
+    Two separate draws: which countries are the wrong answers (random from the
+    pool, never the correct one, no repeats) and where the correct one goes."""
+    others = [c for c in pool if c.code != correct.code]
+    wrong = random.sample(others, min(CHOICES_COUNT - 1, len(others)))
+    position = random.randint(0, len(wrong))
+    return wrong[:position] + [correct] + wrong[position:]
+
+
+def answer(game: Game, choice: Country) -> bool:
+    """Grade the player's choice for the current flag and update score/lives."""
+    correct = choice.code == game.current.code
+    if correct:
+        answer_right(game)
+    else:
+        answer_wrong(game)
+    return correct
+
+
+def flags_shown(game: Game) -> int:
+    """How many flags have been shown so far, counting the one on screen."""
+    return game.total - len(game.remaining)
+
 
 def answer_right(game: Game) -> None:
     game.score += 10
-    
+
 
 def answer_wrong(game: Game) -> None:
     game.score -= 5
-    game.lives -= 1
+    if game.lives is not None:
+        game.lives -= 1
     if game.score < 0:
         game.score = 0
 
+
+def out_of_lives(game: Game) -> bool:
+    return game.lives is not None and game.lives == 0
+
+
 def is_over(game: Game) -> bool:
-    return game.lives == 0 or not game.remaining
-    
+    return out_of_lives(game) or not game.remaining
+
+
+def is_won(game: Game) -> bool:
+    """Every flag was answered without losing the last life.
+    Losing the last life on the last flag counts as a loss."""
+    return not game.remaining and not out_of_lives(game)

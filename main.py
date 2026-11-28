@@ -1,10 +1,9 @@
+import asyncio
 import time
 
 import flet as ft
 from countries import load_countries
-from game import (
-    new_game, next_country, flags_shown, answer_right, answer_wrong, is_over, is_won,
-)
+from game import new_game, next_country, flags_shown, answer, is_over, is_won
 
 # Treasure-map palette: dark ink on old paper, leather-like buttons.
 INK = "#3B2412"
@@ -30,6 +29,8 @@ LABEL_SIZE = 20
 SCORE_SIZE = 36
 PROGRESS_SIZE = 20
 BUTTON_ICON_SIZE = 34
+CHOICE_TEXT_SIZE = 18  # country names on the answer buttons
+CHOICE_MAX_LINES = 2  # longer names are cut with "…" so every button keeps its size
 # Sized so 5 hearts and a 4-digit score (max is 2500) fit in one row.
 HEART_SIZE = 24
 
@@ -41,18 +42,22 @@ FRAME_PADDING = 12
 FRAME_WIDTH = FLAG_WIDTH + 2 * FRAME_PADDING
 FRAME_HEIGHT = FLAG_HEIGHT + 2 * FRAME_PADDING
 CONTENT_WIDTH = FRAME_WIDTH  # everything on the game screen lines up with the frame
-ANSWER_HEIGHT = 125  # fits a three-line country name at ANSWER_SIZE
+ANSWER_HEIGHT = 125  # fits the two-line end message at ANSWER_SIZE
 GAP = 20  # space between elements on the game screen
 HOME_GAP = 30  # space between title and buttons on the home screen
 BUTTON_WIDTH = 240
 BUTTON_HEIGHT = 56
-HALF_BUTTON_WIDTH = (CONTENT_WIDTH - GAP) // 2  # check/X buttons share one row
+HALF_BUTTON_WIDTH = (CONTENT_WIDTH - GAP) // 2  # two answer buttons share one row
+CHOICE_HEIGHT = 72  # fits CHOICE_MAX_LINES lines at CHOICE_TEXT_SIZE
 CORNER_RADIUS = 12
 
 # Opening fade-in. The wait is a guess at how long the font takes to load:
 # raise it if the title still switches fonts on a slow phone.
 FONT_LOAD_WAIT_S = 0.3
 FADE_IN_MS = 400
+
+# After an answer, how long the right/wrong colors stay before the next flag.
+FEEDBACK_S = 0.5
 
 # "No lives" mode: how many flags the player can choose (None = all countries).
 FLAG_COUNT_OPTIONS = [10, 25, 50, 100, None]
@@ -61,6 +66,23 @@ FLAG_COUNT_OPTIONS = [10, 25, 50, 100, None]
 PARCHMENT = ft.BoxDecoration(
     image=ft.DecorationImage(src="images/parchment.jpg", fit=ft.BoxFit.COVER)
 )
+
+
+def button_style(color):
+    # Leather-like look shared by every button; `color` is its fill.
+    return ft.ButtonStyle(
+        bgcolor={
+            ft.ControlState.DEFAULT: color,
+            ft.ControlState.DISABLED: ft.Colors.with_opacity(0.35, color),
+        },
+        color={
+            ft.ControlState.DEFAULT: CREAM,
+            ft.ControlState.DISABLED: ft.Colors.with_opacity(0.7, CREAM),
+        },
+        shape=ft.RoundedRectangleBorder(radius=CORNER_RADIUS),
+        side=ft.BorderSide(2, INK),
+        elevation=4,
+    )
 
 
 def styled_button(
@@ -91,19 +113,26 @@ def styled_button(
         on_click=on_click,
         visible=visible,
         disabled=disabled,
-        style=ft.ButtonStyle(
-            bgcolor={
-                ft.ControlState.DEFAULT: color,
-                ft.ControlState.DISABLED: ft.Colors.with_opacity(0.35, color),
-            },
-            color={
-                ft.ControlState.DEFAULT: CREAM,
-                ft.ControlState.DISABLED: ft.Colors.with_opacity(0.7, CREAM),
-            },
-            shape=ft.RoundedRectangleBorder(radius=CORNER_RADIUS),
-            side=ft.BorderSide(2, INK),
-            elevation=4,
+        style=button_style(color),
+    )
+
+
+def choice_button(on_click):
+    # An answer button: same size for every country; a name that doesn't fit in
+    # CHOICE_MAX_LINES lines is shortened with "…" instead of growing the button.
+    return ft.Button(
+        content=ft.Text(
+            "",
+            size=CHOICE_TEXT_SIZE,
+            weight=ft.FontWeight.BOLD,
+            text_align=ft.TextAlign.CENTER,
+            max_lines=CHOICE_MAX_LINES,
+            overflow=ft.TextOverflow.ELLIPSIS,
         ),
+        width=HALF_BUTTON_WIDTH,
+        height=CHOICE_HEIGHT,
+        on_click=on_click,
+        style=button_style(LEATHER),
     )
 
 
@@ -194,64 +223,99 @@ def main(page: ft.Page):
         border_radius=8,
     )
 
-    # Fixed-height slot for the answer: empty or a long three-line name
-    # takes the same space, so the buttons below stay in place.
+    # End-of-game message ("You've won!" / "Game over" + score). Only shown at the end.
     answer_box = ft.Container(
         content=answer_text, width=CONTENT_WIDTH, height=ANSWER_HEIGHT, alignment=ft.Alignment.CENTER
     )
 
-    def show_answer(e):
-        answer_text.value = game.current.name
-        button_answer.visible = False
-        button_right.visible = True
-        button_wrong.visible = True
+    # Four answer buttons in a 2x2 grid. game.py decides which countries they show
+    # and where the correct one is; this only paints them.
+    def choice_handler(index):
+        # Each button needs its own async click handler that knows its position.
+        async def on_click(e):
+            await choose(index)
+        return on_click
 
-    def after_answer(output: bool):
-        if output:
-            answer_right(game)
-        else:
-            answer_wrong(game)
-        if is_over(game):
-            # End screen: win or loss (game.py decides which), plus the final score.
-            button_answer.visible = False
-            button_right.visible = False
-            button_wrong.visible = False
-            flag_box.visible = False  # hide the whole frame, not just the flag
-            button_restart.visible = True
+    choice_buttons = [choice_button(choice_handler(i)) for i in range(4)]
+    choices_grid = ft.Column(
+        width=CONTENT_WIDTH,  # lines up with the flag frame above it
+        spacing=GAP,
+        controls=[
+            ft.Row(controls=choice_buttons[0:2], spacing=GAP, alignment=ft.MainAxisAlignment.CENTER),
+            ft.Row(controls=choice_buttons[2:4], spacing=GAP, alignment=ft.MainAxisAlignment.CENTER),
+        ],
+    )
 
-            result = "You've won!" if is_won(game) else "Game over"
-            answer_text.value = f"{result}\nScore: {game.score}"
-        else:
-            country = next_country(game)
-            flag_image.src = flag_src(country)
-            answer_text.value = ""
-            button_answer.visible = True
-            button_right.visible = False
-            button_wrong.visible = False
+    # True while the right/wrong colors are on screen, so extra taps are ignored.
+    showing_feedback = False
 
+    def show_question():
+        # Question phase: the flag plus one button per answer option.
+        nonlocal showing_feedback
+        showing_feedback = False
+        flag_image.src = flag_src(game.current)
+        for button, country in zip(choice_buttons, game.choices):
+            button.content.value = country.name
+            button.style = button_style(LEATHER)
+            button.visible = True
+        for button in choice_buttons[len(game.choices):]:
+            button.visible = False
+
+    def show_end():
+        # End phase: hide the flag and options, show the result and "Play again".
+        flag_box.visible = False  # hide the whole frame, not just the flag
+        choices_grid.visible = False
+        answer_box.visible = True
+        button_restart.visible = True
+        result = "You've won!" if is_won(game) else "Game over"
+        answer_text.value = f"{result}\nScore: {game.score}"
+
+    # async: Flet runs click handlers on its main loop, so time.sleep() would freeze
+    # that loop and the feedback colors would never be sent to the screen.
+    # `await asyncio.sleep()` waits while letting Flet draw them.
+    async def choose(index):
+        nonlocal showing_feedback
+        if showing_feedback:
+            return
+        showing_feedback = True
+        this_game = game
+        picked = game.choices[index]
+        answer(game, picked)
+
+        # Feedback phase: the correct option turns green; a wrong pick turns red.
+        for button, country in zip(choice_buttons, game.choices):
+            if country == game.current:
+                button.style = button_style(MOSS)
+            elif country == picked:
+                button.style = button_style(WAX_RED)
         update_status()
+        page.update()
+        await asyncio.sleep(FEEDBACK_S)
 
-    def right_click(e):
-        after_answer(True)
-
-    def wrong_click(e):
-        after_answer(False)
+        # The player may have left (home or back) and started a new game meanwhile.
+        if game is not this_game:
+            return
+        if is_over(game):
+            show_end()
+        else:
+            next_country(game)
+            show_question()
+            update_status()
+        # Flet skips its automatic end-of-handler redraw when the handler already
+        # called page.update() (as above, for the feedback colors), so draw again.
+        page.update()
 
     def reset_game():
         # Starts a new game with the current mode settings ("Play again" keeps them).
         nonlocal game
         game = new_game(countries, unlimited_lives=unlimited_lives, flag_count=flag_count)
-        country = next_country(game)
-        answer_text.value = ""
+        next_country(game)
         update_status()
-        flag_image.src = flag_src(country)
         flag_box.visible = True
-        # Back to the "question" phase. The check/X buttons must be hidden too: the
-        # player may have left the last game (🏠 or back) with the answer revealed.
-        button_answer.visible = True
-        button_right.visible = False
-        button_wrong.visible = False
+        choices_grid.visible = True
+        answer_box.visible = False
         button_restart.visible = False
+        show_question()
 
     # Each mode has a route prefix: "/flags" (with lives) and "/nolives".
     # "<prefix>" is its "how many flags?" screen, "<prefix>/game" its game screen.
@@ -362,15 +426,10 @@ def main(page: ft.Page):
                                     status_bar,
                                     progress_row,
                                     flag_box,
+                                    # Question/feedback phases show the choices;
+                                    # the end phase shows the result and "Play again".
+                                    choices_grid,
                                     answer_box,
-                                    # Only one of these is visible at a time, and they
-                                    # all sit in the same spot under the answer.
-                                    button_answer,
-                                    ft.Row(
-                                        controls=[button_right, button_wrong],
-                                        alignment=ft.MainAxisAlignment.CENTER,
-                                        spacing=GAP,
-                                    ),
                                     button_restart,
                                 ],
                             )
@@ -386,15 +445,6 @@ def main(page: ft.Page):
         page.views.remove(e.view)
         page.navigate(page.views[-1].route)
 
-    button_answer = styled_button("Show answer", LEATHER, on_click=show_answer)
-    button_right = styled_button(
-        "got it", MOSS, on_click=right_click, visible=False, width=HALF_BUTTON_WIDTH,
-        icon=ft.Icons.CHECK,
-    )
-    button_wrong = styled_button(
-        "missed", WAX_RED, on_click=wrong_click, visible=False, width=HALF_BUTTON_WIDTH,
-        icon=ft.Icons.CLOSE,
-    )
     button_restart = styled_button("Play again", LEATHER, on_click=reset_game, visible=False)
 
     page.on_route_change = route_change

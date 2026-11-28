@@ -3,7 +3,10 @@
 # edge where the rule kicks in (score floor, last life, last country).
 
 from countries import Country
-from game import new_game, next_country, answer_right, answer_wrong, is_over
+from game import (
+    STARTING_LIVES, new_game, next_country, flags_shown, answer_right, answer_wrong, is_over,
+    is_won, CHOICES_COUNT, make_choices, answer,
+)
 
 
 def make_countries(n):
@@ -13,10 +16,11 @@ def make_countries(n):
 
 # --- new_game ---------------------------------------------------------------
 
-def test_new_game_starts_with_score_0_and_3_lives():
+def test_new_game_starts_with_score_0_and_5_lives():
     game = new_game(make_countries(5))
     assert game.score == 0
-    assert game.lives == 3
+    assert STARTING_LIVES == 5
+    assert game.lives == 5
     assert game.current is None
     assert len(game.remaining) == 5
 
@@ -43,7 +47,7 @@ def test_answer_wrong_removes_5_points_and_1_life():
     game.score = 20
     answer_wrong(game)
     assert game.score == 15
-    assert game.lives == 2
+    assert game.lives == STARTING_LIVES - 1
 
 
 def test_score_never_goes_below_0():
@@ -71,8 +75,8 @@ def test_wrong_answer_at_score_0_stays_0():
 def test_game_not_over_with_1_life_left():
     game = new_game(make_countries(5))
     next_country(game)
-    answer_wrong(game)
-    answer_wrong(game)
+    for _ in range(STARTING_LIVES - 1):
+        answer_wrong(game)
     assert game.lives == 1
     assert not is_over(game)
 
@@ -80,7 +84,7 @@ def test_game_not_over_with_1_life_left():
 def test_game_over_when_lives_reach_0():
     game = new_game(make_countries(5))
     next_country(game)
-    for _ in range(3):
+    for _ in range(STARTING_LIVES):
         answer_wrong(game)
     assert game.lives == 0
     assert is_over(game)
@@ -118,3 +122,176 @@ def test_last_country_ends_game_only_after_it_is_answered():
     answer_right(game)
     assert is_over(game)
     assert game.score == 20
+
+
+# --- "no lives" mode ----------------------------------------------------------
+
+def test_no_lives_mode_has_no_lives():
+    game = new_game(make_countries(5), unlimited_lives=True)
+    assert game.lives is None
+
+
+def test_no_lives_mode_never_ends_from_wrong_answers():
+    # Many more wrong answers than the normal mode allows.
+    game = new_game(make_countries(20), unlimited_lives=True)
+    for _ in range(10):
+        next_country(game)
+        answer_wrong(game)
+    assert game.lives is None
+    assert not is_over(game)
+
+
+def test_no_lives_mode_still_loses_5_points():
+    game = new_game(make_countries(5), unlimited_lives=True)
+    game.score = 20
+    answer_wrong(game)
+    assert game.score == 15
+
+
+def test_no_lives_mode_ends_after_last_flag_is_answered():
+    game = new_game(make_countries(2), unlimited_lives=True)
+    next_country(game)
+    answer_wrong(game)
+    assert not is_over(game)
+    next_country(game)
+    answer_wrong(game)
+    assert is_over(game)
+
+
+# --- choosing how many flags ----------------------------------------------------
+
+def test_flag_count_keeps_only_that_many_flags():
+    game = new_game(make_countries(10), unlimited_lives=True, flag_count=3)
+    assert len(game.remaining) == 3
+    assert game.total == 3
+
+
+def test_flag_count_larger_than_the_list_uses_all_flags():
+    game = new_game(make_countries(4), unlimited_lives=True, flag_count=100)
+    assert game.total == 4
+
+
+def test_flag_count_none_uses_all_flags():
+    game = new_game(make_countries(7))
+    assert game.total == 7
+
+
+def test_flags_shown_counts_the_flag_on_screen():
+    game = new_game(make_countries(5), flag_count=3)
+    assert flags_shown(game) == 0
+    next_country(game)
+    assert flags_shown(game) == 1  # first flag is on screen
+    next_country(game)
+    next_country(game)
+    assert flags_shown(game) == 3  # last flag on screen: 3/3
+
+
+# --- winning -----------------------------------------------------------------
+
+def test_not_won_while_flags_remain():
+    game = new_game(make_countries(3))
+    next_country(game)
+    answer_right(game)
+    assert not is_won(game)
+
+
+def test_won_after_answering_every_flag():
+    game = new_game(make_countries(2))
+    for _ in range(2):
+        next_country(game)
+        answer_wrong(game)  # wrong answers are fine while lives remain
+    assert is_over(game)
+    assert is_won(game)
+
+
+def test_losing_last_life_on_last_flag_is_not_a_win():
+    # Edge case decided by Miguel: running out of lives wins over finishing the list.
+    game = new_game(make_countries(STARTING_LIVES))
+    for _ in range(STARTING_LIVES):
+        next_country(game)
+        answer_wrong(game)
+    assert not game.remaining
+    assert game.lives == 0
+    assert is_over(game)
+    assert not is_won(game)
+
+
+def test_not_won_when_lives_run_out_early():
+    game = new_game(make_countries(20))
+    for _ in range(STARTING_LIVES):
+        next_country(game)
+        answer_wrong(game)
+    assert is_over(game)
+    assert not is_won(game)
+
+
+def test_no_lives_mode_is_won_at_the_end():
+    game = new_game(make_countries(3), unlimited_lives=True)
+    for _ in range(3):
+        next_country(game)
+        answer_wrong(game)
+    assert is_won(game)
+
+
+# --- multiple choice ----------------------------------------------------------
+
+def test_choices_have_the_correct_country_exactly_once():
+    game = new_game(make_countries(20))
+    next_country(game)
+    assert len(game.choices) == CHOICES_COUNT
+    assert game.choices.count(game.current) == 1
+
+
+def test_choices_never_repeat():
+    for _ in range(50):
+        game = new_game(make_countries(20))
+        next_country(game)
+        codes = [c.code for c in game.choices]
+        assert len(codes) == len(set(codes))
+
+
+def test_choices_exist_on_the_last_flag():
+    # The wrong answers come from all countries, not from `remaining`,
+    # so the last flag of a short game still gets a full set of options.
+    countries = make_countries(20)
+    game = new_game(countries, flag_count=2)
+    next_country(game)
+    next_country(game)  # last flag: remaining is now empty
+    assert not game.remaining
+    assert len(game.choices) == CHOICES_COUNT
+
+
+def test_correct_answer_lands_in_every_position():
+    # The correct country's position is random, so over many draws it
+    # should appear in each of the slots at least once.
+    countries = make_countries(20)
+    positions = set()
+    for _ in range(200):
+        choices = make_choices(countries[0], countries)
+        positions.add(choices.index(countries[0]))
+    assert positions == set(range(CHOICES_COUNT))
+
+
+def test_fewer_countries_than_choices_still_works():
+    countries = make_countries(2)
+    choices = make_choices(countries[0], countries)
+    assert len(choices) == 2
+    assert countries[0] in choices
+
+
+def test_answer_with_correct_choice_adds_10():
+    game = new_game(make_countries(20))
+    next_country(game)
+    assert answer(game, game.current) is True
+    assert game.score == 10
+    assert game.lives == STARTING_LIVES
+
+
+def test_answer_with_wrong_choice_costs_a_life():
+    game = new_game(make_countries(20))
+    next_country(game)
+    game.score = 20
+    wrong = next(c for c in game.choices if c != game.current)
+    assert answer(game, wrong) is False
+    assert game.score == 15
+    assert game.lives == STARTING_LIVES - 1
