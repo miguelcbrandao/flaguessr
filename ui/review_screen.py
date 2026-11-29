@@ -1,11 +1,3 @@
-"""The "Review mistakes" screen, opened from the end of a game.
-
-One row per wrong answer, in the order they happened: the flag, the right
-answer (green, with a check) and what the player picked (red, crossed out).
-In Capitals mode the row also names the country. Only reachable when the
-game had mistakes: otherwise the end screen shows "No mistakes!" instead.
-"""
-
 import flet as ft
 
 from game import ANSWER_FIELDS
@@ -16,7 +8,7 @@ from ui.widgets import flag_src, ink_text, screen
 REVIEW_FLAG_WIDTH = 72
 REVIEW_FLAG_HEIGHT = 48
 REVIEW_TEXT_SIZE = 18
-REVIEW_COUNTRY_SIZE = 15  # the country's name above its capital (Capitals mode)
+REVIEW_COUNTRY_SIZE = 15
 REVIEW_ICON_SIZE = 18
 
 
@@ -25,7 +17,6 @@ class ReviewScreen:
         self.on_home = on_home
 
     def _answer_line(self, text, icon, color, crossed=False):
-        # "✓ Brazil" in green, or "✗ Argentina" in red and crossed out.
         style = ft.TextStyle(decoration=ft.TextDecoration.LINE_THROUGH) if crossed else None
         return ft.Row(
             spacing=4,

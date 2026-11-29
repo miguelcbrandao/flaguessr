@@ -1,5 +1,3 @@
-# Tests for the themes in ui/theme.py.
-
 import re
 from dataclasses import fields
 from pathlib import Path
@@ -20,7 +18,6 @@ def back_to_default():
 
 @pytest.mark.parametrize("name", THEMES)
 def test_every_theme_is_complete(name):
-    # Real colors, an existing background image, and a name in the translations.
     colors = THEMES[name]
     for f in fields(Palette):
         value = getattr(colors, f.name)
@@ -34,9 +31,8 @@ def test_every_theme_is_complete(name):
 
 
 def test_set_theme_changes_the_shared_palette_in_place():
-    # Screens import `palette` once; switching must change that same object.
     shared = palette
     set_theme("dark")
     assert shared.background == THEMES["dark"].background
-    set_theme("no-such-theme")  # a theme removed in a later version
+    set_theme("no-such-theme")
     assert shared.background == THEMES[DEFAULT_THEME].background

@@ -1,10 +1,3 @@
-"""The Progress screen ("/progress", from home): how many flags the player has
-guessed right at least once, for the whole world and per continent.
-
-Each mode has its own progress; one button per mode at the top switches
-between them. progress.py does the counting; this class only shows it.
-"""
-
 import flet as ft
 
 from countries import REGION_NAMES
@@ -18,14 +11,14 @@ from ui.theme import (
 )
 from ui.widgets import ink_text, option_button, screen
 
-WORLD_SIZE = 26  # the World row's text, bigger than the continents'
+WORLD_SIZE = 26
 BAR_HEIGHT = 8
 
 
 class ProgressScreen:
     def __init__(self, progress, pools, on_home):
-        self.progress = progress  # a CodeStore of the codes guessed right
-        self.pools = pools  # mode -> the countries that mode can ask about
+        self.progress = progress
+        self.pools = pools
         self.on_home = on_home
         self.mode = "flags"
         self.mode_buttons = {
@@ -35,7 +28,6 @@ class ProgressScreen:
         self.rows = ft.Column(spacing=SETUP_GAP, width=CONTENT_WIDTH)
 
     def _mode_handler(self, mode):
-        # Zero-argument handler that knows its mode (see setup_screen.py).
         def on_click():
             self.mode = mode
             self.refresh()
@@ -51,7 +43,6 @@ class ProgressScreen:
         ]
 
     def _row(self, name, known, total, big=False):
-        # "Europe        15/53  28%" with a bar under it.
         size = WORLD_SIZE if big else LABEL_SIZE
         share = known / total if total else 0
         return ft.Container(
@@ -80,7 +71,7 @@ class ProgressScreen:
         )
 
     def view(self):
-        self.refresh()  # progress may have grown since last time
+        self.refresh()
         return screen(
             "/progress",
             [

@@ -1,14 +1,7 @@
-"""Progress: which flags the player has guessed right at least once, per mode.
-Mistakes (to practice) are kept the same way: a set of country codes per mode.
-
-Pure logic only, like records.py. Storing both on the device happens in
-ui/code_store.py.
-"""
-
 from countries import REGION_NAMES, Country
 
-KEY_PREFIX = "progress."  # "progress.flags": the codes guessed right in Flags
-MISTAKES_PREFIX = "mistakes."  # "mistakes.flags": the codes still missed in Flags
+KEY_PREFIX = "progress."
+MISTAKES_PREFIX = "mistakes."
 
 
 def encode(codes: set[str]) -> str:
@@ -26,10 +19,7 @@ def decode(text: str | None) -> set[str]:
 def region_progress(
     countries: list[Country], known: set[str]
 ) -> dict[str | None, tuple[int, int]]:
-    """(known, total) for the whole world (key None) and for each continent.
-
-    `countries` are the ones the mode can ask about, so Capitals mode counts
-    only countries with a capital."""
+    """(known, total) for the world (key None) and each continent."""
     groups = {None: countries}
     for region in REGION_NAMES:
         groups[region] = [c for c in countries if c.region == region]

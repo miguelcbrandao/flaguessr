@@ -1,5 +1,3 @@
-# Tests for progress.py.
-
 from countries import Country, REGION_NAMES
 from progress import KEY_PREFIX, MISTAKES_PREFIX, decode, encode, region_progress
 
@@ -26,10 +24,10 @@ def test_counts_per_continent_and_world():
         Country("France", "FR", region="Europe"),
     ]
     counts = region_progress(countries, {"BR", "FR"})
-    assert counts[None] == (2, 3)  # the world
+    assert counts[None] == (2, 3)
     assert counts["Americas"] == (1, 2)
     assert counts["Europe"] == (1, 1)
-    assert counts["Asia"] == (0, 0)  # no countries: zero, not an error
+    assert counts["Asia"] == (0, 0)
     assert set(counts) == {None, *REGION_NAMES}
 
 

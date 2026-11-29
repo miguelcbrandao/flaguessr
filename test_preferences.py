@@ -1,5 +1,3 @@
-# Tests for ui/preferences.py (the parts that don't need the device).
-
 from ui.preferences import DEFAULT_FEEDBACK, FEEDBACK_SPEEDS, PreferenceStore
 
 
@@ -10,7 +8,6 @@ def test_defaults_before_loading():
 
 
 def test_default_speed_keeps_the_old_half_second():
-    # Before Settings existed, feedback lasted 0.5 s; the default must not change that.
     assert FEEDBACK_SPEEDS[DEFAULT_FEEDBACK] == 0.5
 
 

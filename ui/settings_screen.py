@@ -1,12 +1,3 @@
-"""The Settings screen. A side bar switches between two pages:
-
-- General:    language, colorblind mode, answer speed, deleting the records.
-- Appearance: the themes, as cards two to a row.
-
-New settings go here as more sections; each one reads and saves its value
-through PreferenceStore (ui/preferences.py).
-"""
-
 import asyncio
 
 import flet as ft
@@ -21,34 +12,30 @@ from ui.theme import (
 )
 from ui.widgets import ink_text, option_button, screen, styled_button
 
-# The side bar shows icons only, so the page beside it gets almost the whole
-# width; everything on the page stretches to it instead of a fixed width.
 RAIL_WIDTH = 56
 PAGE_PADDING = 12
 SETTINGS_GAP = 10
 THEME_CARD_HEIGHT = 150
-SWATCH_SIZE = 18  # the color dots on a theme card
-SECTIONS = ("general", "appearance")  # the side bar, top to bottom
+SWATCH_SIZE = 18
+SECTIONS = ("general", "appearance")
 
 
 class SettingsScreen:
     def __init__(self, page, preferences, stores, on_records_cleared, on_change, on_home):
         self.page = page
         self.preferences = preferences
-        self.stores = stores  # records, progress, mistakes: "Delete records" clears all
-        self.on_records_cleared = on_records_cleared  # e.g. refresh the setup screens
-        self.on_change = on_change  # language or theme changed: rebuilds every screen
+        self.stores = stores
+        self.on_records_cleared = on_records_cleared
+        self.on_change = on_change
         self.on_home = on_home
-        self.section = "general"  # main.py keeps it across a rebuild
+        self.section = "general"
 
-        # One option per language, each named in that language ("Português"):
-        # a list that keeps working as more languages are added.
         self.language_dropdown = ft.Dropdown(
             value=i18n.language,
             options=[
                 ft.DropdownOption(
                     key=code,
-                    text=name,  # what the closed box shows (otherwise the key, "pt")
+                    text=name,
                     content=ft.Text(name, size=LABEL_SIZE, weight=ft.FontWeight.BOLD,
                                     color=palette.on_primary),
                 )
@@ -68,7 +55,6 @@ class SettingsScreen:
             value=preferences.colorblind, active_color=palette.correct,
             on_change=self.toggle_colorblind,
         )
-        # The speed labels ("Fast") are stored keys; only what's shown is translated.
         self.speed_buttons = {
             label: option_button(t(f"speed.{label.lower()}"), self._speed_handler(label), None)
             for label in FEEDBACK_SPEEDS
@@ -89,8 +75,6 @@ class SettingsScreen:
         for label, button in self.speed_buttons.items():
             button.opacity = 1 if label == self.preferences.feedback_speed else palette.faded
 
-    # --- handlers -----------------------------------------------------------------------
-
     def pick_section(self, e):
         self.section = SECTIONS[e.control.selected_index]
         self.body.content = self._page()
@@ -101,7 +85,6 @@ class SettingsScreen:
             await self.on_change()
 
     def _theme_handler(self, name):
-        # A zero-argument async handler that knows its option (see setup_screen.py).
         async def on_click():
             if name != theme.theme_name:
                 await self.preferences.set_theme(name)
@@ -118,7 +101,6 @@ class SettingsScreen:
         return on_click
 
     def confirm_reset(self):
-        # Deleting can't be undone, so ask first.
         self.dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text(t("settings.dialog_title")),
@@ -137,19 +119,11 @@ class SettingsScreen:
         self.reset_done.visible = True
         self.page.update()
 
-    # --- layout -------------------------------------------------------------------------
-
-    def _section(self, title, control, hint=None):
-        # A title, an optional one-line explanation, and the setting itself.
-        # Everything stretches to the page's width (STRETCH), titles centered in it.
-        controls = [ink_text(title, SUBTITLE_SIZE, text_align=ft.TextAlign.CENTER)]
-        if hint:
-            controls.append(ink_text(hint, HINT_SIZE, text_align=ft.TextAlign.CENTER))
-        controls.append(control)
+    def _section(self, title, control):
         return ft.Column(
             spacing=6,
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
-            controls=controls,
+            controls=[ink_text(title, SUBTITLE_SIZE, text_align=ft.TextAlign.CENTER), control],
         )
 
     def _rows(self, controls):
@@ -167,8 +141,6 @@ class SettingsScreen:
         )
 
     def _theme_card(self, name):
-        # A small preview of the theme: its paper, its name in its own ink, and a
-        # few of its colors. The theme in use has a thick accent border.
         colors = THEMES[name]
         chosen = name == theme.theme_name
         return ft.Container(
@@ -208,7 +180,7 @@ class SettingsScreen:
                               self._rows([self._theme_card(name) for name in THEMES])),
             ]
         else:
-            self.reset_done.visible = False  # only right after deleting
+            self.reset_done.visible = False
             sections = [
                 self._section(t("settings.language"), self.language_dropdown),
                 self._section(
@@ -219,19 +191,14 @@ class SettingsScreen:
                                   self.colorblind_switch,
                                   ink_text(t("settings.on"), LABEL_SIZE)],
                     ),
-                    t("settings.colorblind_hint"),
                 ),
-                self._section(t("settings.speed"),
-                              self._rows(list(self.speed_buttons.values())),
-                              t("settings.speed_hint")),
+                self._section(t("settings.speed"), self._rows(list(self.speed_buttons.values()))),
                 self._section(
                     t("settings.records"),
                     ft.Column(horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                               controls=[self.reset_button, self.reset_done]),
-                    t("settings.records_hint"),
                 ),
             ]
-        # Scrolls when the sections don't fit (small phones, longer languages).
         return ft.Column(sections, spacing=SETUP_GAP * 2, scroll=ft.ScrollMode.AUTO,
                          horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
 
@@ -239,7 +206,7 @@ class SettingsScreen:
         self.body.content = self._page()
         rail = ft.NavigationRail(
             selected_index=SECTIONS.index(self.section),
-            label_type=ft.NavigationRailLabelType.NONE,  # icons only: more room for the page
+            label_type=ft.NavigationRailLabelType.NONE,
             min_width=RAIL_WIDTH,
             bgcolor=ft.Colors.TRANSPARENT,
             indicator_color=palette.primary,

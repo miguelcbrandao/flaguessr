@@ -1,8 +1,4 @@
-"""The player's settings (the Settings screen), kept on the device.
-
-Not to be confused with GameSettings (ui/settings.py), which are the choices
-for one game. These are app-wide and survive closing the app.
-"""
+"""App-wide settings (Settings screen), not GameSettings."""
 
 import flet as ft
 
@@ -14,22 +10,17 @@ FEEDBACK_KEY = KEY_PREFIX + "feedback"
 LANGUAGE_KEY = KEY_PREFIX + "language"
 THEME_KEY = KEY_PREFIX + "theme"
 
-# How long the green/red answer colors stay on screen, by option label.
 FEEDBACK_SPEEDS = {"Fast": 0.5, "Normal": 1.0, "Slow": 2.0}
 DEFAULT_FEEDBACK = "Fast"
 
 
 class PreferenceStore:
     def __init__(self):
-        # Must be created inside the app (main), where Flet can attach it to the page.
         self._prefs = ft.SharedPreferences()
-        # Defaults until load() reads the saved values.
-        self.colorblind = False  # adds a ✓ / ✗ mark to the answers, not just colors
+        self.colorblind = False
         self.feedback_speed = DEFAULT_FEEDBACK
-        # A code from i18n.LANGUAGES once the player picks one; None until then,
-        # which means "the phone's language".
         self.language = None
-        self.theme = None  # a name from ui.theme.THEMES; None until picked: the default
+        self.theme = None
 
     async def load(self):
         colorblind = await self._prefs.get(COLORBLIND_KEY)
@@ -43,7 +34,7 @@ class PreferenceStore:
             self.language = language
         theme = await self._prefs.get(THEME_KEY)
         if isinstance(theme, str):
-            self.theme = theme  # ui.theme.set_theme falls back if it no longer exists
+            self.theme = theme
 
     @property
     def feedback_seconds(self):

@@ -4,19 +4,12 @@ from dataclasses import dataclass
 
 import i18n
 
-DATA_FILE = Path(__file__).parent / "assets" / "countries.json" #create file path relative to parent so it works on mobile
-# Our own data, kept apart from the downloaded JSON: country code -> tier
-# (1 = very well known, 2 = intermediate, 3 = hard). Missing codes count as 3.
+DATA_FILE = Path(__file__).parent / "assets" / "countries.json"
 DIFFICULTY_FILE = Path(__file__).parent / "assets" / "difficulty.json"
 
-# The difficulties a player can tick: each is one tier, and any mix of them can be
-# ticked at once (Easy + Medium is the default). Tier 3 is never mixed in by
-# default: testers found Hard too easy when it was diluted with known countries.
 TIERS = (1, 2, 3)
 DEFAULT_TIERS = frozenset({1, 2})
 
-# The JSON's "continent" values grouped into the 5 continents players pick from.
-# The JSON splits the Americas in three and keeps Australia apart from Oceania.
 REGIONS = {
     "Africa": "Africa",
     "Asia": "Asia",
@@ -29,32 +22,27 @@ REGIONS = {
 }
 REGION_NAMES = ["Africa", "Americas", "Asia", "Europe", "Oceania"]
 
-# The JSON is never edited by hand; its gaps and outdated entries are fixed here,
-# by country code.
 CAPITAL_FIXES = {
-    # A capital the downloaded data leaves empty.
-    "FM": "Palikir",    # Federated States of Micronesia
-    "PW": "Ngerulmud",  # Palau
-    # Capitals that changed after the data was made (the Portuguese file is newer).
-    "KZ": "Astana",     # Kazakhstan: "Nursultan" was renamed back in 2022
-    "BI": "Gitega",     # Burundi: moved from Bujumbura
-    "GQ": "Ciudad de la Paz",  # Equatorial Guinea: moved from Malabo
-    "LK": "Sri Jayawardenepura Kotte",  # Sri Lanka: the official one, not Colombo
+    "FM": "Palikir",
+    "PW": "Ngerulmud",
+    "KZ": "Astana",
+    "BI": "Gitega",
+    "GQ": "Ciudad de la Paz",
+    "LK": "Sri Jayawardenepura Kotte",
 }
 
 
-@dataclass #dataclass so it standardizes all object properties
+@dataclass
 class Country:
     name: str
     code: str
-    capital: str | None = None  # None for places without a capital (e.g. Antarctica)
-    tier: int = 3  # 1 = very well known, 2 = intermediate, 3 = hard
-    region: str | None = None  # one of REGION_NAMES
+    capital: str | None = None
+    tier: int = 3
+    region: str | None = None
 
 
 def load_countries(language: str = i18n.DEFAULT_LANGUAGE) -> list[Country]:
-    """Every country, with its name and capital in `language` (English when a
-    translation is missing). Codes, tiers and regions never change with it."""
+    """Names and capitals in `language`; codes, tiers and regions never change."""
     names = i18n.read(language, "countries")
     capitals = i18n.read(language, "capitals")
     all_countries = []
@@ -65,7 +53,7 @@ def load_countries(language: str = i18n.DEFAULT_LANGUAGE) -> list[Country]:
     for item in data:
         code = item["code"]
         capital = CAPITAL_FIXES.get(code) or item.get("capital_name") or None
-        if capital:  # a place without a capital stays without one in every language
+        if capital:
             capital = capitals.get(code, capital)
         tier = tiers.get(code, 3)
         region = REGIONS.get(item.get("continent"))
@@ -86,8 +74,7 @@ def for_region(countries: list[Country], region: str) -> list[Country]:
 
 
 def game_pool(countries: list[Country], tiers, region: str | None) -> list[Country]:
-    """The countries a game asks about: those of the ticked tiers, and of the
-    chosen continent if there is one (region None = the whole world)."""
+    """The ticked tiers, and the continent if one was chosen (None = world)."""
     pool = for_tiers(countries, tiers)
     if region is not None:
         pool = for_region(pool, region)

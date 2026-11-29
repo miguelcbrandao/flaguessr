@@ -1,11 +1,8 @@
-# Tests for records.py.
-
 from itertools import combinations
 
 from records import KEY_PREFIX, is_new_record, record_key
 
 REGIONS = (None, "Africa", "Americas", "Asia", "Europe", "Oceania")
-# Every way to tick the three difficulties (at least one): 7 mixes.
 TIER_MIXES = [set(c) for n in (1, 2, 3) for c in combinations((1, 2, 3), n)]
 
 
@@ -19,12 +16,10 @@ def test_zero_is_never_a_record():
 
 
 def test_must_beat_the_record_not_tie_it():
-    assert not is_new_record(50, 50)  # a tie is not a new record
+    assert not is_new_record(50, 50)
     assert is_new_record(55, 50)
     assert not is_new_record(45, 50)
 
-
-# --- keys --------------------------------------------------------------------------
 
 def test_every_setup_gets_its_own_key():
     keys = {
@@ -40,14 +35,12 @@ def test_every_setup_gets_its_own_key():
 
 
 def test_old_level_records_keep_their_keys():
-    # The old levels were these exact mixes: their saved records must still count.
-    assert record_key("flags", {1}, 25, False) == "best.flags.1.25.lives"         # Easy
-    assert record_key("flags", {1, 2}, 25, False) == "best.flags.2.25.lives"      # Medium
-    assert record_key("capitals", {3}, None, True) == "best.capitals.3.all.nolives"  # Hard
+    assert record_key("flags", {1}, 25, False) == "best.flags.1.25.lives"
+    assert record_key("flags", {1, 2}, 25, False) == "best.flags.2.25.lives"
+    assert record_key("capitals", {3}, None, True) == "best.capitals.3.all.nolives"
 
 
 def test_old_continent_records_keep_their_keys():
-    # Old continents used every tier.
     assert record_key("flags", {1, 2, 3}, 25, False, "Europe") == "best.flags.europe.25.lives"
 
 

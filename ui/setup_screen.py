@@ -1,12 +1,4 @@
-"""A mode's setup, in up to three pages:
-
-1. "/<mode>":         the difficulties to tick, and how to play: Quick, Full or Custom.
-                      Quick and Full start the game right away (with lives).
-2. "/<mode>/custom":  Custom only: the same difficulty buttons again (changing them
-                      here updates the cards), and a continent or the whole World.
-                      Each card shows how many countries the ticked difficulties leave.
-3. "/<mode>/options": Custom only: lives or no lives, and how many flags.
-"""
+"""Pages: /<mode> (tiers, Quick/Full/Custom), /<mode>/custom (continent), /<mode>/options."""
 
 import flet as ft
 
@@ -25,17 +17,11 @@ from ui.widgets import ink_text, option_button, screen, styled_button
 
 
 class SetupScreen:
-    """One per mode. Its buttons are created once and kept, so the screen remembers
-    the player's choices and can restyle them when one changes.
-
-    `countries` are the ones this mode can ask about (Capitals: only those with a
-    capital); the continent cards count from them. on_start(settings) starts a game.
-    Its texts come from i18n.t, by mode ("mode.flags", "noun.capitals", ...)."""
 
     def __init__(self, mode, countries, store, navigate, on_start, on_home):
         self.mode = mode
         self.title = t(f"mode.{mode}")
-        self.noun = t(f"noun.{mode}")  # on the cards: "53 flags", "53 countries"
+        self.noun = t(f"noun.{mode}")
         self.count_question = t(f"count_question.{mode}")
         self.countries = countries
         self.store = store
@@ -43,26 +29,19 @@ class SetupScreen:
         self.on_start = on_start
         self.on_home = on_home
         self.tiers = set(DEFAULT_TIERS)
-        self.region = None  # Custom's continent, or None for the World
+        self.region = None
         self.unlimited_lives = False
-        # True when the game on screen came from Custom: then the back gesture
-        # returns through Custom's pages, not straight to page 1.
         self.custom = False
 
-        # Page 1: difficulties, then the three ways to play.
         self.tier_buttons = self._tier_row_buttons()
 
-        # Page 2: the difficulties again, then one card per continent plus World.
-        # A control can only be on one screen, and both pages are in the stack at
-        # once, so page 2 has its own copy; _paint_tiers keeps both alike.
         self.custom_tier_buttons = self._tier_row_buttons()
-        self.cards = {}  # region (None = World) -> its button
-        self.card_counts = {}  # region -> the "53 flags" text on its card
+        self.cards = {}
+        self.card_counts = {}
         for region in [*REGION_NAMES, None]:
             self.cards[region] = self._card(region)
 
-        # Page 3.
-        self.summary_text = ink_text("", LABEL_SIZE)  # "Europe · Easy + Medium"
+        self.summary_text = ink_text("", LABEL_SIZE)
         self.lives_button = styled_button(
             "", on_click=self._lives_handler(False), width=HALF_BUTTON_WIDTH,
             icon=ft.Icons.FAVORITE,
@@ -72,9 +51,7 @@ class SetupScreen:
             "", on_click=self._lives_handler(True), width=HALF_BUTTON_WIDTH,
             icon=ft.Icons.ALL_INCLUSIVE,
         )
-        self.record_labels = {}  # flag count -> the "🏆 180" label beside its button
-        # flag count -> its row. Counts that aren't below the chosen pool's size are
-        # hidden (see _show_counts), so "All" is always the last and largest.
+        self.record_labels = {}
         self.count_rows = {count: self._count_row(count) for count in FLAG_COUNT_OPTIONS}
 
         self._paint_tiers()
@@ -91,9 +68,7 @@ class SetupScreen:
             controls=list(buttons.values()), spacing=GAP, alignment=ft.MainAxisAlignment.CENTER
         )
 
-    # Handlers are made by these small factories so each takes no arguments.
-    # (A `lambda n=number: ...` would not work: Flet sees one parameter and passes
-    # the click event into it.)
+    # Factories, not `lambda t=tier:`: Flet would pass the click event into t.
     def _tier_handler(self, tier):
         return lambda: self.toggle_tier(tier)
 
@@ -112,12 +87,10 @@ class SetupScreen:
             self.mode, frozenset(self.tiers), count, self.unlimited_lives, self.region
         )
 
-    # --- page 1 -------------------------------------------------------------------------
-
     def toggle_tier(self, tier):
         if tier in self.tiers:
             if len(self.tiers) == 1:
-                return  # at least one difficulty stays ticked
+                return
             self.tiers.remove(tier)
         else:
             self.tiers.add(tier)
@@ -127,11 +100,9 @@ class SetupScreen:
         for buttons in (self.tier_buttons, self.custom_tier_buttons):
             for tier, button in buttons.items():
                 button.opacity = 1 if tier in self.tiers else palette.faded
-        # The continent cards count only the ticked difficulties.
         for region, button in self.cards.items():
             size = len(game_pool(self.countries, self.tiers, region))
             self.card_counts[region].value = t("setup.card_count", count=size, noun=self.noun)
-            # A game needs CHOICES_COUNT countries to fill the four options.
             button.disabled = size < CHOICES_COUNT
 
     def play_quick(self):
@@ -145,8 +116,6 @@ class SetupScreen:
     def open_custom(self):
         self.custom = True
         self.navigate(f"/{self.mode}/custom")
-
-    # --- page 2 -------------------------------------------------------------------------
 
     def _card(self, region):
         count = ft.Text("", size=HINT_SIZE, font_family=NUMBER_FONT)
@@ -165,7 +134,7 @@ class SetupScreen:
             width=HALF_BUTTON_WIDTH,
             height=CARD_HEIGHT,
             on_click=self._region_handler(region),
-            style=button_style(palette.elevated if region is None else None),  # World stands out
+            style=button_style(palette.elevated if region is None else None),
         )
 
     def pick_region(self, region):
@@ -175,11 +144,7 @@ class SetupScreen:
         self.refresh_records()
         self.navigate(f"/{self.mode}/options")
 
-    # --- page 3 -------------------------------------------------------------------------
-
     def _show_counts(self):
-        # Only counts smaller than the chosen countries: with 28 in Europe, "50" and
-        # "100" would just be "All" again. "All" is always shown.
         size = len(game_pool(self.countries, self.tiers, self.region))
         for count, row in self.count_rows.items():
             row.visible = count is None or count < size
@@ -198,8 +163,6 @@ class SetupScreen:
             label.controls[1].value = str(best) if best else ""
 
     def _count_row(self, count):
-        # The "25" button with its record in a label beside it ("🏆 180"). An empty
-        # space of the same width on the other side keeps the button centered.
         button = styled_button(
             t(f"count_all.{self.mode}") if count is None else str(count),
             on_click=self._start_handler(count),
@@ -220,21 +183,10 @@ class SetupScreen:
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
             spacing=RECORD_LABEL_SPACING,
             controls=[
-                ft.Container(width=RECORD_LABEL_WIDTH),  # balances the label on the right
+                ft.Container(width=RECORD_LABEL_WIDTH),
                 button,
-                # The label keeps its width even when hidden, so buttons never shift.
                 ft.Container(width=RECORD_LABEL_WIDTH, content=label),
             ],
-        )
-
-    # --- the three pages ----------------------------------------------------------------
-
-    def _way_to_play(self, label, hint, on_click):
-        # A big button with one line under it saying what it does.
-        return ft.Column(
-            spacing=4,
-            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            controls=[styled_button(label, on_click=on_click), ink_text(hint, HINT_SIZE)],
         )
 
     def view(self):
@@ -245,14 +197,9 @@ class SetupScreen:
                 ink_text(t("setup.difficulty"), SUBTITLE_SIZE),
                 self._tier_row(self.tier_buttons),
                 ink_text(t("setup.how_to_play"), SUBTITLE_SIZE),
-                self._way_to_play(
-                    t("setup.quick"), t("setup.quick_hint", count=QUICK_COUNT, noun=self.noun),
-                    self.play_quick,
-                ),
-                self._way_to_play(
-                    t("setup.full"), t(f"setup.full_hint.{self.mode}"), self.play_full
-                ),
-                self._way_to_play(t("setup.custom"), t("setup.custom_hint"), self.open_custom),
+                styled_button(t("setup.quick"), on_click=self.play_quick),
+                styled_button(t("setup.full"), on_click=self.play_full),
+                styled_button(t("setup.custom"), on_click=self.open_custom),
             ],
             title=self.title,
             on_home=self.on_home,

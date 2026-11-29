@@ -29,12 +29,6 @@ def styled_button(label, fill=None, on_click=None, visible=True, disabled=False,
 
 
 class ChoiceButton(ft.Button):
-    """An answer button: same size for every country; a name that doesn't fit in
-    CHOICE_MAX_LINES lines is shortened with "…" instead of growing the button.
-
-    It shows either a name or, in Flag Match, a flag (see show()). It can also
-    show a small ✓ / ✗ mark in its corner (colorblind mode), on top of the name
-    or flag so they stay centered."""
 
     def __init__(self, on_click):
         self.label = ft.Text(
@@ -68,14 +62,11 @@ class ChoiceButton(ft.Button):
             height=CHOICE_HEIGHT,
             on_click=on_click,
             style=choice_style(),
-            # Changes to scale and offset animate (the pulse and the shake).
             animate_scale=ft.Animation(PULSE_MS, ft.AnimationCurve.EASE_OUT),
             animate_offset=ft.Animation(SHAKE_MS, ft.AnimationCurve.EASE_IN_OUT),
         )
 
     def show(self, text=None, flag=None):
-        """Show a name (`text`) or, in Flag Match, a flag image (`flag`, its src).
-        A flag makes the button taller."""
         self.label.visible = flag is None
         self.flag.visible = flag is not None
         if flag is None:
@@ -94,8 +85,6 @@ class ChoiceButton(ft.Button):
 
 
 def option_button(label, on_click, width):
-    """A narrow setup button (Easy / Medium / Hard): smaller text and padding than
-    styled_button so three fit in one row."""
     return ft.Button(
         content=ft.Text(label, size=CHOICE_TEXT_SIZE, weight=ft.FontWeight.BOLD),
         width=width,
@@ -106,24 +95,15 @@ def option_button(label, on_click, width):
 
 
 def flag_src(country):
-    """A country's flag image under assets/. PNGs rendered from flag_sources/ by
-    tools/render_flags.py: the app's SVG reader drew some flags wrong."""
     return f"flags/{country.code.lower()}.png"
 
 
 def ink_text(value, size, color=None, **kwargs):
-    """Bold text on the parchment (ink-colored unless `color` says otherwise):
-    titles, labels, messages."""
-    color = color or palette.text_primary  # None: resolved now, in the current theme
+    color = color or palette.text_primary
     return ft.Text(value, size=size, weight=ft.FontWeight.BOLD, color=color, **kwargs)
 
 
 def screen(route, controls, title=None, on_home=None, appbar=None, **kwargs):
-    """A full screen (Flet View) on the parchment background.
-
-    With a `title`, it gets the leather top bar with a home button on the right;
-    the back arrow on the left appears by itself when there is a screen below.
-    A ready-made `appbar` can be passed instead (the home screen's gear)."""
     if title:
         appbar = ft.AppBar(
             title=ft.Text(title, weight=ft.FontWeight.BOLD),
