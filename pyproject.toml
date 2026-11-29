@@ -1,10 +1,12 @@
 # Settings read by `flet build`.
 
 [tool.flet.app]
-# Files in the project that the app doesn't need at runtime, kept out of the APK:
-# the original SVG flags and the script that renders them to PNG (the app only
-# uses assets/flags/*.png), and the tests.
+# Files the app doesn't need at runtime, kept out of the APK.
 exclude = [
+    "CLAUDE.md",
+    "README.md",
+    "pyproject.toml",
+    "requirements.txt",
     "flag_sources",
     "tools",
     "test_game.py",
