@@ -1,7 +1,7 @@
 """Flaguessr: starts the app and moves between screens.
 
 Routes: "/" home, "/settings", "/<mode>" a mode's setup screen,
-"/<mode>/game" its game.
+"/<mode>/game" its game, "/<mode>/review" the end-of-game mistakes review.
 Each screen lives in its own module under ui/.
 """
 
@@ -12,6 +12,7 @@ from ui.game_screen import GameScreen
 from ui.home_screen import HomeScreen
 from ui.preferences import PreferenceStore
 from ui.record_store import RecordStore
+from ui.review_screen import ReviewScreen
 from ui.settings_screen import SettingsScreen
 from ui.setup_screen import SetupScreen
 from ui.theme import MAIN_FONT, MAIN_FONT_FILE
@@ -40,9 +41,13 @@ async def main(page: ft.Page):
         ),
     }
     # Capitals mode only asks about countries that have a capital.
+    def open_review():
+        page.navigate(f"/{game_screen.settings.mode}/review")
+
     game_screen = GameScreen(
-        page, countries, with_capitals(countries), store, preferences, go_home
+        page, countries, with_capitals(countries), store, preferences, go_home, open_review
     )
+    review_screen = ReviewScreen(go_home)
 
     def refresh_all_records():
         for setup in setups.values():
@@ -51,12 +56,14 @@ async def main(page: ft.Page):
     settings_screen = SettingsScreen(page, preferences, store, refresh_all_records, go_home)
 
     game_routes = {f"/{mode}/game" for mode in setups}
+    review_routes = {f"/{mode}/review" for mode in setups}
     shown_route = "/"  # the route on screen before this change
 
     async def route_change():
         nonlocal shown_route
         # Leaving a game in the middle (home or back) still counts for the record.
-        if shown_route in game_routes and page.route not in game_routes:
+        # (Opening the review is only possible after the game ended and was recorded.)
+        if shown_route in game_routes and page.route not in game_routes | review_routes:
             await game_screen.record()
             setups[game_screen.settings.mode].refresh_records()
         shown_route = page.route
@@ -70,8 +77,11 @@ async def main(page: ft.Page):
         for mode, setup in setups.items():
             if page.route.startswith(f"/{mode}"):
                 page.views.append(setup.view())
-        if page.route in game_routes:
-            page.views.append(game_screen.view(page.route))
+        if page.route in game_routes | review_routes:
+            mode = game_screen.settings.mode
+            page.views.append(game_screen.view(f"/{mode}/game"))
+        if page.route in review_routes:
+            page.views.append(review_screen.view(page.route, game_screen.game, "Mistakes"))
         page.update()
 
     def view_pop(e):

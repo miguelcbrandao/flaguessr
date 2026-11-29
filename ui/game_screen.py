@@ -19,23 +19,21 @@ from ui.theme import (
     PROGRESS_SIZE, QUESTION_HEIGHT, QUESTION_SIZE, RESULT_SIZE, SCORE_SIZE, WAX_RED,
     choice_style, heart_size,
 )
-from ui.widgets import ChoiceButton, ink_text, screen, styled_button
+from ui.widgets import ChoiceButton, flag_src, ink_text, screen, styled_button
 
 CHOICES_SHOWN = 4  # answer buttons on screen (a 2x2 grid)
 
 
-def flag_src(country):
-    return f"flags/{country.code.lower()}.svg"
-
-
 class GameScreen:
-    def __init__(self, page, countries, capital_countries, store, preferences, on_home):
+    def __init__(self, page, countries, capital_countries, store, preferences, on_home,
+                 on_review):
         self.page = page
         self.preferences = preferences  # colorblind mode and answer speed (Settings)
         self.countries = countries  # Flags mode asks about these
         self.capital_countries = capital_countries  # Capitals mode only these
         self.store = store
         self.on_home = on_home
+        self.on_review = on_review  # opens the "Review mistakes" screen
 
         self.settings = None  # the GameSettings of the game being played
         self.game = None
@@ -150,6 +148,13 @@ class GameScreen:
             ),
         )
         self.restart_button = styled_button("Play again", on_click=self.restart, visible=False)
+        # After the game: "Review mistakes" when there were any, else just a label.
+        self.review_button = styled_button(
+            "Review mistakes", on_click=lambda: self.on_review(), visible=False
+        )
+        self.no_mistakes_text = ink_text(
+            "No mistakes!", BEST_SIZE, color=MOSS, visible=False
+        )
 
     def _choice_handler(self, index):
         # Each button needs its own async click handler that knows its position.
@@ -184,6 +189,8 @@ class GameScreen:
         self.choices_grid.visible = True
         self.end_box.visible = False
         self.restart_button.visible = False
+        self.review_button.visible = False
+        self.no_mistakes_text.visible = False
         self.show_question()
         self.update_status()
 
@@ -277,6 +284,9 @@ class GameScreen:
         self.choices_grid.visible = False
         self.end_box.visible = True
         self.restart_button.visible = True
+        had_mistakes = bool(self.game.mistakes)
+        self.review_button.visible = had_mistakes
+        self.no_mistakes_text.visible = not had_mistakes
         won = is_won(self.game)
         self.end_face.icon = (
             ft.Icons.SENTIMENT_VERY_SATISFIED if won else ft.Icons.SENTIMENT_DISSATISFIED
@@ -312,6 +322,8 @@ class GameScreen:
                             self.choices_grid,
                             self.end_box,
                             self.restart_button,
+                            self.review_button,
+                            self.no_mistakes_text,
                         ],
                     )
                 )

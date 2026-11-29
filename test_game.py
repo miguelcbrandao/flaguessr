@@ -354,3 +354,35 @@ def test_new_game_uses_lives_for_its_flag_count():
     assert new_game(make_countries(60), flag_count=50).lives == 5
     assert new_game(make_countries(60)).lives == 7
     assert new_game(make_countries(60), unlimited_lives=True, flag_count=10).lives is None
+
+
+# --- reviewing mistakes ---------------------------------------------------------------
+
+def test_new_game_has_no_mistakes():
+    assert new_game(make_countries(5)).mistakes == []
+
+
+def test_wrong_answer_is_remembered_with_what_was_picked():
+    game = new_game(make_countries(20))
+    next_country(game)
+    asked = game.current
+    wrong = next(c for c in game.choices if c != asked)
+    answer(game, wrong)
+    assert game.mistakes == [(asked, wrong)]
+
+
+def test_right_answers_are_not_mistakes():
+    game = new_game(make_countries(20))
+    next_country(game)
+    answer(game, game.current)
+    assert game.mistakes == []
+
+
+def test_mistakes_keep_their_order():
+    game = new_game(make_countries(20), unlimited_lives=True)
+    asked = []
+    for _ in range(3):
+        next_country(game)
+        asked.append(game.current)
+        answer(game, next(c for c in game.choices if c != game.current))
+    assert [m[0] for m in game.mistakes] == asked

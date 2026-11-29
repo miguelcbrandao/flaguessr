@@ -82,9 +82,15 @@ def option_button(label, on_click, width):
     )
 
 
-def ink_text(value, size, **kwargs):
-    """Bold ink-colored text on the parchment: titles, labels, messages."""
-    return ft.Text(value, size=size, weight=ft.FontWeight.BOLD, color=INK, **kwargs)
+def flag_src(country):
+    """The SVG file of a country's flag, under assets/."""
+    return f"flags/{country.code.lower()}.svg"
+
+
+def ink_text(value, size, color=INK, **kwargs):
+    """Bold text on the parchment (ink-colored unless `color` says otherwise):
+    titles, labels, messages."""
+    return ft.Text(value, size=size, weight=ft.FontWeight.BOLD, color=color, **kwargs)
 
 
 def screen(route, controls, title=None, on_home=None, appbar=None, **kwargs):

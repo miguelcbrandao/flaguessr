@@ -34,6 +34,8 @@ class Game:
     # Which Country field the options are judged by: "name" (Flags) or "capital"
     # (Capitals). Two options never share the same text in this field.
     answer_field: str = "name"
+    # Every wrong answer, in order: (the country asked, the option the player picked).
+    mistakes: list[tuple[Country, Country]] = field(default_factory=list)
 
 
 def new_game(
@@ -89,6 +91,7 @@ def answer(game: Game, choice: Country) -> bool:
         answer_right(game)
     else:
         answer_wrong(game)
+        game.mistakes.append((game.current, choice))
     return correct
 
 
