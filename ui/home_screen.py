@@ -1,4 +1,4 @@
-"""The home screen: title, one button per mode, and Progress."""
+"""The home screen: title and one button per mode; Progress and Settings at the top."""
 
 import asyncio
 
@@ -24,18 +24,21 @@ class HomeScreen:
                     ink_text("Flaguessr", TITLE_SIZE),
                     styled_button("Flags", on_click=lambda: navigate("/flags")),
                     styled_button("Capitals", on_click=lambda: navigate("/capitals")),
-                    styled_button("Progress", on_click=lambda: navigate("/progress")),
                 ],
             ),
         )
 
     def view(self):
-        # A see-through top bar holding only the settings gear, top right.
+        # A see-through top bar with two icons, top right: Progress and Settings.
         appbar = ft.AppBar(
             bgcolor=ft.Colors.TRANSPARENT,
             elevation=0,
             automatically_imply_leading=False,
             actions=[
+                ft.IconButton(
+                    ft.Icons.BAR_CHART, icon_color=INK, icon_size=30, tooltip="Progress",
+                    on_click=lambda: self.navigate("/progress"),
+                ),
                 ft.IconButton(
                     ft.Icons.SETTINGS, icon_color=INK, icon_size=30, tooltip="Settings",
                     on_click=lambda: self.navigate("/settings"),
