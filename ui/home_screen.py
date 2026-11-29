@@ -8,7 +8,8 @@ import flet as ft
 from game import MODES
 from i18n import t
 from ui.theme import (
-    FADE_IN_MS, FADED, FONT_LOAD_WAIT_S, HINT_SIZE, HOME_GAP, INK, LABEL_SIZE, TITLE_SIZE,
+    FADE_IN_MS, FONT_LOAD_WAIT_S, HINT_SIZE, HOME_GAP, LABEL_SIZE, TITLE_SIZE,
+    palette,
 )
 from ui.widgets import ink_text, screen, styled_button
 
@@ -66,11 +67,11 @@ class HomeScreen:
             self.footer.content = ft.TextButton(
                 content=ink_text(t("home.practice", count=count), LABEL_SIZE),
                 icon=ft.Icons.REPLAY,
-                icon_color=INK,
+                icon_color=palette.text_primary,
                 on_click=lambda: self.on_practice(),
             )
         else:
-            self.footer.content = ink_text(t("home.no_mistakes"), HINT_SIZE, opacity=FADED)
+            self.footer.content = ink_text(t("home.no_mistakes"), HINT_SIZE, color=palette.text_muted)
 
     def view(self):
         self.refresh()
@@ -81,11 +82,13 @@ class HomeScreen:
             automatically_imply_leading=False,
             actions=[
                 ft.IconButton(
-                    ft.Icons.BAR_CHART, icon_color=INK, icon_size=30, tooltip=t("home.progress"),
+                    ft.Icons.BAR_CHART, icon_color=palette.text_primary, icon_size=30,
+                    tooltip=t("home.progress"),
                     on_click=lambda: self.navigate("/progress"),
                 ),
                 ft.IconButton(
-                    ft.Icons.SETTINGS, icon_color=INK, icon_size=30, tooltip=t("home.settings"),
+                    ft.Icons.SETTINGS, icon_color=palette.text_primary, icon_size=30,
+                    tooltip=t("home.settings"),
                     on_click=lambda: self.navigate("/settings"),
                 ),
             ],

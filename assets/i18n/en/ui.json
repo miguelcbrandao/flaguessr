@@ -59,6 +59,11 @@
   "progress.title": "Progress",
 
   "settings.title": "Settings",
+  "settings.general": "General",
+  "settings.appearance": "Appearance",
+  "settings.theme": "Theme",
+  "theme.classic": "Classic",
+  "theme.dark": "Dark",
   "settings.language": "Language",
   "settings.colorblind": "Colorblind mode",
   "settings.colorblind_hint": "Marks answers with ✓ and ✗, not only green and red.",

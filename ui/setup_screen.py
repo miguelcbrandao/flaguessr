@@ -17,10 +17,9 @@ from ui.settings import (
     FLAG_COUNT_OPTIONS, QUICK_COUNT, TIER_NAMES, GameSettings, region_label, tier_label,
 )
 from ui.theme import (
-    BUTTON_TEXT_SIZE, CARD_HEIGHT, COUNT_BUTTON_WIDTH, FADED, GAP, HALF_BUTTON_WIDTH,
-    HEART_RED, HINT_SIZE, INK, LABEL_SIZE, LEATHER, NUMBER_FONT, RECORD_LABEL_SPACING,
-    RECORD_LABEL_WIDTH, SETUP_GAP, SUBTITLE_SIZE, THIRD_BUTTON_WIDTH, TROPHY_SIZE,
-    button_style,
+    BUTTON_TEXT_SIZE, CARD_HEIGHT, COUNT_BUTTON_WIDTH, GAP, HALF_BUTTON_WIDTH,
+    HINT_SIZE, LABEL_SIZE, NUMBER_FONT, RECORD_LABEL_SPACING, RECORD_LABEL_WIDTH,
+    SETUP_GAP, SUBTITLE_SIZE, THIRD_BUTTON_WIDTH, TROPHY_SIZE, button_style, palette,
 )
 from ui.widgets import ink_text, option_button, screen, styled_button
 
@@ -68,7 +67,7 @@ class SetupScreen:
             "", on_click=self._lives_handler(False), width=HALF_BUTTON_WIDTH,
             icon=ft.Icons.FAVORITE,
         )
-        self.lives_button.content.color = HEART_RED
+        self.lives_button.content.color = palette.heart
         self.no_lives_button = styled_button(
             "", on_click=self._lives_handler(True), width=HALF_BUTTON_WIDTH,
             icon=ft.Icons.ALL_INCLUSIVE,
@@ -127,7 +126,7 @@ class SetupScreen:
     def _paint_tiers(self):
         for buttons in (self.tier_buttons, self.custom_tier_buttons):
             for tier, button in buttons.items():
-                button.opacity = 1 if tier in self.tiers else FADED
+                button.opacity = 1 if tier in self.tiers else palette.faded
         # The continent cards count only the ticked difficulties.
         for region, button in self.cards.items():
             size = len(game_pool(self.countries, self.tiers, region))
@@ -166,7 +165,7 @@ class SetupScreen:
             width=HALF_BUTTON_WIDTH,
             height=CARD_HEIGHT,
             on_click=self._region_handler(region),
-            style=button_style(INK if region is None else LEATHER),  # World stands out
+            style=button_style(palette.elevated if region is None else None),  # World stands out
         )
 
     def pick_region(self, region):
@@ -187,8 +186,8 @@ class SetupScreen:
 
     def pick_lives(self, unlimited):
         self.unlimited_lives = unlimited
-        self.lives_button.opacity = FADED if unlimited else 1
-        self.no_lives_button.opacity = 1 if unlimited else FADED
+        self.lives_button.opacity = palette.faded if unlimited else 1
+        self.no_lives_button.opacity = 1 if unlimited else palette.faded
         self.refresh_records()
 
     def refresh_records(self):
@@ -211,7 +210,7 @@ class SetupScreen:
             visible=False,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
             controls=[
-                ft.Icon(ft.Icons.EMOJI_EVENTS, size=TROPHY_SIZE, color=INK),
+                ft.Icon(ft.Icons.EMOJI_EVENTS, size=TROPHY_SIZE, color=palette.text_primary),
                 ink_text("", TROPHY_SIZE, font_family=NUMBER_FONT),
             ],
         )

@@ -8,9 +8,9 @@ game had mistakes: otherwise the end screen shows "No mistakes!" instead.
 
 import flet as ft
 
-from i18n import t
 from game import ANSWER_FIELDS
-from ui.theme import CONTENT_WIDTH, CORNER_RADIUS, CREAM, INK, MOSS, WAX_RED
+from i18n import t
+from ui.theme import CONTENT_WIDTH, CORNER_RADIUS, palette
 from ui.widgets import flag_src, ink_text, screen
 
 REVIEW_FLAG_WIDTH = 72
@@ -43,13 +43,17 @@ class ReviewScreen:
         lines = []
         if answer_field == "capital":
             lines.append(ink_text(asked.name, REVIEW_COUNTRY_SIZE))
-        lines.append(self._answer_line(getattr(asked, answer_field), ft.Icons.CHECK, MOSS))
         lines.append(
-            self._answer_line(getattr(picked, answer_field), ft.Icons.CLOSE, WAX_RED, crossed=True)
+            self._answer_line(getattr(asked, answer_field), ft.Icons.CHECK, palette.correct)
+        )
+        lines.append(
+            self._answer_line(
+                getattr(picked, answer_field), ft.Icons.CLOSE, palette.wrong, crossed=True
+            )
         )
         return ft.Container(
-            bgcolor=ft.Colors.with_opacity(0.55, CREAM),
-            border=ft.Border.all(1, INK),
+            bgcolor=ft.Colors.with_opacity(0.55, palette.surface),
+            border=ft.Border.all(1, palette.border),
             border_radius=CORNER_RADIUS,
             padding=10,
             content=ft.Row(

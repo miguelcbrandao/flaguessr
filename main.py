@@ -25,6 +25,7 @@ from ui.review_screen import ReviewScreen
 from ui.settings import PRACTICE, PRACTICE_SETTINGS
 from ui.settings_screen import SettingsScreen
 from ui.setup_screen import SetupScreen
+from ui import theme
 from ui.theme import MAIN_FONT, MAIN_FONT_FILE
 
 
@@ -46,10 +47,16 @@ async def main(page: ft.Page):
     mistakes = CodeStore(MISTAKES_PREFIX)  # flags still missed, per mode
     preferences = PreferenceStore()
 
-    # The language is needed before any screen is built: the player's choice in
-    # Settings, or else the phone's.
+    # Language and theme are needed before any screen is built: the player's
+    # choices in Settings, or else the phone's language and the default theme.
     await preferences.load()
-    i18n.set_language(preferences.language or i18n.device_language(await phone_languages(page)))
+    device_language = i18n.device_language(await phone_languages(page))
+
+    def apply_preferences():
+        i18n.set_language(preferences.language or device_language)
+        theme.set_theme(preferences.theme)
+
+    apply_preferences()
 
     # The screens. build_screens() creates them all in the current language, and
     # runs again when the player changes it in Settings.
@@ -90,16 +97,18 @@ async def main(page: ft.Page):
         progress_screen = ProgressScreen(progress, pools, go_home)
         settings_screen = SettingsScreen(
             page, preferences, [store, progress, mistakes], refresh_all_records,
-            change_language, go_home,
+            preferences_changed, go_home,
         )
         refresh_all_records()
 
-    async def change_language(code):
-        # Every screen is built again in the new language, and the player stays
-        # on Settings. Records and progress are kept: they're stored by codes and
-        # English keys, which never change.
-        i18n.set_language(code)
+    async def preferences_changed():
+        # A new language or theme: every screen is built again with it, and the
+        # player stays where they were in Settings. Records and progress are kept:
+        # they're stored by codes and English keys, which never change.
+        section = settings_screen.section
+        apply_preferences()
         build_screens()
+        settings_screen.section = section
         home.show()  # the new home doesn't need the opening fade-in
         await route_change()
 

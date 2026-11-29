@@ -13,8 +13,8 @@ from progress import region_progress
 from game import MODES
 from ui.settings import region_label
 from ui.theme import (
-    CONTENT_WIDTH, CORNER_RADIUS, CREAM, FADED, GAP, INK, LABEL_SIZE, LEATHER, NUMBER_FONT,
-    SETUP_GAP, THIRD_BUTTON_WIDTH,
+    CONTENT_WIDTH, CORNER_RADIUS, GAP, LABEL_SIZE, NUMBER_FONT, SETUP_GAP,
+    THIRD_BUTTON_WIDTH, palette,
 )
 from ui.widgets import ink_text, option_button, screen
 
@@ -43,7 +43,7 @@ class ProgressScreen:
 
     def refresh(self):
         for mode, button in self.mode_buttons.items():
-            button.opacity = 1 if mode == self.mode else FADED
+            button.opacity = 1 if mode == self.mode else palette.faded
         counts = region_progress(self.pools[self.mode], self.progress.known(self.mode))
         self.rows.controls = [
             self._row(region_label(region), *counts[region], big=region is None)
@@ -55,8 +55,8 @@ class ProgressScreen:
         size = WORLD_SIZE if big else LABEL_SIZE
         share = known / total if total else 0
         return ft.Container(
-            bgcolor=ft.Colors.with_opacity(0.55, CREAM),
-            border=ft.Border.all(2 if big else 1, INK),
+            bgcolor=ft.Colors.with_opacity(0.55, palette.surface),
+            border=ft.Border.all(2 if big else 1, palette.border),
             border_radius=CORNER_RADIUS,
             padding=12,
             content=ft.Column(
@@ -71,8 +71,8 @@ class ProgressScreen:
                         ],
                     ),
                     ft.ProgressBar(
-                        value=share, color=LEATHER, bar_height=BAR_HEIGHT,
-                        bgcolor=ft.Colors.with_opacity(0.2, INK),
+                        value=share, color=palette.accent, bar_height=BAR_HEIGHT,
+                        bgcolor=ft.Colors.with_opacity(0.3, palette.border),
                         border_radius=BAR_HEIGHT // 2,
                     ),
                 ],

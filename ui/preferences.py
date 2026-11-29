@@ -12,6 +12,7 @@ KEY_PREFIX = "pref."
 COLORBLIND_KEY = KEY_PREFIX + "colorblind"
 FEEDBACK_KEY = KEY_PREFIX + "feedback"
 LANGUAGE_KEY = KEY_PREFIX + "language"
+THEME_KEY = KEY_PREFIX + "theme"
 
 # How long the green/red answer colors stay on screen, by option label.
 FEEDBACK_SPEEDS = {"Fast": 0.5, "Normal": 1.0, "Slow": 2.0}
@@ -28,6 +29,7 @@ class PreferenceStore:
         # A code from i18n.LANGUAGES once the player picks one; None until then,
         # which means "the phone's language".
         self.language = None
+        self.theme = None  # a name from ui.theme.THEMES; None until picked: the default
 
     async def load(self):
         colorblind = await self._prefs.get(COLORBLIND_KEY)
@@ -39,6 +41,9 @@ class PreferenceStore:
         language = await self._prefs.get(LANGUAGE_KEY)
         if language in LANGUAGES:
             self.language = language
+        theme = await self._prefs.get(THEME_KEY)
+        if isinstance(theme, str):
+            self.theme = theme  # ui.theme.set_theme falls back if it no longer exists
 
     @property
     def feedback_seconds(self):
@@ -51,6 +56,10 @@ class PreferenceStore:
     async def set_language(self, code: str):
         self.language = code
         await self._prefs.set(LANGUAGE_KEY, code)
+
+    async def set_theme(self, name: str):
+        self.theme = name
+        await self._prefs.set(THEME_KEY, name)
 
     async def set_feedback_speed(self, label: str):
         self.feedback_speed = label

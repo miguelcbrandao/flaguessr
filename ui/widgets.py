@@ -4,14 +4,13 @@ import flet as ft
 
 from ui.theme import (
     BUTTON_HEIGHT, BUTTON_ICON_SIZE, BUTTON_TEXT_SIZE, BUTTON_WIDTH, CHOICE_HEIGHT,
-    CHOICE_MARK_SIZE, CHOICE_MAX_LINES, CHOICE_PADDING, CHOICE_TEXT_SIZE, CREAM,
-    FLAG_CHOICE_HEIGHT, FLAG_CHOICE_MARGIN,
-    HALF_BUTTON_WIDTH, INK, LEATHER, PARCHMENT, PULSE_MS, SHAKE_MS, button_style,
-    choice_style,
+    CHOICE_MARK_SIZE, CHOICE_MAX_LINES, CHOICE_PADDING, CHOICE_TEXT_SIZE,
+    FLAG_CHOICE_HEIGHT, FLAG_CHOICE_MARGIN, HALF_BUTTON_WIDTH, PULSE_MS, SHAKE_MS,
+    button_style, choice_style, palette, paper,
 )
 
 
-def styled_button(label, color=LEATHER, on_click=None, visible=True, disabled=False,
+def styled_button(label, fill=None, on_click=None, visible=True, disabled=False,
                   width=BUTTON_WIDTH, icon=None):
     """The standard button. With `icon`, it shows only that icon (label is unused)."""
     if icon:
@@ -25,7 +24,7 @@ def styled_button(label, color=LEATHER, on_click=None, visible=True, disabled=Fa
         on_click=on_click,
         visible=visible,
         disabled=disabled,
-        style=button_style(color),
+        style=button_style(fill),
     )
 
 
@@ -68,7 +67,7 @@ class ChoiceButton(ft.Button):
             width=HALF_BUTTON_WIDTH,
             height=CHOICE_HEIGHT,
             on_click=on_click,
-            style=choice_style(LEATHER),
+            style=choice_style(),
             # Changes to scale and offset animate (the pulse and the shake).
             animate_scale=ft.Animation(PULSE_MS, ft.AnimationCurve.EASE_OUT),
             animate_offset=ft.Animation(SHAKE_MS, ft.AnimationCurve.EASE_IN_OUT),
@@ -102,7 +101,7 @@ def option_button(label, on_click, width):
         width=width,
         height=BUTTON_HEIGHT,
         on_click=on_click,
-        style=choice_style(LEATHER),
+        style=choice_style(),
     )
 
 
@@ -112,9 +111,10 @@ def flag_src(country):
     return f"flags/{country.code.lower()}.png"
 
 
-def ink_text(value, size, color=INK, **kwargs):
+def ink_text(value, size, color=None, **kwargs):
     """Bold text on the parchment (ink-colored unless `color` says otherwise):
     titles, labels, messages."""
+    color = color or palette.text_primary  # None: resolved now, in the current theme
     return ft.Text(value, size=size, weight=ft.FontWeight.BOLD, color=color, **kwargs)
 
 
@@ -128,13 +128,13 @@ def screen(route, controls, title=None, on_home=None, appbar=None, **kwargs):
         appbar = ft.AppBar(
             title=ft.Text(title, weight=ft.FontWeight.BOLD),
             center_title=True,
-            bgcolor=LEATHER,
-            color=CREAM,
+            bgcolor=palette.primary,
+            color=palette.on_primary,
             actions=[ft.IconButton(ft.Icons.HOME, on_click=on_home)],
         )
     return ft.View(
         route=route,
-        decoration=PARCHMENT,
+        decoration=ft.BoxDecoration(image=paper()),
         bgcolor=ft.Colors.TRANSPARENT,
         appbar=appbar,
         horizontal_alignment=ft.CrossAxisAlignment.CENTER,

@@ -17,12 +17,12 @@ from game import (
 from i18n import t
 from ui.settings import PRACTICE
 from ui.theme import (
-    CHOICES_FADE_MS, FLAG_OUT_MS, FLAG_PARK_MS, FLAG_SLIDE_MS, FLAG_START_OFFSET, PULSE_MS, PULSE_SCALE, SHAKE_MS,
-    SHAKE_STEPS, ANSWER_SIZE, BEST_SIZE, CONGRATS_SIZE, CONTENT_WIDTH, CORNER_RADIUS, CREAM, FACE_SIZE,
-    FLAG_HEIGHT, FLAG_WIDTH, FRAME_HEIGHT, FRAME_NAME_SIZE, FRAME_PADDING, FRAME_WIDTH, GAP,
-    HEART_RED, HEART_SIZE, HEART_SPACING, INK, LABEL_SIZE, LEATHER, MOSS, NUMBER_FONT,
-    PROGRESS_SIZE, QUESTION_HEIGHT, QUESTION_SIZE, RESULT_SIZE, SCORE_SIZE, WAX_RED,
-    choice_style, heart_size,
+    ANSWER_SIZE, BEST_SIZE, CHOICES_FADE_MS, CONGRATS_SIZE, CONTENT_WIDTH,
+    CORNER_RADIUS, FACE_SIZE, FLAG_HEIGHT, FLAG_OUT_MS, FLAG_PARK_MS, FLAG_SLIDE_MS,
+    FLAG_START_OFFSET, FLAG_WIDTH, FRAME_HEIGHT, FRAME_NAME_SIZE, FRAME_PADDING,
+    FRAME_WIDTH, GAP, HEART_SIZE, HEART_SPACING, LABEL_SIZE, NUMBER_FONT, PROGRESS_SIZE,
+    PULSE_MS, PULSE_SCALE, QUESTION_HEIGHT, QUESTION_SIZE, RESULT_SIZE, SCORE_SIZE,
+    SHAKE_MS, SHAKE_STEPS, choice_style, heart_size, palette,
 )
 from ui.widgets import ChoiceButton, flag_src, ink_text, screen, styled_button
 
@@ -56,7 +56,7 @@ class GameScreen:
         # Status bar: big score in a leather badge on the left; hearts (or an
         # infinity sign) on the right. Below it: "Best: 340" and progress "12/25".
         self.score_number = ft.Text(
-            "0", size=SCORE_SIZE, weight=ft.FontWeight.BOLD, color=CREAM,
+            "0", size=SCORE_SIZE, weight=ft.FontWeight.BOLD, color=palette.on_primary,
             font_family=NUMBER_FONT,
         )
         self.hearts = ft.Row(spacing=HEART_SPACING)
@@ -72,8 +72,8 @@ class GameScreen:
                         ink_text(t("game.score"), LABEL_SIZE),
                         ft.Container(
                             content=self.score_number,
-                            bgcolor=LEATHER,
-                            border=ft.Border.all(2, INK),
+                            bgcolor=palette.primary,
+                            border=ft.Border.all(2, palette.border),
                             border_radius=CORNER_RADIUS,
                             padding=ft.Padding.symmetric(horizontal=12, vertical=0),
                         ),
@@ -112,8 +112,8 @@ class GameScreen:
             height=FRAME_HEIGHT,
             padding=FRAME_PADDING,
             alignment=ft.Alignment.CENTER,
-            bgcolor=CREAM,
-            border=ft.Border.all(3, INK),
+            bgcolor=palette.surface,
+            border=ft.Border.all(3, palette.border),
             border_radius=8,
         )
         self.flag_slide = ft.Animation(FLAG_SLIDE_MS, ft.AnimationCurve.EASE_OUT)
@@ -176,7 +176,7 @@ class GameScreen:
             t("game.review"), on_click=lambda: self.on_review(), visible=False
         )
         self.no_mistakes_text = ink_text(
-            t("game.no_mistakes"), BEST_SIZE, color=MOSS, visible=False
+            t("game.no_mistakes"), BEST_SIZE, color=palette.correct, visible=False
         )
 
     def _choice_handler(self, index):
@@ -253,11 +253,11 @@ class GameScreen:
         colorblind = self.preferences.colorblind
         for button, country in zip(self.choice_buttons, game.choices):
             if country == game.current:
-                button.style = choice_style(MOSS)
+                button.style = choice_style(palette.correct)
                 if colorblind:
                     button.show_mark(ft.Icons.CHECK)
             elif country == picked:
-                button.style = choice_style(WAX_RED)
+                button.style = choice_style(palette.wrong)
                 if colorblind:
                     button.show_mark(ft.Icons.CLOSE)
         self.update_status()
@@ -348,12 +348,12 @@ class GameScreen:
         self.score_number.value = str(game.score)
         if game.lives is None:
             self.hearts.controls = [
-                ft.Icon(ft.Icons.ALL_INCLUSIVE, color=INK, size=HEART_SIZE + 8)
+                ft.Icon(ft.Icons.ALL_INCLUSIVE, color=palette.text_primary, size=HEART_SIZE + 8)
             ]
         else:
             size = heart_size(game.lives)
             self.hearts.controls = [
-                ft.Icon(ft.Icons.FAVORITE, color=HEART_RED, size=size)
+                ft.Icon(ft.Icons.FAVORITE, color=palette.heart, size=size)
                 for _ in range(game.lives)
             ]
         self.progress_text.value = f"{flags_shown(game)}/{game.total}"
@@ -380,7 +380,7 @@ class GameScreen:
                 button.show(flag=flag_src(country))
             else:
                 button.show(text=getattr(country, game.answer_field))
-            button.style = choice_style(LEATHER)
+            button.style = choice_style()
             button.show_mark(None)
             button.visible = True
         for button in self.choice_buttons[len(game.choices):]:
@@ -400,17 +400,17 @@ class GameScreen:
         self.end_face.icon = (
             ft.Icons.SENTIMENT_VERY_SATISFIED if won else ft.Icons.SENTIMENT_DISSATISFIED
         )
-        self.end_face.color = MOSS if won else WAX_RED
+        self.end_face.color = palette.correct if won else palette.wrong
         self.congrats_text.visible = won
         self.result_text.value = t("game.won") if won else t("game.over")
         self.score_text.value = t("game.final_score", score=self.game.score)
         if new_record:
             self.end_best_text.value = t("game.new_record")
-            self.end_best_text.color = MOSS
+            self.end_best_text.color = palette.correct
         else:
             best = self.store.best(self.settings)
             self.end_best_text.value = t("game.best", best=best) if best else ""
-            self.end_best_text.color = INK
+            self.end_best_text.color = palette.text_primary
 
     def view(self, route):
         title = t(f"mode.{self.settings.mode}")

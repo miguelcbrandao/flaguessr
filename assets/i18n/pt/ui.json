@@ -59,6 +59,11 @@
   "progress.title": "Progresso",
 
   "settings.title": "Configurações",
+  "settings.general": "Geral",
+  "settings.appearance": "Aparência",
+  "settings.theme": "Tema",
+  "theme.classic": "Clássico",
+  "theme.dark": "Escuro",
   "settings.language": "Idioma",
   "settings.colorblind": "Modo daltônico",
   "settings.colorblind_hint": "Marca as respostas com ✓ e ✗, não só com verde e vermelho.",
