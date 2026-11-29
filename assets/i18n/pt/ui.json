@@ -52,7 +52,6 @@
 
   "settings.title": "Configurações",
   "settings.language": "Idioma",
-  "settings.language_hint": "Começa igual ao idioma do celular.",
   "settings.colorblind": "Modo daltônico",
   "settings.colorblind_hint": "Marca as respostas com ✓ e ✗, não só com verde e vermelho.",
   "settings.off": "Desligado",

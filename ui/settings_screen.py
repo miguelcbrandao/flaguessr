@@ -115,16 +115,17 @@ class SettingsScreen:
 
     # --- layout -------------------------------------------------------------------------
 
-    def _section(self, title, hint, control):
+    def _section(self, title, control, hint=None):
+        # A title, an optional one-line explanation, and the setting itself.
+        controls = [ink_text(title, SUBTITLE_SIZE)]
+        if hint:
+            controls.append(ink_text(hint, HINT_SIZE, text_align=ft.TextAlign.CENTER))
+        controls.append(control)
         return ft.Column(
             width=CONTENT_WIDTH,
             spacing=6,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            controls=[
-                ink_text(title, SUBTITLE_SIZE),
-                ink_text(hint, HINT_SIZE, text_align=ft.TextAlign.CENTER),
-                control,
-            ],
+            controls=controls,
         )
 
     def _option_row(self, buttons):
@@ -137,33 +138,29 @@ class SettingsScreen:
         return screen(
             "/settings",
             [
-                self._section(
-                    t("settings.language"),
-                    t("settings.language_hint"),
-                    self.language_dropdown,
-                ),
+                self._section(t("settings.language"), self.language_dropdown),
                 self._section(
                     t("settings.colorblind"),
-                    t("settings.colorblind_hint"),
                     ft.Row(
                         alignment=ft.MainAxisAlignment.CENTER,
                         controls=[ink_text(t("settings.off"), LABEL_SIZE),
                                   self.colorblind_switch,
                                   ink_text(t("settings.on"), LABEL_SIZE)],
                     ),
+                    t("settings.colorblind_hint"),
                 ),
                 self._section(
                     t("settings.speed"),
-                    t("settings.speed_hint"),
                     self._option_row(self.speed_buttons),
+                    t("settings.speed_hint"),
                 ),
                 self._section(
                     t("settings.records"),
-                    t("settings.records_hint"),
                     ft.Column(
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[self.reset_button, self.reset_done],
                     ),
+                    t("settings.records_hint"),
                 ),
             ],
             title=t("settings.title"),

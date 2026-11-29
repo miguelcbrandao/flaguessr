@@ -52,7 +52,6 @@
 
   "settings.title": "Settings",
   "settings.language": "Language",
-  "settings.language_hint": "Starts as your phone's language.",
   "settings.colorblind": "Colorblind mode",
   "settings.colorblind_hint": "Marks answers with ✓ and ✗, not only green and red.",
   "settings.off": "Off",
