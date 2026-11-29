@@ -1,6 +1,7 @@
 """High scores: one record per game setup (mode, level or continent, flag count, lives).
 
-Pure logic only. Reading and writing the device's storage happens in main.py;
+Pure logic only. Reading and writing the device's storage happens in
+ui/record_store.py;
 this module just decides the key each setup is saved under and when a score
 beats a record.
 """

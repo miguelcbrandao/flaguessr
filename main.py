@@ -6,6 +6,8 @@ Routes: "/" home, "/settings", "/<mode>" a mode's setup (which countries),
 Each screen lives in its own module under ui/.
 """
 
+import asyncio
+
 import flet as ft
 
 from countries import load_countries, with_capitals
@@ -48,10 +50,10 @@ async def main(page: ft.Page):
             ("capitals", "Capitals", "How many countries?"),
         ]
     }
-    # Capitals mode only asks about countries that have a capital.
     def open_review():
         page.navigate(f"/{game_screen.settings.mode}/review")
 
+    # Capitals mode only asks about countries that have a capital.
     game_screen = GameScreen(
         page, countries, with_capitals(countries), store, preferences, go_home, open_review
     )
@@ -104,11 +106,14 @@ async def main(page: ft.Page):
     page.on_view_pop = view_pop
     await route_change()
 
-    await store.load()
-    await preferences.load()
-    refresh_all_records()
-    settings_screen.refresh()
-    await home.fade_in(page)
+    async def load_saved():
+        await store.load()
+        await preferences.load()
+        refresh_all_records()
+        settings_screen.refresh()
+
+    # Both at once: the home fades in on time even when there are many records.
+    await asyncio.gather(home.fade_in(page), load_saved())
 
 
 ft.run(main, assets_dir="assets")

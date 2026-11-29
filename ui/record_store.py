@@ -4,6 +4,8 @@ records.py decides keys and what beats a record; this class only stores them.
 A copy is kept in memory so screens can show records without waiting.
 """
 
+import asyncio
+
 import flet as ft
 
 from records import KEY_PREFIX, is_new_record
@@ -17,9 +19,13 @@ class RecordStore:
         self._records: dict[str, int] = {}
 
     async def load(self):
-        """Read every saved record into memory. Call once when the app starts."""
-        for key in await self._prefs.get_keys(KEY_PREFIX):
-            value = await self._prefs.get(key)
+        """Read every saved record into memory. Call once when the app starts.
+
+        Each read is a round trip to the device, so they are all asked at once
+        (asyncio.gather) instead of waiting for one before asking the next."""
+        keys = await self._prefs.get_keys(KEY_PREFIX)
+        values = await asyncio.gather(*(self._prefs.get(key) for key in keys))
+        for key, value in zip(keys, values):
             if isinstance(value, int):
                 self._records[key] = value
 
