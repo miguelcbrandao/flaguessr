@@ -8,7 +8,9 @@ between them. progress.py does the counting; this class only shows it.
 import flet as ft
 
 from countries import REGION_NAMES
+from i18n import t
 from progress import region_progress
+from ui.settings import region_label
 from ui.theme import (
     CONTENT_WIDTH, CORNER_RADIUS, CREAM, FADED, GAP, HALF_BUTTON_WIDTH, INK, LABEL_SIZE,
     LEATHER, NUMBER_FONT, SETUP_GAP,
@@ -26,8 +28,8 @@ class ProgressScreen:
         self.on_home = on_home
         self.mode = "flags"
         self.mode_buttons = {
-            mode: option_button(label, self._mode_handler(mode), HALF_BUTTON_WIDTH)
-            for mode, label in [("flags", "Flags"), ("capitals", "Capitals")]
+            mode: option_button(t(f"mode.{mode}"), self._mode_handler(mode), HALF_BUTTON_WIDTH)
+            for mode in ("flags", "capitals")
         }
         self.rows = ft.Column(spacing=SETUP_GAP, width=CONTENT_WIDTH)
 
@@ -43,7 +45,7 @@ class ProgressScreen:
             button.opacity = 1 if mode == self.mode else FADED
         counts = region_progress(self.pools[self.mode], self.progress.known(self.mode))
         self.rows.controls = [
-            self._row(region or "World", *counts[region], big=region is None)
+            self._row(region_label(region), *counts[region], big=region is None)
             for region in [None, *REGION_NAMES]
         ]
 
@@ -88,7 +90,7 @@ class ProgressScreen:
                 ),
                 self.rows,
             ],
-            title="Progress",
+            title=t("progress.title"),
             on_home=self.on_home,
             vertical_alignment=ft.MainAxisAlignment.CENTER,
             spacing=SETUP_GAP * 2,

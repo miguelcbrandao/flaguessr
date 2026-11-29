@@ -2,6 +2,8 @@ import json
 from pathlib import Path
 from dataclasses import dataclass
 
+import i18n
+
 DATA_FILE = Path(__file__).parent / "assets" / "countries.json" #create file path relative to parent so it works on mobile
 # Our own data, kept apart from the downloaded JSON: country code -> tier
 # (1 = very well known, 2 = intermediate, 3 = hard). Missing codes count as 3.
@@ -27,11 +29,17 @@ REGIONS = {
 }
 REGION_NAMES = ["Africa", "Americas", "Asia", "Europe", "Oceania"]
 
-# The JSON is never edited by hand; gaps in it are fixed here, by country code.
-# These two countries have a capital, but the downloaded data leaves it empty.
+# The JSON is never edited by hand; its gaps and outdated entries are fixed here,
+# by country code.
 CAPITAL_FIXES = {
+    # A capital the downloaded data leaves empty.
     "FM": "Palikir",    # Federated States of Micronesia
     "PW": "Ngerulmud",  # Palau
+    # Capitals that changed after the data was made (the Portuguese file is newer).
+    "KZ": "Astana",     # Kazakhstan: "Nursultan" was renamed back in 2022
+    "BI": "Gitega",     # Burundi: moved from Bujumbura
+    "GQ": "Ciudad de la Paz",  # Equatorial Guinea: moved from Malabo
+    "LK": "Sri Jayawardenepura Kotte",  # Sri Lanka: the official one, not Colombo
 }
 
 
@@ -44,7 +52,11 @@ class Country:
     region: str | None = None  # one of REGION_NAMES
 
 
-def load_countries() -> list[Country]:
+def load_countries(language: str = i18n.DEFAULT_LANGUAGE) -> list[Country]:
+    """Every country, with its name and capital in `language` (English when a
+    translation is missing). Codes, tiers and regions never change with it."""
+    names = i18n.read(language, "countries")
+    capitals = i18n.read(language, "capitals")
     all_countries = []
     with open(DATA_FILE, encoding="utf-8") as f:
         data = json.load(f)
@@ -53,10 +65,12 @@ def load_countries() -> list[Country]:
     for item in data:
         code = item["code"]
         capital = CAPITAL_FIXES.get(code) or item.get("capital_name") or None
+        if capital:  # a place without a capital stays without one in every language
+            capital = capitals.get(code, capital)
         tier = tiers.get(code, 3)
         region = REGIONS.get(item.get("continent"))
         all_countries.append(
-            Country(name=item["name"], code=code, capital=capital, tier=tier, region=region)
+            Country(name=names.get(code, item["name"]), code=code, capital=capital, tier=tier, region=region)
         )
     return all_countries
 

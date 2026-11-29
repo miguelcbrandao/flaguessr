@@ -8,6 +8,7 @@ game had mistakes: otherwise the end screen shows "No mistakes!" instead.
 
 import flet as ft
 
+from i18n import t
 from ui.theme import CONTENT_WIDTH, CORNER_RADIUS, CREAM, INK, MOSS, WAX_RED
 from ui.widgets import flag_src, ink_text, screen
 
@@ -63,7 +64,7 @@ class ReviewScreen:
             ),
         )
 
-    def view(self, route, game, title):
+    def view(self, route, game):
         """Built fresh each time from the game that just ended."""
         mistakes = ft.ListView(
             width=CONTENT_WIDTH,
@@ -75,4 +76,4 @@ class ReviewScreen:
                 for asked, picked in game.mistakes
             ],
         )
-        return screen(route, [mistakes], title=title, on_home=self.on_home)
+        return screen(route, [mistakes], title=t("review.title"), on_home=self.on_home)

@@ -11,6 +11,7 @@ import asyncio
 
 import flet as ft
 
+import i18n
 from countries import load_countries, with_capitals
 from ui.game_screen import GameScreen
 from ui.home_screen import HomeScreen
@@ -19,21 +20,37 @@ from ui.progress_screen import ProgressScreen
 from ui.progress_store import ProgressStore
 from ui.record_store import RecordStore
 from ui.review_screen import ReviewScreen
+from ui.settings import MODES
 from ui.settings_screen import SettingsScreen
 from ui.setup_screen import SetupScreen
 from ui.theme import MAIN_FONT, MAIN_FONT_FILE
+
+
+async def phone_languages(page):
+    """The phone's languages, most preferred first ("pt", "en", ...)."""
+    try:
+        info = await page.get_device_info()
+        return [locale.language_code for locale in info.locales]
+    except Exception:  # a platform that doesn't report them: use the default
+        return []
 
 
 async def main(page: ft.Page):
     page.fonts = {MAIN_FONT: MAIN_FONT_FILE}
     page.theme = ft.Theme(font_family=MAIN_FONT)
 
-    countries = load_countries()
-    # Capitals mode only asks about countries that have a capital.
-    pools = {"flags": countries, "capitals": with_capitals(countries)}
     store = RecordStore()
     progress = ProgressStore()
     preferences = PreferenceStore()
+
+    # The language is needed before any screen is built: the player's choice in
+    # Settings, or else the phone's.
+    await preferences.load()
+    i18n.set_language(preferences.language or i18n.device_language(await phone_languages(page)))
+
+    # The screens. build_screens() creates them all in the current language, and
+    # runs again when the player changes it in Settings.
+    home = setups = game_screen = review_screen = progress_screen = settings_screen = None
 
     def go_home():
         page.navigate("/")
@@ -42,37 +59,47 @@ async def main(page: ft.Page):
         game_screen.start(settings)
         page.navigate(f"/{settings.mode}/game")
 
-    home = HomeScreen(page.navigate)
-    setups = {
-        mode: SetupScreen(
-            mode, title, noun, question, pools[mode], store, page.navigate, start_game,
-            go_home,
-        )
-        for mode, title, noun, question in [
-            ("flags", "Flags", "flags", "How many flags?"),
-            ("capitals", "Capitals", "countries", "How many countries?"),
-        ]
-    }
     def open_review():
         page.navigate(f"/{game_screen.settings.mode}/review")
-
-    game_screen = GameScreen(
-        page, pools["flags"], pools["capitals"], store, progress, preferences, go_home,
-        open_review,
-    )
-    review_screen = ReviewScreen(go_home)
-    progress_screen = ProgressScreen(progress, pools, go_home)
 
     def refresh_all_records():
         for setup in setups.values():
             setup.refresh_records()
 
-    settings_screen = SettingsScreen(
-        page, preferences, store, progress, refresh_all_records, go_home
-    )
+    def build_screens():
+        nonlocal home, setups, game_screen, review_screen, progress_screen, settings_screen
+        countries = load_countries(i18n.language)  # names and capitals in that language
+        # Capitals mode only asks about countries that have a capital.
+        pools = {"flags": countries, "capitals": with_capitals(countries)}
+        home = HomeScreen(page.navigate)
+        setups = {
+            mode: SetupScreen(mode, pools[mode], store, page.navigate, start_game, go_home)
+            for mode in MODES
+        }
+        game_screen = GameScreen(
+            page, pools["flags"], pools["capitals"], store, progress, preferences, go_home,
+            open_review,
+        )
+        review_screen = ReviewScreen(go_home)
+        progress_screen = ProgressScreen(progress, pools, go_home)
+        settings_screen = SettingsScreen(
+            page, preferences, store, progress, refresh_all_records, change_language, go_home
+        )
+        refresh_all_records()
 
-    game_routes = {f"/{mode}/game" for mode in setups}
-    review_routes = {f"/{mode}/review" for mode in setups}
+    async def change_language(code):
+        # Every screen is built again in the new language, and the player stays
+        # on Settings. Records and progress are kept: they're stored by codes and
+        # English keys, which never change.
+        i18n.set_language(code)
+        build_screens()
+        home.show()  # the new home doesn't need the opening fade-in
+        await route_change()
+
+    build_screens()
+
+    game_routes = {f"/{mode}/game" for mode in MODES}
+    review_routes = {f"/{mode}/review" for mode in MODES}
     shown_route = "/"  # the route on screen before this change
 
     async def route_change():
@@ -107,7 +134,7 @@ async def main(page: ft.Page):
             mode = game_screen.settings.mode
             page.views.append(game_screen.view(f"/{mode}/game"))
         if page.route in review_routes:
-            page.views.append(review_screen.view(page.route, game_screen.game, "Mistakes"))
+            page.views.append(review_screen.view(page.route, game_screen.game))
         page.update()
 
     def view_pop(e):
@@ -120,7 +147,7 @@ async def main(page: ft.Page):
     await route_change()
 
     async def load_saved():
-        await asyncio.gather(store.load(), progress.load(), preferences.load())
+        await asyncio.gather(store.load(), progress.load())
         refresh_all_records()
         settings_screen.refresh()
 

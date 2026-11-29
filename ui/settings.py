@@ -2,11 +2,13 @@
 
 from dataclasses import dataclass
 
+from i18n import t
 from records import record_key
 
 MODES = ("flags", "capitals")  # "flags": guess the country; "capitals": guess its capital
 FLAG_COUNT_OPTIONS = [10, 25, 50, 100, None]  # how many flags (None = all)
-TIER_LABELS = {1: "Easy", 2: "Medium", 3: "Hard"}  # one difficulty per tier (countries.py)
+# One difficulty per tier (countries.py); the names are keys for i18n.t ("difficulty.easy").
+TIER_NAMES = {1: "easy", 2: "medium", 3: "hard"}
 QUICK_COUNT = 10  # how many flags the Quick game asks
 
 
@@ -28,5 +30,18 @@ class GameSettings:
     @property
     def label(self) -> str:
         """What was chosen, for the screens: "Europe · Easy + Medium"."""
-        difficulties = " + ".join(TIER_LABELS[tier] for tier in sorted(self.tiers))
-        return f"{self.region or 'World'} · {difficulties}"
+        return f"{region_label(self.region)} · {tiers_label(self.tiers)}"
+
+
+def tier_label(tier: int) -> str:
+    return t(f"difficulty.{TIER_NAMES[tier]}")
+
+
+def tiers_label(tiers) -> str:
+    """The ticked difficulties on screen: "Easy + Medium"."""
+    return " + ".join(tier_label(tier) for tier in sorted(tiers))
+
+
+def region_label(region: str | None) -> str:
+    """A continent's name on screen (None = the whole world)."""
+    return t("region.world") if region is None else t(f"region.{region}")

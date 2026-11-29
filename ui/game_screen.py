@@ -11,6 +11,7 @@ import asyncio
 import flet as ft
 
 from countries import game_pool
+from i18n import t
 from game import answer, flags_shown, is_over, is_won, new_game, next_country
 from ui.theme import (
     CHOICES_FADE_MS, FLAG_OUT_MS, FLAG_PARK_MS, FLAG_SLIDE_MS, FLAG_START_OFFSET, PULSE_MS, PULSE_SCALE, SHAKE_MS,
@@ -65,7 +66,7 @@ class GameScreen:
                     spacing=10,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     controls=[
-                        ink_text("Score", LABEL_SIZE),
+                        ink_text(t("game.score"), LABEL_SIZE),
                         ft.Container(
                             content=self.score_number,
                             bgcolor=LEATHER,
@@ -142,7 +143,7 @@ class GameScreen:
         # and the record line ("New record!" or "Best: 340").
         self.end_face = ft.Icon(ft.Icons.SENTIMENT_VERY_SATISFIED, size=FACE_SIZE)
         self.congrats_text = ink_text(
-            "Congratulations!", CONGRATS_SIZE, text_align=ft.TextAlign.CENTER
+            t("game.congrats"), CONGRATS_SIZE, text_align=ft.TextAlign.CENTER
         )
         self.result_text = ink_text("", RESULT_SIZE, text_align=ft.TextAlign.CENTER)
         self.score_text = ink_text("", ANSWER_SIZE, text_align=ft.TextAlign.CENTER)
@@ -160,13 +161,13 @@ class GameScreen:
                 ],
             ),
         )
-        self.restart_button = styled_button("Play again", on_click=self.restart, visible=False)
+        self.restart_button = styled_button(t("game.play_again"), on_click=self.restart, visible=False)
         # After the game: "Review mistakes" when there were any, else just a label.
         self.review_button = styled_button(
-            "Review mistakes", on_click=lambda: self.on_review(), visible=False
+            t("game.review"), on_click=lambda: self.on_review(), visible=False
         )
         self.no_mistakes_text = ink_text(
-            "No mistakes!", BEST_SIZE, color=MOSS, visible=False
+            t("game.no_mistakes"), BEST_SIZE, color=MOSS, visible=False
         )
 
     def _choice_handler(self, index):
@@ -336,7 +337,7 @@ class GameScreen:
             ]
         self.progress_text.value = f"{flags_shown(game)}/{game.total}"
         best = self.store.best(self.settings)
-        self.best_text.value = f"Best: {best}" if best else ""
+        self.best_text.value = t("game.best", best=best) if best else ""
 
     def show_question(self):
         # Question phase: the flag plus one button per answer option.
@@ -371,18 +372,18 @@ class GameScreen:
         )
         self.end_face.color = MOSS if won else WAX_RED
         self.congrats_text.visible = won
-        self.result_text.value = "You've won!" if won else "Game over"
-        self.score_text.value = f"Score: {self.game.score}"
+        self.result_text.value = t("game.won") if won else t("game.over")
+        self.score_text.value = t("game.final_score", score=self.game.score)
         if new_record:
-            self.end_best_text.value = "New record!"
+            self.end_best_text.value = t("game.new_record")
             self.end_best_text.color = MOSS
         else:
             best = self.store.best(self.settings)
-            self.end_best_text.value = f"Best: {best}" if best else ""
+            self.end_best_text.value = t("game.best", best=best) if best else ""
             self.end_best_text.color = INK
 
     def view(self, route):
-        title = "Capitals" if self.settings.mode == "capitals" else "Flags"
+        title = t(f"mode.{self.settings.mode}")
         return screen(
             route,
             [

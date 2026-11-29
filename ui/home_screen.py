@@ -4,6 +4,7 @@ import asyncio
 
 import flet as ft
 
+from i18n import t
 from ui.theme import FADE_IN_MS, FONT_LOAD_WAIT_S, HOME_GAP, INK, TITLE_SIZE
 from ui.widgets import ink_text, screen, styled_button
 
@@ -22,8 +23,8 @@ class HomeScreen:
                 spacing=HOME_GAP,
                 controls=[
                     ink_text("Flaguessr", TITLE_SIZE),
-                    styled_button("Flags", on_click=lambda: navigate("/flags")),
-                    styled_button("Capitals", on_click=lambda: navigate("/capitals")),
+                    styled_button(t("mode.flags"), on_click=lambda: navigate("/flags")),
+                    styled_button(t("mode.capitals"), on_click=lambda: navigate("/capitals")),
                 ],
             ),
         )
@@ -36,11 +37,11 @@ class HomeScreen:
             automatically_imply_leading=False,
             actions=[
                 ft.IconButton(
-                    ft.Icons.BAR_CHART, icon_color=INK, icon_size=30, tooltip="Progress",
+                    ft.Icons.BAR_CHART, icon_color=INK, icon_size=30, tooltip=t("home.progress"),
                     on_click=lambda: self.navigate("/progress"),
                 ),
                 ft.IconButton(
-                    ft.Icons.SETTINGS, icon_color=INK, icon_size=30, tooltip="Settings",
+                    ft.Icons.SETTINGS, icon_color=INK, icon_size=30, tooltip=t("home.settings"),
                     on_click=lambda: self.navigate("/settings"),
                 ),
             ],
@@ -48,6 +49,10 @@ class HomeScreen:
         return screen(
             "/", [self.content], appbar=appbar, vertical_alignment=ft.MainAxisAlignment.CENTER
         )
+
+    def show(self):
+        """Visible at once, without the fade-in (a home rebuilt in a new language)."""
+        self.content.opacity = 1
 
     async def fade_in(self, page):
         # Give the font time to load while the home is invisible, then fade it in.

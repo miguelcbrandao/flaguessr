@@ -6,9 +6,12 @@ for one game. These are app-wide and survive closing the app.
 
 import flet as ft
 
+from i18n import LANGUAGES
+
 KEY_PREFIX = "pref."
 COLORBLIND_KEY = KEY_PREFIX + "colorblind"
 FEEDBACK_KEY = KEY_PREFIX + "feedback"
+LANGUAGE_KEY = KEY_PREFIX + "language"
 
 # How long the green/red answer colors stay on screen, by option label.
 FEEDBACK_SPEEDS = {"Fast": 0.5, "Normal": 1.0, "Slow": 2.0}
@@ -22,6 +25,9 @@ class PreferenceStore:
         # Defaults until load() reads the saved values.
         self.colorblind = False  # adds a ✓ / ✗ mark to the answers, not just colors
         self.feedback_speed = DEFAULT_FEEDBACK
+        # A code from i18n.LANGUAGES once the player picks one; None until then,
+        # which means "the phone's language".
+        self.language = None
 
     async def load(self):
         colorblind = await self._prefs.get(COLORBLIND_KEY)
@@ -30,6 +36,9 @@ class PreferenceStore:
         speed = await self._prefs.get(FEEDBACK_KEY)
         if speed in FEEDBACK_SPEEDS:
             self.feedback_speed = speed
+        language = await self._prefs.get(LANGUAGE_KEY)
+        if language in LANGUAGES:
+            self.language = language
 
     @property
     def feedback_seconds(self):
@@ -38,6 +47,10 @@ class PreferenceStore:
     async def set_colorblind(self, on: bool):
         self.colorblind = on
         await self._prefs.set(COLORBLIND_KEY, on)
+
+    async def set_language(self, code: str):
+        self.language = code
+        await self._prefs.set(LANGUAGE_KEY, code)
 
     async def set_feedback_speed(self, label: str):
         self.feedback_speed = label

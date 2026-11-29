@@ -12,7 +12,10 @@ import flet as ft
 
 from countries import REGION_NAMES, TIERS, DEFAULT_TIERS, game_pool
 from game import CHOICES_COUNT
-from ui.settings import FLAG_COUNT_OPTIONS, QUICK_COUNT, TIER_LABELS, GameSettings
+from i18n import t
+from ui.settings import (
+    FLAG_COUNT_OPTIONS, QUICK_COUNT, TIER_NAMES, GameSettings, region_label, tier_label,
+)
 from ui.theme import (
     BUTTON_TEXT_SIZE, CARD_HEIGHT, COUNT_BUTTON_WIDTH, FADED, GAP, HALF_BUTTON_WIDTH,
     HEART_RED, HINT_SIZE, INK, LABEL_SIZE, LEATHER, NUMBER_FONT, RECORD_LABEL_SPACING,
@@ -21,23 +24,20 @@ from ui.theme import (
 )
 from ui.widgets import ink_text, option_button, screen, styled_button
 
-WORLD = "World"  # the card for every continent at once
-
 
 class SetupScreen:
     """One per mode. Its buttons are created once and kept, so the screen remembers
     the player's choices and can restyle them when one changes.
 
     `countries` are the ones this mode can ask about (Capitals: only those with a
-    capital); the continent cards count from them. `noun` names them on the cards
-    ("53 flags", "53 countries"). on_start(settings) starts a game."""
+    capital); the continent cards count from them. on_start(settings) starts a game.
+    Its texts come from i18n.t, by mode ("mode.flags", "noun.capitals", ...)."""
 
-    def __init__(self, mode, title, noun, count_question, countries, store, navigate,
-                 on_start, on_home):
+    def __init__(self, mode, countries, store, navigate, on_start, on_home):
         self.mode = mode
-        self.title = title
-        self.noun = noun
-        self.count_question = count_question
+        self.title = t(f"mode.{mode}")
+        self.noun = t(f"noun.{mode}")  # on the cards: "53 flags", "53 countries"
+        self.count_question = t(f"count_question.{mode}")
         self.countries = countries
         self.store = store
         self.navigate = navigate
@@ -83,8 +83,8 @@ class SetupScreen:
 
     def _tier_row_buttons(self):
         return {
-            tier: option_button(label, self._tier_handler(tier), THIRD_BUTTON_WIDTH)
-            for tier, label in TIER_LABELS.items()
+            tier: option_button(tier_label(tier), self._tier_handler(tier), THIRD_BUTTON_WIDTH)
+            for tier in TIER_NAMES
         }
 
     def _tier_row(self, buttons):
@@ -131,7 +131,7 @@ class SetupScreen:
         # The continent cards count only the ticked difficulties.
         for region, button in self.cards.items():
             size = len(game_pool(self.countries, self.tiers, region))
-            self.card_counts[region].value = f"{size} {self.noun}"
+            self.card_counts[region].value = t("setup.card_count", count=size, noun=self.noun)
             # A game needs CHOICES_COUNT countries to fill the four options.
             button.disabled = size < CHOICES_COUNT
 
@@ -158,7 +158,8 @@ class SetupScreen:
                 alignment=ft.MainAxisAlignment.CENTER,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=[
-                    ft.Text(region or WORLD, size=BUTTON_TEXT_SIZE, weight=ft.FontWeight.BOLD),
+                    ft.Text(region_label(region), size=BUTTON_TEXT_SIZE,
+                            weight=ft.FontWeight.BOLD),
                     count,
                 ],
             ),
@@ -201,7 +202,7 @@ class SetupScreen:
         # The "25" button with its record in a label beside it ("🏆 180"). An empty
         # space of the same width on the other side keeps the button centered.
         button = styled_button(
-            "All" if count is None else str(count),
+            t(f"count_all.{self.mode}") if count is None else str(count),
             on_click=self._start_handler(count),
             width=COUNT_BUTTON_WIDTH,
         )
@@ -242,14 +243,17 @@ class SetupScreen:
         return screen(
             f"/{self.mode}",
             [
-                ink_text("Difficulty?", SUBTITLE_SIZE),
+                ink_text(t("setup.difficulty"), SUBTITLE_SIZE),
                 self._tier_row(self.tier_buttons),
-                ink_text("How shall we play?", SUBTITLE_SIZE),
+                ink_text(t("setup.how_to_play"), SUBTITLE_SIZE),
                 self._way_to_play(
-                    "Quick game", f"{QUICK_COUNT} {self.noun}, with lives", self.play_quick
+                    t("setup.quick"), t("setup.quick_hint", count=QUICK_COUNT, noun=self.noun),
+                    self.play_quick,
                 ),
-                self._way_to_play("Full game", f"all {self.noun}, with lives", self.play_full),
-                self._way_to_play("Custom", "continent, lives, how many", self.open_custom),
+                self._way_to_play(
+                    t("setup.full"), t(f"setup.full_hint.{self.mode}"), self.play_full
+                ),
+                self._way_to_play(t("setup.custom"), t("setup.custom_hint"), self.open_custom),
             ],
             title=self.title,
             on_home=self.on_home,
@@ -263,9 +267,9 @@ class SetupScreen:
         return screen(
             f"/{self.mode}/custom",
             [
-                ink_text("Difficulty?", SUBTITLE_SIZE),
+                ink_text(t("setup.difficulty"), SUBTITLE_SIZE),
                 self._tier_row(self.custom_tier_buttons),
-                ink_text("Continent?", SUBTITLE_SIZE),
+                ink_text(t("setup.continent"), SUBTITLE_SIZE),
                 *[
                     ft.Row(controls=cards[i:i + 2], spacing=GAP,
                            alignment=ft.MainAxisAlignment.CENTER)
@@ -284,7 +288,7 @@ class SetupScreen:
             f"/{self.mode}/options",
             [
                 self.summary_text,
-                ink_text("Lives?", SUBTITLE_SIZE),
+                ink_text(t("setup.lives"), SUBTITLE_SIZE),
                 ft.Row(
                     controls=[self.lives_button, self.no_lives_button],
                     spacing=GAP,

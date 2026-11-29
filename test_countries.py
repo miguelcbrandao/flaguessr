@@ -113,3 +113,9 @@ def test_every_continent_is_playable_with_the_default_difficulties():
     for region in REGION_NAMES:
         assert len(game_pool(countries, DEFAULT_TIERS, region)) >= 4
         assert len(game_pool(with_capitals(countries), DEFAULT_TIERS, region)) >= 4
+
+
+def test_outdated_capitals_in_the_json_are_fixed_in_code():
+    countries = by_code(load_countries())
+    assert countries["KZ"].capital == "Astana"
+    assert countries["BI"].capital == "Gitega"
