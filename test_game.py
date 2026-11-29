@@ -4,9 +4,12 @@
 
 from countries import Country
 from game import (
-    STARTING_LIVES, new_game, next_country, flags_shown, answer_right, answer_wrong, is_over,
+    starting_lives, new_game, next_country, flags_shown, answer_right, answer_wrong, is_over,
     is_won, CHOICES_COUNT, make_choices, answer,
 )
+
+# new_game() without flag_count is the "All" option, so tests start with these lives.
+STARTING_LIVES = starting_lives(None)
 
 
 def make_countries(n):
@@ -16,11 +19,10 @@ def make_countries(n):
 
 # --- new_game ---------------------------------------------------------------
 
-def test_new_game_starts_with_score_0_and_5_lives():
+def test_new_game_starts_with_score_0_and_7_lives_for_all_flags():
     game = new_game(make_countries(5))
     assert game.score == 0
-    assert STARTING_LIVES == 5
-    assert game.lives == 5
+    assert game.lives == 7
     assert game.current is None
     assert len(game.remaining) == 5
 
@@ -327,3 +329,28 @@ def test_new_game_passes_answer_field_to_choices():
     next_country(game)
     assert game.answer_field == "capital"
     assert game.current in game.choices
+
+
+# --- starting lives by game length ------------------------------------------------
+
+def test_lives_for_short_games():
+    assert starting_lives(10) == 3
+    assert starting_lives(25) == 3
+    assert starting_lives(49) == 3  # just under the limit
+
+
+def test_lives_for_long_games():
+    assert starting_lives(50) == 5  # the limit itself is a long game
+    assert starting_lives(100) == 5
+    assert starting_lives(150) == 5
+
+
+def test_lives_for_all_flags():
+    assert starting_lives(None) == 7
+
+
+def test_new_game_uses_lives_for_its_flag_count():
+    assert new_game(make_countries(60), flag_count=10).lives == 3
+    assert new_game(make_countries(60), flag_count=50).lives == 5
+    assert new_game(make_countries(60)).lives == 7
+    assert new_game(make_countries(60), unlimited_lives=True, flag_count=10).lives is None

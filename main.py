@@ -22,7 +22,10 @@ NUMBER_FONT = "Roboto"
 
 # Text and icon sizes.
 TITLE_SIZE = 64
-ANSWER_SIZE = 30
+ANSWER_SIZE = 30  # "Score: 120" on the end screen
+RESULT_SIZE = 48  # "Game over" / "You've won!" on the end screen
+CONGRATS_SIZE = 30  # "Congratulations!" above "You've won!"
+FACE_SIZE = 110  # the happy / sad face on the end screen
 BUTTON_TEXT_SIZE = 24
 SUBTITLE_SIZE = 32
 LABEL_SIZE = 20
@@ -32,8 +35,19 @@ BUTTON_ICON_SIZE = 34
 CHOICE_TEXT_SIZE = 18  # country names on the answer buttons
 CHOICE_MAX_LINES = 2  # longer names are cut with "…" so every button keeps its size
 QUESTION_SIZE = 26  # the country name asked about in Capitals mode
-# Sized so 5 hearts and a 4-digit score (max is 2500) fit in one row.
+# Hearts get a fixed width next to the score: up to 5 at full size, and with more
+# lives (up to 7) each heart shrinks so they all still fit in that width.
 HEART_SIZE = 24
+HEART_SPACING = 2
+HEARTS_WIDTH = 5 * HEART_SIZE + 4 * HEART_SPACING
+
+
+def heart_size(lives):
+    """Largest heart size (at most HEART_SIZE) that fits `lives` hearts in HEARTS_WIDTH."""
+    if lives <= 0:
+        return HEART_SIZE
+    fitting = (HEARTS_WIDTH - (lives - 1) * HEART_SPACING) // lives
+    return min(HEART_SIZE, fitting)
 
 # Layout. Sizes that depend on each other are computed, not typed twice:
 # change FLAG_WIDTH and the frame, status bar, answer box and buttons follow.
@@ -43,7 +57,6 @@ FRAME_PADDING = 12
 FRAME_WIDTH = FLAG_WIDTH + 2 * FRAME_PADDING
 FRAME_HEIGHT = FLAG_HEIGHT + 2 * FRAME_PADDING
 CONTENT_WIDTH = FRAME_WIDTH  # everything on the game screen lines up with the frame
-ANSWER_HEIGHT = 125  # fits the two-line end message at ANSWER_SIZE
 GAP = 20  # space between elements on the game screen
 HOME_GAP = 30  # space between title and buttons on the home screen
 BUTTON_WIDTH = 240
@@ -174,6 +187,15 @@ def main(page: ft.Page):
 
     game = new_game(countries)
     country = next_country(game)
+    # End screen pieces: a face, "Congratulations!" (only on a win), the result and the score.
+    end_face = ft.Icon(ft.Icons.SENTIMENT_VERY_SATISFIED, size=FACE_SIZE)
+    congrats_text = ft.Text(
+        "Congratulations!", size=CONGRATS_SIZE, weight=ft.FontWeight.BOLD, color=INK,
+        text_align=ft.TextAlign.CENTER,
+    )
+    result_text = ft.Text(
+        "", size=RESULT_SIZE, weight=ft.FontWeight.BOLD, color=INK, text_align=ft.TextAlign.CENTER
+    )
     answer_text = ft.Text(
         "", size=ANSWER_SIZE, weight=ft.FontWeight.BOLD, color=INK, text_align=ft.TextAlign.CENTER
     )
@@ -189,7 +211,7 @@ def main(page: ft.Page):
         border_radius=CORNER_RADIUS,
         padding=ft.Padding.symmetric(horizontal=12, vertical=0),
     )
-    hearts = ft.Row(spacing=2)
+    hearts = ft.Row(spacing=HEART_SPACING)
     status_bar = ft.Row(
         width=CONTENT_WIDTH,
         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -221,8 +243,9 @@ def main(page: ft.Page):
         if game.lives is None:
             hearts.controls = [ft.Icon(ft.Icons.ALL_INCLUSIVE, color=INK, size=HEART_SIZE + 8)]
         else:
+            size = heart_size(game.lives)
             hearts.controls = [
-                ft.Icon(ft.Icons.FAVORITE, color=HEART_RED, size=HEART_SIZE)
+                ft.Icon(ft.Icons.FAVORITE, color=HEART_RED, size=size)
                 for _ in range(game.lives)
             ]
         progress_text.value = f"{flags_shown(game)}/{game.total}"
@@ -259,9 +282,15 @@ def main(page: ft.Page):
         alignment=ft.Alignment.CENTER, visible=False,
     )
 
-    # End-of-game message ("You've won!" / "Game over" + score). Only shown at the end.
+    # End-of-game message. Only shown at the end, when the flag and options are hidden.
     answer_box = ft.Container(
-        content=answer_text, width=CONTENT_WIDTH, height=ANSWER_HEIGHT, alignment=ft.Alignment.CENTER
+        width=CONTENT_WIDTH,
+        alignment=ft.Alignment.CENTER,
+        content=ft.Column(
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            spacing=8,
+            controls=[end_face, congrats_text, result_text, answer_text],
+        ),
     )
 
     # Four answer buttons in a 2x2 grid. game.py decides which countries they show
@@ -306,8 +335,12 @@ def main(page: ft.Page):
         choices_grid.visible = False
         answer_box.visible = True
         button_restart.visible = True
-        result = "You've won!" if is_won(game) else "Game over"
-        answer_text.value = f"{result}\nScore: {game.score}"
+        won = is_won(game)
+        end_face.icon = ft.Icons.SENTIMENT_VERY_SATISFIED if won else ft.Icons.SENTIMENT_DISSATISFIED
+        end_face.color = MOSS if won else WAX_RED
+        congrats_text.visible = won
+        result_text.value = "You've won!" if won else "Game over"
+        answer_text.value = f"Score: {game.score}"
 
     # async: Flet runs click handlers on its main loop, so time.sleep() would freeze
     # that loop and the feedback colors would never be sent to the screen.

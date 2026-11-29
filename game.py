@@ -2,8 +2,22 @@ from dataclasses import dataclass, field
 from countries import Country
 import random
 
-STARTING_LIVES = 5
 CHOICES_COUNT = 4  # one correct answer + (CHOICES_COUNT - 1) wrong ones
+
+# Starting lives depend on how many flags the player chose: longer games get more.
+SHORT_GAME_LIMIT = 50  # fewer flags than this is a short game
+SHORT_GAME_LIVES = 3
+LONG_GAME_LIVES = 5    # from SHORT_GAME_LIMIT up to 150 flags
+ALL_FLAGS_LIVES = 7    # the "All" option
+
+
+def starting_lives(flag_count: int | None) -> int:
+    """Lives for a game of flag_count flags (None = the "All" option)."""
+    if flag_count is None:
+        return ALL_FLAGS_LIVES
+    if flag_count < SHORT_GAME_LIMIT:
+        return SHORT_GAME_LIVES
+    return LONG_GAME_LIVES
 
 
 @dataclass
@@ -31,7 +45,7 @@ def new_game(
     random.shuffle(remaining)
     if flag_count is not None:
         remaining = remaining[:flag_count]
-    lives = None if unlimited_lives else STARTING_LIVES
+    lives = None if unlimited_lives else starting_lives(flag_count)
     return Game(
         remaining=remaining, current=None, score=0, lives=lives, total=len(remaining),
         pool=countries.copy(), answer_field=answer_field,
