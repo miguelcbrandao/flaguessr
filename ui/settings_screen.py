@@ -16,12 +16,15 @@ from i18n import LANGUAGES, t
 from ui import theme
 from ui.preferences import FEEDBACK_SPEEDS
 from ui.theme import (
-    CORNER_RADIUS, HINT_SIZE, LABEL_SIZE, MAIN_FONT, SETUP_GAP, SUBTITLE_SIZE,
+    CORNER_RADIUS, HINT_SIZE, LABEL_SIZE, SETUP_GAP, SUBTITLE_SIZE,
     THEMES, palette, paper,
 )
 from ui.widgets import ink_text, option_button, screen, styled_button
 
-SETTINGS_WIDTH = 260  # the page beside the side bar; fits a 360-wide phone
+# The side bar shows icons only, so the page beside it gets almost the whole
+# width; everything on the page stretches to it instead of a fixed width.
+RAIL_WIDTH = 56
+PAGE_PADDING = 12
 SETTINGS_GAP = 10
 THEME_CARD_HEIGHT = 150
 SWATCH_SIZE = 18  # the color dots on a theme card
@@ -52,7 +55,7 @@ class SettingsScreen:
                 for code, name in LANGUAGES.items()
             ],
             on_select=self.pick_language,
-            width=SETTINGS_WIDTH,
+            expand=True,
             text_size=LABEL_SIZE,
             color=palette.on_primary,
             bgcolor=palette.primary,
@@ -66,19 +69,17 @@ class SettingsScreen:
             on_change=self.toggle_colorblind,
         )
         # The speed labels ("Fast") are stored keys; only what's shown is translated.
-        option_width = (SETTINGS_WIDTH - 2 * SETTINGS_GAP) // 3
         self.speed_buttons = {
-            label: option_button(
-                t(f"speed.{label.lower()}"), self._speed_handler(label), option_width
-            )
+            label: option_button(t(f"speed.{label.lower()}"), self._speed_handler(label), None)
             for label in FEEDBACK_SPEEDS
         }
         self.reset_button = styled_button(
-            t("settings.delete"), palette.wrong, on_click=self.confirm_reset,
-            width=SETTINGS_WIDTH,
+            t("settings.delete"), palette.wrong, on_click=self.confirm_reset, width=None,
         )
         self.reset_done = ink_text(t("settings.deleted"), HINT_SIZE, visible=False)
-        self.body = ft.Container(expand=True, alignment=ft.Alignment.TOP_CENTER)
+        self.body = ft.Container(
+            expand=True, padding=ft.Padding.symmetric(horizontal=PAGE_PADDING, vertical=0)
+        )
         self.refresh()
 
     def refresh(self):
@@ -140,20 +141,22 @@ class SettingsScreen:
 
     def _section(self, title, control, hint=None):
         # A title, an optional one-line explanation, and the setting itself.
-        controls = [ink_text(title, SUBTITLE_SIZE)]
+        # Everything stretches to the page's width (STRETCH), titles centered in it.
+        controls = [ink_text(title, SUBTITLE_SIZE, text_align=ft.TextAlign.CENTER)]
         if hint:
             controls.append(ink_text(hint, HINT_SIZE, text_align=ft.TextAlign.CENTER))
         controls.append(control)
         return ft.Column(
-            width=SETTINGS_WIDTH,
             spacing=6,
-            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
             controls=controls,
         )
 
     def _rows(self, controls):
-        """`controls` two (or three) to a row, centered."""
+        """`controls` two (or three) to a row, sharing the row's width equally."""
         per_row = 3 if len(controls) == 3 else 2
+        for control in controls:
+            control.expand = True
         return ft.Column(
             spacing=SETTINGS_GAP,
             controls=[
@@ -169,7 +172,6 @@ class SettingsScreen:
         colors = THEMES[name]
         chosen = name == theme.theme_name
         return ft.Container(
-            width=(SETTINGS_WIDTH - SETTINGS_GAP) // 2,
             height=THEME_CARD_HEIGHT,
             image=paper(name),
             border=ft.Border.all(4 if chosen else 1, palette.accent if chosen else palette.border),
@@ -231,19 +233,16 @@ class SettingsScreen:
             ]
         # Scrolls when the sections don't fit (small phones, longer languages).
         return ft.Column(sections, spacing=SETUP_GAP * 2, scroll=ft.ScrollMode.AUTO,
-                         horizontal_alignment=ft.CrossAxisAlignment.CENTER)
+                         horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
 
     def view(self):
         self.body.content = self._page()
-        text_style = ft.TextStyle(color=palette.text_primary, weight=ft.FontWeight.BOLD,
-                                  font_family=MAIN_FONT)
         rail = ft.NavigationRail(
             selected_index=SECTIONS.index(self.section),
-            label_type=ft.NavigationRailLabelType.ALL,
+            label_type=ft.NavigationRailLabelType.NONE,  # icons only: more room for the page
+            min_width=RAIL_WIDTH,
             bgcolor=ft.Colors.TRANSPARENT,
             indicator_color=palette.primary,
-            selected_label_text_style=text_style,
-            unselected_label_text_style=text_style,
             on_change=self.pick_section,
             destinations=[
                 ft.NavigationRailDestination(
