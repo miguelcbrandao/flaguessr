@@ -33,7 +33,10 @@ class ProgressScreen:
     def refresh(self):
         for mode, control in self.mode_chips.items():
             color = paint_segment(control, mode == self.mode)
-            control.content = ink_text(t(f"mode.{mode}"), 16, color, bold=is_modern())
+            label = t(f"mode.{mode}")
+            control.expand = len(label)  # longer names get more room ("Caça Bandeiras")
+            control.content = ink_text(label, 16, color, bold=is_modern(), max_lines=1,
+                                       no_wrap=True)
         counts = region_progress(self.pools[self.mode], self.progress.known(self.mode))
         self.world.content = self._world(*counts[None])
         self.rows.controls = [self._row(r, *counts[r]) for r in REGION_NAMES]
