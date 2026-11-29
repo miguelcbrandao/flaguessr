@@ -4,8 +4,8 @@ import flet as ft
 
 from ui.theme import (
     BUTTON_HEIGHT, BUTTON_ICON_SIZE, BUTTON_TEXT_SIZE, BUTTON_WIDTH, CHOICE_HEIGHT,
-    CHOICE_MAX_LINES, CHOICE_TEXT_SIZE, CREAM, HALF_BUTTON_WIDTH, INK, LEATHER, PARCHMENT,
-    button_style, choice_style,
+    CHOICE_MARK_SIZE, CHOICE_MAX_LINES, CHOICE_PADDING, CHOICE_TEXT_SIZE, CREAM,
+    HALF_BUTTON_WIDTH, INK, LEATHER, PARCHMENT, button_style, choice_style,
 )
 
 
@@ -27,23 +27,47 @@ def styled_button(label, color=LEATHER, on_click=None, visible=True, disabled=Fa
     )
 
 
-def choice_button(on_click):
+class ChoiceButton(ft.Button):
     """An answer button: same size for every country; a name that doesn't fit in
-    CHOICE_MAX_LINES lines is shortened with "…" instead of growing the button."""
-    return ft.Button(
-        content=ft.Text(
+    CHOICE_MAX_LINES lines is shortened with "…" instead of growing the button.
+
+    It can also show a small ✓ / ✗ mark in its corner (colorblind mode), on top
+    of the name so the name stays centered."""
+
+    def __init__(self, on_click):
+        self.label = ft.Text(
             "",
             size=CHOICE_TEXT_SIZE,
             weight=ft.FontWeight.BOLD,
             text_align=ft.TextAlign.CENTER,
             max_lines=CHOICE_MAX_LINES,
             overflow=ft.TextOverflow.ELLIPSIS,
-        ),
-        width=HALF_BUTTON_WIDTH,
-        height=CHOICE_HEIGHT,
-        on_click=on_click,
-        style=choice_style(LEATHER),
-    )
+        )
+        self.mark = ft.Icon(ft.Icons.CHECK, size=CHOICE_MARK_SIZE, visible=False)
+        inner_width = HALF_BUTTON_WIDTH - 2 * CHOICE_PADDING
+        super().__init__(
+            content=ft.Stack(
+                width=inner_width,
+                height=CHOICE_HEIGHT,
+                controls=[
+                    ft.Container(
+                        content=self.label, alignment=ft.Alignment.CENTER,
+                        left=0, right=0, top=0, bottom=0,
+                    ),
+                    ft.Container(content=self.mark, left=0, top=4),
+                ],
+            ),
+            width=HALF_BUTTON_WIDTH,
+            height=CHOICE_HEIGHT,
+            on_click=on_click,
+            style=choice_style(LEATHER),
+        )
+
+    def show_mark(self, icon=None):
+        """Show ✓ (ft.Icons.CHECK) or ✗ (ft.Icons.CLOSE) in the corner; None hides it."""
+        self.mark.visible = icon is not None
+        if icon is not None:
+            self.mark.icon = icon
 
 
 def option_button(label, on_click, width):
@@ -63,12 +87,12 @@ def ink_text(value, size, **kwargs):
     return ft.Text(value, size=size, weight=ft.FontWeight.BOLD, color=INK, **kwargs)
 
 
-def screen(route, controls, title=None, on_home=None, **kwargs):
+def screen(route, controls, title=None, on_home=None, appbar=None, **kwargs):
     """A full screen (Flet View) on the parchment background.
 
     With a `title`, it gets the leather top bar with a home button on the right;
-    the back arrow on the left appears by itself when there is a screen below."""
-    appbar = None
+    the back arrow on the left appears by itself when there is a screen below.
+    A ready-made `appbar` can be passed instead (the home screen's gear)."""
     if title:
         appbar = ft.AppBar(
             title=ft.Text(title, weight=ft.FontWeight.BOLD),

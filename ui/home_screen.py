@@ -4,12 +4,13 @@ import asyncio
 
 import flet as ft
 
-from ui.theme import FADE_IN_MS, FONT_LOAD_WAIT_S, HOME_GAP, TITLE_SIZE
+from ui.theme import FADE_IN_MS, FONT_LOAD_WAIT_S, HOME_GAP, INK, TITLE_SIZE
 from ui.widgets import ink_text, screen, styled_button
 
 
 class HomeScreen:
     def __init__(self, navigate):
+        self.navigate = navigate
         # Created once, so the fade-in below happens when the app opens, not every
         # time the player returns home. It starts invisible: the custom font loads
         # after the first frame, so this hides the title switching fonts.
@@ -28,7 +29,21 @@ class HomeScreen:
         )
 
     def view(self):
-        return screen("/", [self.content], vertical_alignment=ft.MainAxisAlignment.CENTER)
+        # A see-through top bar holding only the settings gear, top right.
+        appbar = ft.AppBar(
+            bgcolor=ft.Colors.TRANSPARENT,
+            elevation=0,
+            automatically_imply_leading=False,
+            actions=[
+                ft.IconButton(
+                    ft.Icons.SETTINGS, icon_color=INK, icon_size=30, tooltip="Settings",
+                    on_click=lambda: self.navigate("/settings"),
+                ),
+            ],
+        )
+        return screen(
+            "/", [self.content], appbar=appbar, vertical_alignment=ft.MainAxisAlignment.CENTER
+        )
 
     async def fade_in(self, page):
         # Give the font time to load while the home is invisible, then fade it in.

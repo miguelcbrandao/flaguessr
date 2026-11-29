@@ -1,6 +1,7 @@
 """The game screen, shared by every mode.
 
-Phases: question (flag + 4 options) -> feedback (green/red for FEEDBACK_S)
+Phases: question (flag + 4 options) -> feedback (green/red, plus ✓/✗ in colorblind
+mode, for the player's chosen answer speed)
 -> next question, or the end (face, result, score, record, "Play again").
 game.py decides everything about the rules; this class only shows them.
 """
@@ -13,12 +14,12 @@ from countries import for_level
 from game import answer, flags_shown, is_over, is_won, new_game, next_country
 from ui.theme import (
     ANSWER_SIZE, BEST_SIZE, CONGRATS_SIZE, CONTENT_WIDTH, CORNER_RADIUS, CREAM, FACE_SIZE,
-    FEEDBACK_S, FLAG_HEIGHT, FLAG_WIDTH, FRAME_HEIGHT, FRAME_PADDING, FRAME_WIDTH, GAP,
+    FLAG_HEIGHT, FLAG_WIDTH, FRAME_HEIGHT, FRAME_PADDING, FRAME_WIDTH, GAP,
     HEART_RED, HEART_SIZE, HEART_SPACING, INK, LABEL_SIZE, LEATHER, MOSS, NUMBER_FONT,
     PROGRESS_SIZE, QUESTION_HEIGHT, QUESTION_SIZE, RESULT_SIZE, SCORE_SIZE, WAX_RED,
     choice_style, heart_size,
 )
-from ui.widgets import choice_button, ink_text, screen, styled_button
+from ui.widgets import ChoiceButton, ink_text, screen, styled_button
 
 CHOICES_SHOWN = 4  # answer buttons on screen (a 2x2 grid)
 
@@ -28,8 +29,9 @@ def flag_src(country):
 
 
 class GameScreen:
-    def __init__(self, page, countries, capital_countries, store, on_home):
+    def __init__(self, page, countries, capital_countries, store, preferences, on_home):
         self.page = page
+        self.preferences = preferences  # colorblind mode and answer speed (Settings)
         self.countries = countries  # Flags mode asks about these
         self.capital_countries = capital_countries  # Capitals mode only these
         self.store = store
@@ -112,7 +114,7 @@ class GameScreen:
         )
         # Four answer buttons in a 2x2 grid. game.py decides which countries they
         # show and where the correct one is; this only paints them.
-        self.choice_buttons = [choice_button(self._choice_handler(i)) for i in range(CHOICES_SHOWN)]
+        self.choice_buttons = [ChoiceButton(self._choice_handler(i)) for i in range(CHOICES_SHOWN)]
         self.choices_grid = ft.Column(
             width=CONTENT_WIDTH,  # lines up with the flag frame above it
             spacing=GAP,
@@ -205,14 +207,20 @@ class GameScreen:
         answer(game, picked)
 
         # Feedback phase: the correct option turns green; a wrong pick turns red.
+        # In colorblind mode they also get a ✓ / ✗, since green and red can look alike.
+        colorblind = self.preferences.colorblind
         for button, country in zip(self.choice_buttons, game.choices):
             if country == game.current:
                 button.style = choice_style(MOSS)
+                if colorblind:
+                    button.show_mark(ft.Icons.CHECK)
             elif country == picked:
                 button.style = choice_style(WAX_RED)
+                if colorblind:
+                    button.show_mark(ft.Icons.CLOSE)
         self.update_status()
         self.page.update()
-        await asyncio.sleep(FEEDBACK_S)
+        await asyncio.sleep(self.preferences.feedback_seconds)
 
         # The player may have left (home or back) and started a new game meanwhile.
         if self.game is not game:
@@ -255,8 +263,9 @@ class GameScreen:
         self.question_text.value = game.current.name
         for button, country in zip(self.choice_buttons, game.choices):
             # The country's name (Flags) or its capital (Capitals).
-            button.content.value = getattr(country, game.answer_field)
+            button.label.value = getattr(country, game.answer_field)
             button.style = choice_style(LEATHER)
+            button.show_mark(None)
             button.visible = True
         for button in self.choice_buttons[len(game.choices):]:
             button.visible = False

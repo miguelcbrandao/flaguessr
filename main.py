@@ -1,6 +1,7 @@
 """Flaguessr: starts the app and moves between screens.
 
-Routes: "/" home, "/<mode>" a mode's setup screen, "/<mode>/game" its game.
+Routes: "/" home, "/settings", "/<mode>" a mode's setup screen,
+"/<mode>/game" its game.
 Each screen lives in its own module under ui/.
 """
 
@@ -9,7 +10,9 @@ import flet as ft
 from countries import load_countries, with_capitals
 from ui.game_screen import GameScreen
 from ui.home_screen import HomeScreen
+from ui.preferences import PreferenceStore
 from ui.record_store import RecordStore
+from ui.settings_screen import SettingsScreen
 from ui.setup_screen import SetupScreen
 from ui.theme import MAIN_FONT, MAIN_FONT_FILE
 
@@ -20,6 +23,7 @@ async def main(page: ft.Page):
 
     countries = load_countries()
     store = RecordStore()
+    preferences = PreferenceStore()
 
     def go_home():
         page.navigate("/")
@@ -36,7 +40,15 @@ async def main(page: ft.Page):
         ),
     }
     # Capitals mode only asks about countries that have a capital.
-    game_screen = GameScreen(page, countries, with_capitals(countries), store, go_home)
+    game_screen = GameScreen(
+        page, countries, with_capitals(countries), store, preferences, go_home
+    )
+
+    def refresh_all_records():
+        for setup in setups.values():
+            setup.refresh_records()
+
+    settings_screen = SettingsScreen(page, preferences, store, refresh_all_records, go_home)
 
     game_routes = {f"/{mode}/game" for mode in setups}
     shown_route = "/"  # the route on screen before this change
@@ -53,6 +65,8 @@ async def main(page: ft.Page):
         # the mode's setup screen, then its game. Back gestures pop them in order.
         page.views.clear()
         page.views.append(home.view())
+        if page.route == "/settings":
+            page.views.append(settings_screen.view())
         for mode, setup in setups.items():
             if page.route.startswith(f"/{mode}"):
                 page.views.append(setup.view())
@@ -70,8 +84,9 @@ async def main(page: ft.Page):
     await route_change()
 
     await store.load()
-    for setup in setups.values():
-        setup.refresh_records()
+    await preferences.load()
+    refresh_all_records()
+    settings_screen.refresh()
     await home.fade_in(page)
 
 

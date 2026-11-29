@@ -71,6 +71,7 @@ RECORD_LABEL_SPACING = 8
 CHOICE_HEIGHT = 72  # fits CHOICE_MAX_LINES lines at CHOICE_TEXT_SIZE
 QUESTION_HEIGHT = 70  # fits a two-line country name at QUESTION_SIZE
 CHOICE_PADDING = 6  # side padding inside answer buttons
+CHOICE_MARK_SIZE = 18  # the ✓ / ✗ in an answer button's corner (colorblind mode)
 CORNER_RADIUS = 12
 FADED = 0.45  # opacity of the not-selected options on the setup screens
 
@@ -78,9 +79,6 @@ FADED = 0.45  # opacity of the not-selected options on the setup screens
 # raise it if the title still switches fonts on a slow phone.
 FONT_LOAD_WAIT_S = 0.3
 FADE_IN_MS = 400
-
-# After an answer, how long the right/wrong colors stay before the next flag.
-FEEDBACK_S = 0.5
 
 # Every screen uses the same old-paper background (assets/images/parchment.jpg).
 PARCHMENT = ft.BoxDecoration(

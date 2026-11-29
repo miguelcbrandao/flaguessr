@@ -26,6 +26,12 @@ class RecordStore:
     def best(self, settings: GameSettings) -> int | None:
         return self._records.get(settings.record_key)
 
+    async def clear(self):
+        """Delete every record, on the device and in memory."""
+        for key in await self._prefs.get_keys(KEY_PREFIX):
+            await self._prefs.remove(key)
+        self._records.clear()
+
     async def submit(self, settings: GameSettings, score: int) -> bool:
         """Save `score` if it beats the record for `settings`. True if it did."""
         if not is_new_record(score, self.best(settings)):
