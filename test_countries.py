@@ -1,6 +1,8 @@
 # Tests for countries.py, using the real assets/countries.json.
 
-from countries import load_countries, with_capitals, for_level
+from countries import (
+    REGION_NAMES, load_countries, with_capitals, for_level, for_region, game_pool,
+)
 
 
 def by_code(countries):
@@ -46,3 +48,38 @@ def test_every_level_has_enough_countries_for_four_choices():
     for level in (1, 2, 3):
         assert len(for_level(countries, level)) >= 4
         assert len(with_capitals(for_level(countries, level))) >= 4
+
+
+
+# --- continents --------------------------------------------------------------------
+
+def test_every_country_has_one_of_the_five_regions():
+    assert {c.region for c in load_countries()} == set(REGION_NAMES)
+
+
+def test_json_continents_are_grouped():
+    countries = {c.code: c for c in load_countries()}
+    assert countries["AU"].region == "Oceania"   # "Australia" in the JSON
+    assert countries["US"].region == "Americas"  # "North America"
+    assert countries["MX"].region == "Americas"  # "Central America"
+    assert countries["BR"].region == "Americas"  # "South America"
+
+
+def test_a_continent_ignores_the_level():
+    countries = load_countries()
+    europe = for_region(countries, "Europe")
+    for level in (1, 2, 3):
+        assert game_pool(countries, level, "Europe") == europe
+    assert {c.tier for c in europe} == {1, 2, 3}
+
+
+def test_no_continent_uses_the_level():
+    countries = load_countries()
+    assert game_pool(countries, 3, None) == for_level(countries, 3)
+
+
+def test_every_continent_has_enough_for_four_choices():
+    countries = load_countries()
+    for region in REGION_NAMES:
+        assert len(for_region(countries, region)) >= 4
+        assert len(with_capitals(for_region(countries, region))) >= 4

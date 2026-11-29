@@ -1,14 +1,22 @@
-"""A mode's setup screen: pick the level, lives or no lives, and how many flags."""
+"""A mode's setup screen: pick the level or a continent, lives or no lives, and
+how many flags."""
 
 import flet as ft
 
+from countries import REGION_NAMES
 from ui.settings import FLAG_COUNT_OPTIONS, LEVEL_LABELS, GameSettings
 from ui.theme import (
-    COUNT_BUTTON_WIDTH, FADED, GAP, HALF_BUTTON_WIDTH, HEART_RED, INK, NUMBER_FONT,
+    CONTENT_WIDTH, COUNT_BUTTON_WIDTH, CREAM, FADED, GAP,
+    HALF_BUTTON_WIDTH, HEART_RED, INK, LABEL_SIZE, LEATHER, NUMBER_FONT,
     RECORD_LABEL_SPACING, RECORD_LABEL_WIDTH, SETUP_GAP, SUBTITLE_SIZE, THIRD_BUTTON_WIDTH,
     TROPHY_SIZE,
 )
 from ui.widgets import ink_text, option_button, screen, styled_button
+
+
+ALL_REGIONS = "All"  # the dropdown's "every continent" option
+REGION_LABEL_WIDTH = 110  # the "Continent" label left of the dropdown
+REGION_TEXT_SIZE = 36  # "Americas", the longest, fills most of the dropdown
 
 
 class SetupScreen:
@@ -26,6 +34,23 @@ class SetupScreen:
         self.on_home = on_home
         self.level = 1
         self.unlimited_lives = False
+        self.region = None  # a continent, or None for all of them
+
+        # Continent: a dropdown, so it takes one row (the screen is near a phone's
+        # height). Picking a continent fades the level buttons: it ignores the level.
+        self.region_dropdown = ft.Dropdown(
+            value=ALL_REGIONS,
+            options=[self._region_option(name) for name in [ALL_REGIONS, *REGION_NAMES]],
+            on_select=self.pick_region,
+            width=CONTENT_WIDTH - REGION_LABEL_WIDTH,
+            text_size=REGION_TEXT_SIZE,
+            color=CREAM,
+            bgcolor=LEATHER,
+            filled=True,
+            fill_color=LEATHER,
+            border_color=INK,
+            border_radius=12,
+        )
 
         self.level_buttons = {
             number: option_button(label, self._level_handler(number), THIRD_BUTTON_WIDTH)
@@ -45,6 +70,14 @@ class SetupScreen:
         self.pick_level(1)
         self.pick_lives(False)
 
+    @staticmethod
+    def _region_option(name):
+        # The open menu uses the same large text as the closed box.
+        return ft.DropdownOption(
+            key=name,
+            content=ft.Text(name, size=REGION_TEXT_SIZE, weight=ft.FontWeight.BOLD, color=CREAM),
+        )
+
     # Handlers are made by these small factories so each takes no arguments.
     # (A `lambda n=number: ...` would not work: Flet sees one parameter and passes
     # the click event into it.)
@@ -59,13 +92,28 @@ class SetupScreen:
 
     def settings(self, count):
         """The game the player gets by tapping `count` with the current choices."""
-        return GameSettings(self.mode, self.level, count, self.unlimited_lives)
+        return GameSettings(self.mode, self.level, count, self.unlimited_lives, self.region)
 
     def pick_level(self, number):
         self.level = number
-        for each, button in self.level_buttons.items():
-            button.opacity = 1 if each == number else FADED
+        self._paint_levels()
         self.refresh_records()
+
+    def pick_region(self, e):
+        value = self.region_dropdown.value
+        self.region = None if value == ALL_REGIONS else value
+        self._paint_levels()
+        self.refresh_records()
+
+    def _paint_levels(self):
+        # With a continent the level doesn't apply: all level buttons fade and
+        # stop responding. With "All", only the chosen level is fully visible.
+        for each, button in self.level_buttons.items():
+            button.disabled = self.region is not None
+            if self.region is not None:
+                button.opacity = FADED
+            else:
+                button.opacity = 1 if each == self.level else FADED
 
     def pick_lives(self, unlimited):
         self.unlimited_lives = unlimited
@@ -114,6 +162,17 @@ class SetupScreen:
         return screen(
             f"/{self.mode}",
             [
+                ft.Row(
+                    width=CONTENT_WIDTH,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[
+                        ft.Container(
+                            width=REGION_LABEL_WIDTH,
+                            content=ink_text("Continent", LABEL_SIZE),
+                        ),
+                        self.region_dropdown,
+                    ],
+                ),
                 ink_text("Level?", SUBTITLE_SIZE),
                 ft.Row(
                     controls=list(self.level_buttons.values()),

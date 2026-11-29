@@ -5,7 +5,8 @@ import flet as ft
 from ui.theme import (
     BUTTON_HEIGHT, BUTTON_ICON_SIZE, BUTTON_TEXT_SIZE, BUTTON_WIDTH, CHOICE_HEIGHT,
     CHOICE_MARK_SIZE, CHOICE_MAX_LINES, CHOICE_PADDING, CHOICE_TEXT_SIZE, CREAM,
-    HALF_BUTTON_WIDTH, INK, LEATHER, PARCHMENT, button_style, choice_style,
+    HALF_BUTTON_WIDTH, INK, LEATHER, PARCHMENT, PULSE_MS, SHAKE_MS, button_style,
+    choice_style,
 )
 
 
@@ -61,6 +62,9 @@ class ChoiceButton(ft.Button):
             height=CHOICE_HEIGHT,
             on_click=on_click,
             style=choice_style(LEATHER),
+            # Changes to scale and offset animate (the pulse and the shake).
+            animate_scale=ft.Animation(PULSE_MS, ft.AnimationCurve.EASE_OUT),
+            animate_offset=ft.Animation(SHAKE_MS, ft.AnimationCurve.EASE_IN_OUT),
         )
 
     def show_mark(self, icon=None):

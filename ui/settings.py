@@ -15,8 +15,11 @@ class GameSettings:
     level: int  # 1, 2 or 3
     flag_count: int | None  # None = all countries of the level
     unlimited_lives: bool
+    region: str | None = None  # a continent (countries.REGION_NAMES); None = all
 
     @property
     def record_key(self) -> str:
         """Where this setup's high score is stored (see records.py)."""
-        return record_key(self.mode, self.level, self.flag_count, self.unlimited_lives)
+        return record_key(
+            self.mode, self.level, self.flag_count, self.unlimited_lives, self.region
+        )

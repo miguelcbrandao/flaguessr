@@ -80,6 +80,17 @@ FADED = 0.45  # opacity of the not-selected options on the setup screens
 FONT_LOAD_WAIT_S = 0.3
 FADE_IN_MS = 400
 
+# Animations on the game screen (milliseconds).
+FLAG_SLIDE_MS = 300  # a new flag slides in from the right and fades in
+FLAG_OUT_MS = 150  # the old flag slides out to the left and fades out
+FLAG_PARK_MS = 1  # an invisible flag moving back to the right edge: instantly
+CHOICES_FADE_MS = 250  # the four options fade in with each question
+PULSE_MS = 160  # the correct answer grows a little and back
+SHAKE_MS = 60  # each step of a wrong pick's side-to-side shake
+PULSE_SCALE = 1.1
+SHAKE_STEPS = [-0.05, 0.05, -0.04, 0.04, -0.02, 0]  # offsets, as fractions of the width
+FLAG_START_OFFSET = 0.4  # how far a flag slides in/out, as a fraction of its width
+
 # Every screen uses the same old-paper background (assets/images/parchment.jpg).
 PARCHMENT = ft.BoxDecoration(
     image=ft.DecorationImage(src="images/parchment.jpg", fit=ft.BoxFit.COVER)

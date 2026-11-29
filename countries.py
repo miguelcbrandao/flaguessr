@@ -11,6 +11,20 @@ DIFFICULTY_FILE = Path(__file__).parent / "assets" / "difficulty.json"
 # it too easy when it also included the intermediate countries.
 LEVEL_TIERS = {1: {1}, 2: {1, 2}, 3: {3}}
 
+# The JSON's "continent" values grouped into the 5 continents players pick from.
+# The JSON splits the Americas in three and keeps Australia apart from Oceania.
+REGIONS = {
+    "Africa": "Africa",
+    "Asia": "Asia",
+    "Europe": "Europe",
+    "North America": "Americas",
+    "Central America": "Americas",
+    "South America": "Americas",
+    "Oceania": "Oceania",
+    "Australia": "Oceania",
+}
+REGION_NAMES = ["Africa", "Americas", "Asia", "Europe", "Oceania"]
+
 # The JSON is never edited by hand; gaps in it are fixed here, by country code.
 # These two countries have a capital, but the downloaded data leaves it empty.
 CAPITAL_FIXES = {
@@ -25,6 +39,7 @@ class Country:
     code: str
     capital: str | None = None  # None for places without a capital (e.g. Antarctica)
     tier: int = 3  # 1 = very well known, 2 = intermediate, 3 = hard
+    region: str | None = None  # one of REGION_NAMES
 
 
 def load_countries() -> list[Country]:
@@ -37,13 +52,29 @@ def load_countries() -> list[Country]:
         code = item["code"]
         capital = CAPITAL_FIXES.get(code) or item.get("capital_name") or None
         tier = tiers.get(code, 3)
-        all_countries.append(Country(name=item["name"], code=code, capital=capital, tier=tier))
+        region = REGIONS.get(item.get("continent"))
+        all_countries.append(
+            Country(name=item["name"], code=code, capital=capital, tier=tier, region=region)
+        )
     return all_countries
 
 
 def for_level(countries: list[Country], level: int) -> list[Country]:
     """The countries a difficulty level asks about (see LEVEL_TIERS)."""
     return [c for c in countries if c.tier in LEVEL_TIERS[level]]
+
+
+def for_region(countries: list[Country], region: str) -> list[Country]:
+    """The countries of one continent (one of REGION_NAMES)."""
+    return [c for c in countries if c.region == region]
+
+
+def game_pool(countries: list[Country], level: int, region: str | None) -> list[Country]:
+    """The countries a game asks about: a chosen continent uses all of its
+    countries and ignores the level; "All" (region None) uses the level."""
+    if region is not None:
+        return for_region(countries, region)
+    return for_level(countries, level)
 
 
 def with_capitals(countries: list[Country]) -> list[Country]:

@@ -10,10 +10,11 @@ import asyncio
 
 import flet as ft
 
-from countries import for_level
+from countries import game_pool
 from game import answer, flags_shown, is_over, is_won, new_game, next_country
 from ui.theme import (
-    ANSWER_SIZE, BEST_SIZE, CONGRATS_SIZE, CONTENT_WIDTH, CORNER_RADIUS, CREAM, FACE_SIZE,
+    CHOICES_FADE_MS, FLAG_OUT_MS, FLAG_PARK_MS, FLAG_SLIDE_MS, FLAG_START_OFFSET, PULSE_MS, PULSE_SCALE, SHAKE_MS,
+    SHAKE_STEPS, ANSWER_SIZE, BEST_SIZE, CONGRATS_SIZE, CONTENT_WIDTH, CORNER_RADIUS, CREAM, FACE_SIZE,
     FLAG_HEIGHT, FLAG_WIDTH, FRAME_HEIGHT, FRAME_PADDING, FRAME_WIDTH, GAP,
     HEART_RED, HEART_SIZE, HEART_SPACING, INK, LABEL_SIZE, LEATHER, MOSS, NUMBER_FONT,
     PROGRESS_SIZE, QUESTION_HEIGHT, QUESTION_SIZE, RESULT_SIZE, SCORE_SIZE, WAX_RED,
@@ -78,10 +79,13 @@ class GameScreen:
         )
         self.best_text = ink_text("", BEST_SIZE, font_family=NUMBER_FONT)
         self.progress_text = ink_text("", PROGRESS_SIZE, font_family=NUMBER_FONT)
+        # The next flag, loaded early in an invisible 1x1 image so it's ready
+        # (no blank frame) when its turn comes.
+        self.prefetch_image = ft.Image(src="flags/br.svg", width=1, height=1, opacity=0)
         self.progress_row = ft.Row(
             width=CONTENT_WIDTH,
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-            controls=[self.best_text, self.progress_text],
+            controls=[self.best_text, self.prefetch_image, self.progress_text],
         )
 
     def _build_question(self):
@@ -101,6 +105,13 @@ class GameScreen:
             border=ft.Border.all(3, INK),
             border_radius=8,
         )
+        self.flag_slide = ft.Animation(FLAG_SLIDE_MS, ft.AnimationCurve.EASE_OUT)
+        self.flag_out = ft.Animation(FLAG_OUT_MS, ft.AnimationCurve.EASE_IN)
+        self.flag_park = ft.Animation(FLAG_PARK_MS)
+        self.choices_fade = ft.Animation(CHOICES_FADE_MS, ft.AnimationCurve.EASE_IN)
+        # Flag and options always animate; each step below only picks the duration.
+        self.flag_box.animate_offset = self.flag_slide
+        self.flag_box.animate_opacity = self.flag_slide
         # Capitals mode: the country being asked about, under its flag.
         self.question_text = ink_text(
             "", QUESTION_SIZE, text_align=ft.TextAlign.CENTER, max_lines=2,
@@ -116,6 +127,7 @@ class GameScreen:
         self.choices_grid = ft.Column(
             width=CONTENT_WIDTH,  # lines up with the flag frame above it
             spacing=GAP,
+            animate_opacity=ft.Animation(CHOICES_FADE_MS, ft.AnimationCurve.EASE_IN),
             controls=[
                 ft.Row(controls=self.choice_buttons[0:2], spacing=GAP,
                        alignment=ft.MainAxisAlignment.CENTER),
@@ -171,13 +183,14 @@ class GameScreen:
 
     def restart(self):
         settings = self.settings
-        # Questions and wrong options both come from the chosen level's countries.
+        # Questions and wrong options both come from the chosen level's (or
+        # continent's) countries.
         if settings.mode == "capitals":
             pool, answer_field = self.capital_countries, "capital"
         else:
             pool, answer_field = self.countries, "name"
         self.game = new_game(
-            for_level(pool, settings.level),
+            game_pool(pool, settings.level, settings.region),
             unlimited_lives=settings.unlimited_lives,
             flag_count=settings.flag_count,
             answer_field=answer_field,
@@ -193,6 +206,10 @@ class GameScreen:
         self.no_mistakes_text.visible = False
         self.show_question()
         self.update_status()
+        # The first flag slides in too, once the screen is showing.
+        self.flag_box.opacity = 0
+        self.choices_grid.opacity = 0
+        self.page.run_task(self._enter_question)
 
     async def record(self):
         """Check this game's score against its record, once per game (at the end, or
@@ -227,7 +244,15 @@ class GameScreen:
                     button.show_mark(ft.Icons.CLOSE)
         self.update_status()
         self.page.update()
-        await asyncio.sleep(self.preferences.feedback_seconds)
+        # The colors stay for the chosen answer speed, while the right answer pulses
+        # and a wrong pick shakes.
+        animations = [asyncio.sleep(self.preferences.feedback_seconds)]
+        for button, country in zip(self.choice_buttons, game.choices):
+            if country == game.current:
+                animations.append(self._pulse(button))
+            elif country == picked:
+                animations.append(self._shake(button))
+        await asyncio.gather(*animations)
 
         # The player may have left (home or back) and started a new game meanwhile.
         if self.game is not game:
@@ -235,12 +260,60 @@ class GameScreen:
         if is_over(game):
             self.show_end(await self.record())
         else:
+            await self._leave_question()  # the old flag slides out first
             next_country(game)
-            self.show_question()
+            self.show_question()  # changes flag and names while they're invisible
             self.update_status()
+            await self._enter_question()
         # Flet skips its automatic end-of-handler redraw when the handler already
         # called page.update() (as above, for the feedback colors), so draw again.
         self.page.update()
+
+    # --- animations -------------------------------------------------------------------
+
+    # A question changes in three steps, so the old flag is never seen jumping and
+    # the new one is never seen loading:
+    #   1. leave: the old flag slides out to the left and fades; options fade.
+    #   2. park:  while invisible, the flag box moves (instantly) to the right edge
+    #             and gets the new flag, already loaded by prefetch_image.
+    #   3. enter: the new flag slides in from the right; options fade in.
+
+    async def _leave_question(self):
+        self.flag_box.animate_offset = self.flag_out
+        self.flag_box.animate_opacity = self.flag_out
+        self.flag_box.offset = ft.Offset(-FLAG_START_OFFSET, 0)
+        self.flag_box.opacity = 0
+        self.choices_grid.opacity = 0
+        self.page.update()
+        await asyncio.sleep(FLAG_OUT_MS / 1000)
+
+    async def _enter_question(self):
+        # Park (invisible, so the move can't be seen even if it isn't instant).
+        self.flag_box.animate_offset = self.flag_park
+        self.flag_box.opacity = 0
+        self.flag_box.offset = ft.Offset(FLAG_START_OFFSET, 0)
+        self.page.update()
+        await asyncio.sleep(0.05)
+        # Enter.
+        self.flag_box.animate_offset = self.flag_slide
+        self.flag_box.animate_opacity = self.flag_slide
+        self.flag_box.offset = ft.Offset(0, 0)
+        self.flag_box.opacity = 1
+        self.choices_grid.opacity = 1
+        self.page.update()
+
+    async def _pulse(self, button):
+        button.scale = PULSE_SCALE
+        self.page.update()
+        await asyncio.sleep(PULSE_MS / 1000)
+        button.scale = 1
+        self.page.update()
+
+    async def _shake(self, button):
+        for step in SHAKE_STEPS:
+            button.offset = ft.Offset(step, 0)
+            self.page.update()
+            await asyncio.sleep(SHAKE_MS / 1000)
 
     # --- painting the phases ----------------------------------------------------------
 
@@ -267,6 +340,8 @@ class GameScreen:
         self.showing_feedback = False
         game = self.game
         self.flag_image.src = flag_src(game.current)
+        if game.remaining:  # next_country() takes from the end of the list
+            self.prefetch_image.src = flag_src(game.remaining[-1])
         self.question_text.value = game.current.name
         for button, country in zip(self.choice_buttons, game.choices):
             # The country's name (Flags) or its capital (Capitals).
