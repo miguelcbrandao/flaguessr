@@ -1,0 +1,35 @@
+"""Keeps the high scores on the device (Flet's SharedPreferences).
+
+records.py decides keys and what beats a record; this class only stores them.
+A copy is kept in memory so screens can show records without waiting.
+"""
+
+import flet as ft
+
+from records import KEY_PREFIX, is_new_record
+from ui.settings import GameSettings
+
+
+class RecordStore:
+    def __init__(self):
+        # Must be created inside the app (main), where Flet can attach it to the page.
+        self._prefs = ft.SharedPreferences()
+        self._records: dict[str, int] = {}
+
+    async def load(self):
+        """Read every saved record into memory. Call once when the app starts."""
+        for key in await self._prefs.get_keys(KEY_PREFIX):
+            value = await self._prefs.get(key)
+            if isinstance(value, int):
+                self._records[key] = value
+
+    def best(self, settings: GameSettings) -> int | None:
+        return self._records.get(settings.record_key)
+
+    async def submit(self, settings: GameSettings, score: int) -> bool:
+        """Save `score` if it beats the record for `settings`. True if it did."""
+        if not is_new_record(score, self.best(settings)):
+            return False
+        self._records[settings.record_key] = score
+        await self._prefs.set(settings.record_key, score)
+        return True
