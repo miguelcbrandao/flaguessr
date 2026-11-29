@@ -5,9 +5,11 @@ import flet as ft
 from game import MODES
 from i18n import t
 from ui.theme import (
-    CONTENT_WIDTH, CORNER_RADIUS, FADE_IN_MS, FONT_LOAD_WAIT_S, HINT_SIZE, palette,
+    CONTENT_WIDTH, CORNER_RADIUS, FADE_IN_MS, FONT_LOAD_WAIT_S, HINT_SIZE, is_modern, palette,
 )
-from ui.widgets import drop_shadow, ink_text, number_text, screen, section_title
+from ui.widgets import (
+    drop_shadow, ink_text, number_text, pressable, screen, section_title, top_icon_button,
+)
 
 MODE_FLAGS = {"flags": "flags/fr.png", "capitals": "flags/it.png", "match": "flags/mx.png"}
 
@@ -29,20 +31,20 @@ class HomeScreen:
             controls=[
                 ft.Row(spacing=10, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
                     ft.Container(
-                        width=40, height=40, border_radius=10,
-                        border=ft.Border.all(2, palette.border),
+                        width=40, height=40, border_radius=12 if is_modern() else 10,
+                        border=None if is_modern() else ft.Border.all(2, palette.border),
+                        shadow=drop_shadow(3) if is_modern() else None,
                         clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
                         content=ft.Image(src="icon.png", fit=ft.BoxFit.COVER),
                     ),
                     ink_text("Flaguessr", 36, bold=True),
                 ]),
                 ft.Row(spacing=0, controls=[
-                    ft.IconButton(ft.Icons.BAR_CHART, icon_color=palette.text_primary,
-                                  icon_size=26, tooltip=t("home.progress"),
-                                  on_click=lambda: self.navigate("/progress")),
-                    ft.IconButton(ft.Icons.SETTINGS, icon_color=palette.text_primary,
-                                  icon_size=26, tooltip=t("home.settings"),
-                                  on_click=lambda: self.navigate("/settings")),
+                    top_icon_button(ft.Icons.BAR_CHART, lambda: self.navigate("/progress"),
+                                    t("home.progress")),
+                    ft.Container(width=8 if is_modern() else 0),
+                    top_icon_button(ft.Icons.SETTINGS, lambda: self.navigate("/settings"),
+                                    t("home.settings")),
                 ]),
             ],
         )
@@ -80,6 +82,8 @@ class HomeScreen:
         return lambda: self.navigate(f"/{mode}")
 
     def _mode_card(self, mode):
+        if is_modern():
+            return self._modern_mode_card(mode)
         best = self.best_of_mode(mode)
         lines = [ink_text(t(f"mode.{mode}"), 22)]
         if best:
@@ -107,23 +111,70 @@ class HomeScreen:
             ]),
         )
 
+    def _modern_mode_card(self, mode):
+        color, soft = palette.mode_colors[mode]
+        best = self.best_of_mode(mode)
+        lines = [ink_text(t(f"mode.{mode}"), 22, bold=True)]
+        if best:
+            lines.append(ft.Row(spacing=4, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                ft.Icon(ft.Icons.EMOJI_EVENTS, size=15, color=palette.gold),
+                number_text(t("game.best", best=best), 13, palette.text_muted),
+            ]))
+        return pressable(ft.Container(
+            bgcolor=palette.surface,
+            border_radius=20,
+            padding=ft.Padding.symmetric(horizontal=12, vertical=10),
+            shadow=drop_shadow(4),
+            on_click=self._opener(mode),
+            content=ft.Row(spacing=14, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                ft.Container(
+                    width=64, height=50, border_radius=14, bgcolor=soft, padding=8,
+                    content=ft.Container(
+                        border_radius=4, clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+                        content=ft.Image(src=MODE_FLAGS[mode], fit=ft.BoxFit.COVER),
+                    ),
+                ),
+                ft.Column(lines, spacing=0, expand=True),
+                ft.Container(
+                    width=36, height=36, border_radius=12, bgcolor=color,
+                    alignment=ft.Alignment.CENTER,
+                    content=ft.Icon(ft.Icons.CHEVRON_RIGHT, size=24, color=palette.on_primary),
+                ),
+            ]),
+        ), 70)
+
+    def _practice_pill(self, count):
+        if is_modern():
+            return pressable(ft.Container(
+                bgcolor=palette.gold_soft,
+                border_radius=999,
+                padding=ft.Padding.symmetric(horizontal=20, vertical=12),
+                shadow=drop_shadow(3, palette.gold_shadow),
+                on_click=lambda: self.on_practice(),
+                content=ft.Row(tight=True, spacing=8, controls=[
+                    ft.Icon(ft.Icons.REPLAY, size=22, color=palette.text_primary),
+                    ink_text(t("home.practice", count=count), 18, bold=True),
+                ]),
+            ), 48)
+        return ft.Container(
+            border=ft.Border.all(2, palette.text_muted),
+            border_radius=999,
+            padding=ft.Padding.symmetric(horizontal=18, vertical=10),
+            on_click=lambda: self.on_practice(),
+            ink=True,
+            content=ft.Row(tight=True, spacing=8, controls=[
+                ft.Icon(ft.Icons.REPLAY, size=22, color=palette.text_primary),
+                ink_text(t("home.practice", count=count), 18),
+            ]),
+        )
+
     def refresh(self):
         """Mistakes, records and the daily challenge change after every game."""
         self.daily_slot.content = self.daily_card.control()
         self.mode_cards.controls = [self._mode_card(mode) for mode in MODES]
         count = self.count_mistakes()
         if count:
-            self.footer.content = ft.Container(
-                border=ft.Border.all(2, palette.text_muted),
-                border_radius=999,
-                padding=ft.Padding.symmetric(horizontal=18, vertical=10),
-                on_click=lambda: self.on_practice(),
-                ink=True,
-                content=ft.Row(tight=True, spacing=8, controls=[
-                    ft.Icon(ft.Icons.REPLAY, size=22, color=palette.text_primary),
-                    ink_text(t("home.practice", count=count), 18),
-                ]),
-            )
+            self.footer.content = self._practice_pill(count)
         else:
             self.footer.content = ink_text(t("home.no_mistakes"), HINT_SIZE,
                                            color=palette.text_muted)

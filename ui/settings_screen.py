@@ -7,16 +7,15 @@ from i18n import LANGUAGES, t
 from ui import theme
 from ui.preferences import FEEDBACK_SPEEDS, LAYOUTS
 from ui.theme import (
-    CORNER_RADIUS, HINT_SIZE, LABEL_SIZE, SETUP_GAP, SUBTITLE_SIZE,
-    THEMES, palette, paper,
+    BRIGHTNESSES, CORNER_RADIUS, HINT_SIZE, LABEL_SIZE, SETUP_GAP, STYLES, SUBTITLE_SIZE,
+    THEME_FONTS, THEMES, brightness_of, palette, paper, style_of, theme_for,
 )
 from ui.widgets import ink_text, option_button, screen, styled_button
 
 RAIL_WIDTH = 56
 PAGE_PADDING = 12
 SETTINGS_GAP = 10
-THEME_CARD_HEIGHT = 150
-SWATCH_SIZE = 18
+STYLE_CARD_HEIGHT = 130
 SECTIONS = ("general", "appearance")
 
 
@@ -63,6 +62,11 @@ class SettingsScreen:
             layout: option_button(t(f"layout.{layout}"), self._layout_handler(layout), None)
             for layout in LAYOUTS
         }
+        self.brightness_buttons = {
+            brightness: option_button(t(f"brightness.{brightness}"),
+                                      self._brightness_handler(brightness), None)
+            for brightness in BRIGHTNESSES
+        }
         self.reset_button = styled_button(
             t("settings.delete"), palette.wrong, on_click=self.confirm_reset, width=None,
         )
@@ -80,6 +84,9 @@ class SettingsScreen:
             button.opacity = 1 if label == self.preferences.feedback_speed else palette.faded
         for layout, button in self.layout_buttons.items():
             button.opacity = 1 if layout == self.preferences.layout else palette.faded
+        for brightness, button in self.brightness_buttons.items():
+            chosen = brightness == brightness_of(theme.theme_name)
+            button.opacity = 1 if chosen else palette.faded
 
     def pick_section(self, e):
         self.section = SECTIONS[e.control.selected_index]
@@ -90,11 +97,19 @@ class SettingsScreen:
             await self.preferences.set_language(self.language_dropdown.value)
             await self.on_change()
 
-    def _theme_handler(self, name):
+    async def pick_theme(self, name):
+        if name != theme.theme_name:
+            await self.preferences.set_theme(name)
+            await self.on_change()
+
+    def _style_handler(self, style):
         async def on_click():
-            if name != theme.theme_name:
-                await self.preferences.set_theme(name)
-                await self.on_change()
+            await self.pick_theme(theme_for(style, brightness_of(theme.theme_name)))
+        return on_click
+
+    def _brightness_handler(self, brightness):
+        async def on_click():
+            await self.pick_theme(theme_for(style_of(theme.theme_name), brightness))
         return on_click
 
     async def toggle_colorblind(self, e):
@@ -152,34 +167,28 @@ class SettingsScreen:
             ],
         )
 
-    def _theme_card(self, name):
+    def _style_card(self, style):
+        """Preview in the current brightness: background, primary pill, name in its font."""
+        name = theme_for(style, brightness_of(theme.theme_name))
         colors = THEMES[name]
-        chosen = name == theme.theme_name
+        fonts = THEME_FONTS[style]
+        bold = ft.FontWeight.BOLD if fonts.title_bold == fonts.title else ft.FontWeight.NORMAL
+        chosen = style == style_of(theme.theme_name)
         return ft.Container(
-            height=THEME_CARD_HEIGHT,
+            height=STYLE_CARD_HEIGHT,
             image=paper(name),
             border=ft.Border.all(4 if chosen else 1, palette.accent if chosen else palette.border),
             border_radius=CORNER_RADIUS,
             alignment=ft.Alignment.CENTER,
-            on_click=self._theme_handler(name),
+            on_click=self._style_handler(style),
             content=ft.Column(
                 alignment=ft.MainAxisAlignment.CENTER,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                spacing=10,
                 controls=[
-                    ink_text(t(f"theme.{name}"), LABEL_SIZE, color=colors.text_primary),
-                    ft.Row(
-                        alignment=ft.MainAxisAlignment.CENTER,
-                        spacing=4,
-                        controls=[
-                            ft.Container(
-                                width=SWATCH_SIZE, height=SWATCH_SIZE, bgcolor=color,
-                                border_radius=SWATCH_SIZE // 2,
-                                border=ft.Border.all(1, colors.border),
-                            )
-                            for color in (colors.primary, colors.surface, colors.accent,
-                                          colors.correct, colors.wrong)
-                        ],
-                    ),
+                    ft.Text(t(f"style.{style}"), size=LABEL_SIZE, color=colors.text_primary,
+                            font_family=fonts.title_bold, weight=bold),
+                    ft.Container(width=64, height=20, border_radius=999, bgcolor=colors.primary),
                 ],
             ),
         )
@@ -188,8 +197,10 @@ class SettingsScreen:
         """The controls of the page chosen in the side bar."""
         if self.section == "appearance":
             sections = [
-                self._section(t("settings.theme"),
-                              self._rows([self._theme_card(name) for name in THEMES])),
+                self._section(t("settings.style"),
+                              self._rows([self._style_card(style) for style in STYLES])),
+                self._section(t("settings.brightness"),
+                              self._rows(list(self.brightness_buttons.values()))),
                 self._section(t("settings.layout"),
                               self._rows(list(self.layout_buttons.values()))),
             ]

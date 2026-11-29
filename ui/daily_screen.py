@@ -4,7 +4,7 @@ import flet as ft
 
 from daily import MAX_SCORE, QUESTIONS, grid, week
 from i18n import t
-from ui.theme import HINT_SIZE, palette
+from ui.theme import HINT_SIZE, is_modern, palette
 from ui.widgets import ink_text, number_text, panel, raised_button
 
 DAY_BOX = 28
@@ -30,7 +30,7 @@ class DailyCard:
             vertical_alignment=ft.CrossAxisAlignment.START,
             controls=[
                 ft.Column(spacing=2, controls=[
-                    ink_text(t("daily.title"), 24, light),
+                    ink_text(t("daily.title"), 24, light, bold=is_modern()),
                     number_text(today.strftime("%d/%m/%Y"), 14, muted, bold=False),
                 ]),
                 ft.Row(spacing=2, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
@@ -60,9 +60,11 @@ class DailyCard:
             controls.append(raised_button(
                 t("daily.play"), lambda: self.on_play(), fill=palette.gold,
                 color=palette.on_gold, height=48, size=22, bold=True, radius=12, shadow=False,
+                shadow_color=palette.gold_shadow,
             ))
         self.copied.visible = False
-        return panel(ft.Column(spacing=14, controls=controls), fill=palette.elevated)
+        return panel(ft.Column(spacing=14, controls=controls), fill=palette.elevated,
+                     gradient=True)
 
     def _week(self, today, muted):
         played = self.daily.days
@@ -73,14 +75,15 @@ class DailyCard:
             elif day == today:
                 fill, icon = palette.gold, None
             else:
-                fill, icon = None, None
+                fill = ft.Colors.with_opacity(0.18, palette.on_primary) if is_modern() else None
+                icon = None
             boxes.append(ft.Column(
                 expand=True, spacing=4, horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=[
                     number_text(letter, 12, muted, bold=False),
                     ft.Container(
                         width=DAY_BOX, height=DAY_BOX, border_radius=8, bgcolor=fill,
-                        border=ft.Border.all(1.5, palette.primary),
+                        border=None if is_modern() else ft.Border.all(1.5, palette.primary),
                         alignment=ft.Alignment.CENTER,
                         content=ft.Icon(icon, size=16, color=palette.on_primary) if icon else None,
                     ),

@@ -19,7 +19,7 @@ from ui.settings import DAILY, DAILY_SETTINGS, PRACTICE, PRACTICE_SETTINGS
 from ui.settings_screen import SettingsScreen
 from ui.setup_screen import SetupScreen
 from ui import theme
-from ui.theme import MAIN_FONT, MAIN_FONT_FILE
+from ui.theme import FONT_FILES, fonts
 
 
 async def phone_languages(page):
@@ -32,8 +32,7 @@ async def phone_languages(page):
 
 
 async def main(page: ft.Page):
-    page.fonts = {MAIN_FONT: MAIN_FONT_FILE}
-    page.theme = ft.Theme(font_family=MAIN_FONT)
+    page.fonts = FONT_FILES
 
     store = RecordStore()
     progress = CodeStore(PROGRESS_PREFIX)
@@ -47,6 +46,7 @@ async def main(page: ft.Page):
     def apply_preferences():
         i18n.set_language(preferences.language or device_language)
         theme.set_theme(preferences.theme)
+        page.theme = ft.Theme(font_family=fonts.title)
 
     apply_preferences()
 

@@ -15,11 +15,11 @@ from ui.theme import (
     CHOICES_FADE_MS, CONTENT_WIDTH, CORNER_RADIUS, FLAG_HEIGHT, FLAG_OUT_MS, FLAG_PARK_MS,
     FLAG_SLIDE_MS, FLAG_START_OFFSET, FLAG_WIDTH, FRAME_HEIGHT, FRAME_NAME_SIZE,
     FRAME_PADDING, GAP, HEART_SIZE, HEART_SPACING, PULSE_MS, PULSE_SCALE, QUESTION_HEIGHT,
-    QUESTION_SIZE, SHAKE_MS, SHAKE_STEPS, heart_size, palette,
+    QUESTION_SIZE, SHAKE_MS, SHAKE_STEPS, heart_size, is_modern, palette,
 )
 from ui.widgets import (
-    ChoiceButton, drop_shadow, flag_src, ink_text, number_text, outline_button, panel,
-    raised_button, screen,
+    ChoiceButton, drop_shadow, flag_src, highlight_gradient, ink_text, number_text,
+    outline_button, panel, raised_button, screen, top_icon_button,
 )
 
 CHOICES_SHOWN = 4
@@ -28,7 +28,7 @@ CHOICES_SHOWN = 4
 def square_size(answers):
     """The end grid's squares shrink so a long game still fits."""
     if answers <= 30:
-        return 18
+        return 20 if is_modern() else 18
     if answers <= 80:
         return 12
     return 7
@@ -58,39 +58,58 @@ class GameScreen:
         self._build_end()
 
     def _build_status(self):
-        self.progress_bar = ft.ProgressBar(value=0, expand=True, bar_height=12,
-                                           color=palette.accent, border_radius=999,
-                                           bgcolor=ft.Colors.with_opacity(0.2, palette.text_primary))
+        self.modern = is_modern()
+        if self.modern:
+            self.bar_fill = ft.Container(gradient=highlight_gradient(), border_radius=999)
+            self.bar_rest = ft.Container()
+            self.progress_bar = ft.Container(
+                height=12, expand=True, bgcolor=palette.track, border_radius=999,
+                clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+                content=ft.Row([self.bar_fill, self.bar_rest], spacing=0),
+            )
+        else:
+            self.progress_bar = ft.ProgressBar(value=0, expand=True, bar_height=12,
+                                               color=palette.accent, border_radius=999,
+                                               bgcolor=palette.track)
         self.hearts = ft.Row(spacing=HEART_SPACING)
         self.prefetch_image = ft.Image(src="flags/br.png", width=1, height=1, opacity=0)
         top = ft.Row(
             spacing=10,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
             controls=[
-                ft.IconButton(ft.Icons.CLOSE, icon_color=palette.text_primary, icon_size=26,
-                              on_click=lambda: self.on_home()),
+                top_icon_button(ft.Icons.CLOSE, lambda: self.on_home()),
                 self.progress_bar,
                 self.hearts,
             ],
         )
         self.progress_text = number_text("", 15, palette.text_muted)
-        self.score_number = number_text("0", 20, palette.on_primary)
+        self.score_number = number_text("0", 20, palette.on_gold if self.modern else palette.on_primary)
+        if self.modern:
+            score = ft.Container(
+                bgcolor=palette.gold, border_radius=999, shadow=drop_shadow(3, palette.gold_shadow),
+                padding=ft.Padding.symmetric(horizontal=14, vertical=4),
+                content=ft.Row(tight=True, spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                               controls=[ft.Icon(ft.Icons.STAR_ROUNDED, size=20, color=palette.on_gold),
+                                         self.score_number]),
+            )
+        else:
+            score = ft.Row(spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                ink_text(t("game.score"), 17),
+                ft.Container(
+                    content=self.score_number,
+                    bgcolor=palette.primary,
+                    border=ft.Border.all(2, palette.border),
+                    border_radius=999,
+                    padding=ft.Padding.symmetric(horizontal=12, vertical=2),
+                ),
+            ])
         second = ft.Row(
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
             controls=[
                 self.progress_text,
                 self.prefetch_image,
-                ft.Row(spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
-                    ink_text(t("game.score"), 17),
-                    ft.Container(
-                        content=self.score_number,
-                        bgcolor=palette.primary,
-                        border=ft.Border.all(2, palette.border),
-                        border_radius=999,
-                        padding=ft.Padding.symmetric(horizontal=12, vertical=2),
-                    ),
-                ]),
+                score,
             ],
         )
         self.status = ft.Column([top, second], spacing=4)
@@ -110,9 +129,9 @@ class GameScreen:
             padding=FRAME_PADDING,
             alignment=ft.Alignment.CENTER,
             bgcolor=palette.surface,
-            border=ft.Border.all(3, palette.border),
-            border_radius=CORNER_RADIUS,
-            shadow=drop_shadow(5),
+            border=None if is_modern() else ft.Border.all(3, palette.border),
+            border_radius=22 if is_modern() else CORNER_RADIUS,
+            shadow=drop_shadow(6 if is_modern() else 5),
         )
         self.flag_slide = ft.Animation(FLAG_SLIDE_MS, ft.AnimationCurve.EASE_OUT)
         self.flag_out = ft.Animation(FLAG_OUT_MS, ft.AnimationCurve.EASE_IN)
@@ -141,8 +160,14 @@ class GameScreen:
 
     def _build_end(self):
         self.end_face = ft.Icon(ft.Icons.SENTIMENT_VERY_SATISFIED, size=96)
-        self.congrats_text = ink_text(t("game.congrats"), 26)
-        self.result_text = ink_text("", 44, text_align=ft.TextAlign.CENTER)
+        if self.modern:
+            self.end_face = ft.Container(
+                width=112, height=112, border_radius=999, gradient=highlight_gradient(),
+                shadow=drop_shadow(6, palette.primary_shadow), alignment=ft.Alignment.CENTER,
+                content=ft.Icon(ft.Icons.EMOJI_EVENTS, size=58, color=palette.gold),
+            )
+        self.congrats_text = ink_text(t("game.congrats"), 26, bold=self.modern)
+        self.result_text = ink_text("", 44, text_align=ft.TextAlign.CENTER, bold=self.modern)
         self.final_score = number_text("", 40)
         self.end_grid = ft.Row(wrap=True, spacing=4, run_spacing=4,
                                alignment=ft.MainAxisAlignment.CENTER)
@@ -152,6 +177,11 @@ class GameScreen:
             [self.record_icon, self.record_text], tight=True, spacing=4,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
+        if self.modern:
+            self.record_line = ft.Container(
+                border_radius=999, padding=ft.Padding.symmetric(horizontal=14, vertical=6),
+                content=self.record_line,
+            )
         summary = panel(ft.Column(
             spacing=12, horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             controls=[
@@ -255,7 +285,7 @@ class GameScreen:
         picked = game.choices[index]
         correct = answer(game, picked)
 
-        colorblind = self.preferences.colorblind
+        colorblind = self.preferences.colorblind or self.modern
         for button, country in zip(self.choice_buttons, game.choices):
             if country == game.current:
                 button.paint(palette.correct, ft.Icons.CHECK if colorblind else None)
@@ -342,7 +372,12 @@ class GameScreen:
                 for i in range(full)
             ]
         shown = flags_shown(game)
-        self.progress_bar.value = shown / game.total if game.total else 0
+        if self.modern:
+            self.bar_fill.expand = shown
+            self.bar_rest.expand = game.total - shown
+            self.bar_fill.visible = shown > 0
+        else:
+            self.progress_bar.value = shown / game.total if game.total else 0
         text = f"{shown}/{game.total}"
         best = self.store.best(self.settings)
         if best:
@@ -382,17 +417,19 @@ class GameScreen:
         self.review_button.visible = had_mistakes
         self.no_mistakes_text.visible = not had_mistakes
         won = is_won(game)
-        self.end_face.icon = (
-            ft.Icons.SENTIMENT_VERY_SATISFIED if won else ft.Icons.SENTIMENT_DISSATISFIED
-        )
-        self.end_face.color = palette.correct if won else palette.wrong
+        if not self.modern:
+            self.end_face.icon = (
+                ft.Icons.SENTIMENT_VERY_SATISFIED if won else ft.Icons.SENTIMENT_DISSATISFIED
+            )
+            self.end_face.color = palette.correct if won else palette.wrong
         self.congrats_text.visible = won
         self.result_text.value = t("game.won") if won else t("game.over")
         self.final_score.value = str(game.score)
         size = square_size(len(game.results))
         self.end_grid.spacing = self.end_grid.run_spacing = max(2, size // 4)
         self.end_grid.controls = [
-            ft.Container(width=size, height=size, border_radius=max(2, size // 4),
+            ft.Container(width=size, height=size,
+                         border_radius=6 if self.modern and size == 20 else max(2, size // 4),
                          bgcolor=palette.correct if right else palette.wrong)
             for right in game.results
         ]
@@ -400,10 +437,12 @@ class GameScreen:
         self.record_line.visible = bool(new_record or best)
         if new_record:
             self.record_text.value = t("game.new_record")
-            self.record_text.color = self.record_icon.color = palette.correct
+            self.record_text.color = self.record_icon.color = palette.record
         elif best:
             self.record_text.value = t("game.best", best=best)
             self.record_text.color = self.record_icon.color = palette.text_primary
+        if self.modern:
+            self.record_line.bgcolor = palette.record_soft if new_record else None
 
     def view(self, route):
         return screen(

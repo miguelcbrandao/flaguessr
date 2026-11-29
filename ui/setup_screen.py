@@ -6,9 +6,10 @@ from i18n import t
 from ui.settings import (
     DEFAULT_COUNT, FLAG_COUNT_OPTIONS, TIER_NAMES, GameSettings, region_label, tier_label,
 )
-from ui.theme import GAP, HINT_SIZE, NUMBER_FONT, palette
+from ui.theme import GAP, HINT_SIZE, is_modern, palette
 from ui.widgets import (
-    chip, chip_colors, ink_text, number_text, raised_button, screen, section_title,
+    chip, chip_colors, ink_text, number_text, paint_segment, raised_button, screen,
+    section_title, segment, segmented,
 )
 
 REGIONS = [None, *REGION_NAMES]
@@ -32,14 +33,14 @@ class SetupScreen:
             for region in REGIONS
         }
         self.lives_chips = {
-            unlimited: chip(self._handler(self.pick_lives, unlimited), radius=0)
+            unlimited: segment(self._handler(self.pick_lives, unlimited), height=44)
             for unlimited in (False, True)
         }
         self.count_chips = {
             count: chip(self._handler(self.pick_count, count), radius=12)
             for count in FLAG_COUNT_OPTIONS
         }
-        self.summary = ink_text("", HINT_SIZE, font_family=NUMBER_FONT)
+        self.summary = number_text("", HINT_SIZE, bold=False)
         self.record = number_text("", HINT_SIZE, bold=False)
         self.trophy = ft.Row(
             spacing=3, vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -100,7 +101,7 @@ class SetupScreen:
                 spacing=4, alignment=ft.MainAxisAlignment.CENTER,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=[ft.Icon(ft.Icons.CHECK, size=16, color=color, visible=picked),
-                          ink_text(tier_label(tier), 18, color)],
+                          ink_text(tier_label(tier), 18, color, bold=is_modern())],
             )
         for region, card in self.region_cards.items():
             size = self.pool_size(region)
@@ -111,17 +112,15 @@ class SetupScreen:
             card.content = ft.Column(
                 spacing=0, alignment=ft.MainAxisAlignment.CENTER,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                controls=[ink_text(region_label(region), 18, color),
+                controls=[ink_text(region_label(region), 18, color, bold=is_modern()),
                           number_text(t("setup.card_count", count=size, noun=self.noun), 12,
                                       color, bold=False)],
             )
         for unlimited, control in self.lives_chips.items():
             picked = unlimited == self.unlimited_lives
-            fill, color = chip_colors(picked)
-            control.bgcolor = fill
-            control.border = None
+            color = paint_segment(control, picked, classic_fill=chip_colors(False)[0])
             icon = ft.Icons.ALL_INCLUSIVE if unlimited else ft.Icons.FAVORITE
-            if not unlimited:
+            if not unlimited and not (is_modern() and picked):
                 color = palette.heart
             control.content = ft.Icon(icon, size=24, color=color)
         size = self.pool_size(self.region)
@@ -140,13 +139,7 @@ class SetupScreen:
 
     def view(self):
         regions = list(self.region_cards.values())
-        lives = ft.Container(
-            height=44,
-            border=ft.Border.all(2, palette.border),
-            border_radius=999,
-            clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
-            content=ft.Row(list(self.lives_chips.values()), spacing=0),
-        )
+        lives = segmented(list(self.lives_chips.values()), 44)
         body = ft.Column(
             expand=True,
             spacing=10,

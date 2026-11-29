@@ -5,6 +5,7 @@ import flet as ft
 
 @dataclass
 class Palette:
+    """Colors are "#RRGGBB", or "#RRGGBB,0.12" for a color at 12% opacity."""
     background: str
     surface: str
     elevated: str
@@ -20,44 +21,170 @@ class Palette:
     gold: str
     on_gold: str
     shadow: str
+    primary_shadow: str
+    highlight_start: str
+    highlight_end: str
+    icon: str
+    track: str
+    gold_shadow: str
+    gold_soft: str
+    record: str
+    record_soft: str
+    badge: str
+    on_badge: str
+    mode_colors: dict  # mode -> (color, soft color)
+    region_colors: dict  # continent -> its Progress bar color
     faded: float
 
 
+def same_for_all(keys, value):
+    return {key: value for key in keys}
+
+
+GAME_MODES = ("flags", "capitals", "match")
+CONTINENTS = ("Africa", "Americas", "Asia", "Europe", "Oceania")
+
 THEMES = {
-    "classic": Palette(
+    "classic_light": Palette(
         background="images/parchment.jpg", surface="#F5E6C8", elevated="#3B2412",
         primary="#6B4226", border="#3B2412", accent="#6B4226", text_primary="#3B2412",
         on_primary="#F5E6C8", text_muted="#6B4226", correct="#4F6B2E", wrong="#8B2E1F",
-        heart="#D62828", gold="#C49A58", on_gold="#3B2412", shadow="#3B2412", faded=0.45,
+        heart="#D62828", gold="#C49A58", on_gold="#3B2412", shadow="#3B2412",
+        primary_shadow="#3B2412", highlight_start="#3B2412", highlight_end="#3B2412",
+        icon="#3B2412", track="#3B2412,0.2", gold_shadow="#3B2412", gold_soft="#C49A58,0.12",
+        record="#4F6B2E", record_soft="#4F6B2E,0.14", badge="#6B4226", on_badge="#F5E6C8",
+        mode_colors=same_for_all(GAME_MODES, ("#3B2412", "#F5E6C8")),
+        region_colors=same_for_all(CONTINENTS, "#6B4226"),
+        faded=0.45,
     ),
-    "dark": Palette(
+    "classic_dark": Palette(
         background="images/parchment_dark.jpg", surface="#34251B", elevated="#453020",
         primary="#6D472D", border="#58402C", accent="#C49A58", text_primary="#E8D5B3",
         on_primary="#E8D5B3", text_muted="#8E765D", correct="#55764C", wrong="#A64D40",
-        heart="#D62828", gold="#C49A58", on_gold="#34251B", shadow="#1A110A", faded=0.6,
+        heart="#D62828", gold="#C49A58", on_gold="#34251B", shadow="#1A110A",
+        primary_shadow="#1A110A", highlight_start="#453020", highlight_end="#453020",
+        icon="#E8D5B3", track="#E8D5B3,0.2", gold_shadow="#1A110A", gold_soft="#C49A58,0.12",
+        record="#55764C", record_soft="#55764C,0.14", badge="#6D472D", on_badge="#E8D5B3",
+        mode_colors=same_for_all(GAME_MODES, ("#E8D5B3", "#34251B")),
+        region_colors=same_for_all(CONTINENTS, "#C49A58"),
+        faded=0.6,
+    ),
+    "modern_light": Palette(
+        background="images/modern_bg.png", surface="#FFFFFF", elevated="#2459E8",
+        primary="#2459E8", border="#D5DCF2", accent="#2459E8", text_primary="#1B1F3B",
+        on_primary="#FFFFFF", text_muted="#5A6080", correct="#12804A", wrong="#D92D4A",
+        heart="#E8344E", gold="#FFC531", on_gold="#1B1F3B", shadow="#D5DCF2",
+        primary_shadow="#1A3FB0", highlight_start="#2459E8", highlight_end="#5B3FE0",
+        icon="#2459E8", track="#DDE3FA", gold_shadow="#C98F00", gold_soft="#FFF4D1",
+        record="#12804A", record_soft="#DDF3E6", badge="#E3EAFF", on_badge="#2459E8",
+        mode_colors={
+            "flags": ("#2459E8", "#2459E8,0.14"),
+            "capitals": ("#E8590C", "#E8590C,0.14"),
+            "match": ("#C2255C", "#C2255C,0.14"),
+        },
+        region_colors={
+            "Africa": "#E8590C", "Americas": "#12804A", "Asia": "#C2255C",
+            "Europe": "#2459E8", "Oceania": "#0E8FA8",
+        },
+        faded=0.45,
+    ),
+    "modern_dark": Palette(
+        background="images/modern_bg_dark.png", surface="#1A1F3D", elevated="#2B4FD6",
+        primary="#3A66F0", border="#070914", accent="#3A66F0", text_primary="#EEF1FF",
+        on_primary="#FFFFFF", text_muted="#A3AACB", correct="#12804A", wrong="#D92D4A",
+        heart="#FF5C74", gold="#FFC531", on_gold="#1B1F3B", shadow="#070914",
+        primary_shadow="#1A2E80", highlight_start="#2B4FD6", highlight_end="#5A36D6",
+        icon="#9DB5FF", track="#262C4D", gold_shadow="#8F6500", gold_soft="#FFC531,0.12",
+        record="#5BD08D", record_soft="#5BD08D,0.14", badge="#26305E", on_badge="#9DB5FF",
+        mode_colors={
+            "flags": ("#3A66F0", "#3A66F0,0.24"),
+            "capitals": ("#E8590C", "#E8590C,0.24"),
+            "match": ("#C2255C", "#C2255C,0.24"),
+        },
+        region_colors={
+            "Africa": "#E8590C", "Americas": "#12804A", "Asia": "#C2255C",
+            "Europe": "#3A66F0", "Oceania": "#0E8FA8",
+        },
+        faded=0.45,
     ),
 }
-DEFAULT_THEME = "classic"
+STYLES = ("classic", "modern")
+BRIGHTNESSES = ("light", "dark")
+DEFAULT_THEME = "classic_light"
+OLD_THEME_NAMES = {"classic": "classic_light", "dark": "classic_dark"}
+
+FONT_FILES = {
+    "Fell": "fonts/IMFellEnglishSC-Regular.ttf",
+    "Fredoka": "fonts/Fredoka/Fredoka-SemiBold.ttf",
+    "FredokaBold": "fonts/Fredoka/Fredoka-Bold.ttf",
+    "Nunito": "fonts/Nunito/Nunito-SemiBold.ttf",
+    "NunitoBold": "fonts/Nunito/Nunito-ExtraBold.ttf",
+}
+
+
+@dataclass
+class Fonts:
+    """Font families by role. A bold family equal to the regular one means fake bold."""
+    title: str
+    title_bold: str
+    small: str  # texts up to SMALL_TEXT_SIZE
+    small_bold: str
+    number: str
+    number_bold: str
+
+
+THEME_FONTS = {
+    "classic": Fonts("Fell", "Fell", "Fell", "Fell", "Roboto", "Roboto"),
+    "modern": Fonts("Fredoka", "FredokaBold", "Nunito", "NunitoBold", "Nunito", "NunitoBold"),
+}
+SMALL_TEXT_SIZE = 16
 
 palette = Palette(**vars(THEMES[DEFAULT_THEME]))
+fonts = Fonts(**vars(THEME_FONTS["classic"]))
 theme_name = DEFAULT_THEME
+
+
+def style_of(name: str) -> str:
+    """"modern_dark" -> "modern"."""
+    return name.split("_")[0]
+
+
+def brightness_of(name: str) -> str:
+    """"modern_dark" -> "dark"."""
+    return name.split("_")[1]
+
+
+def theme_for(style: str, brightness: str) -> str:
+    return f"{style}_{brightness}"
+
+
+def is_modern() -> bool:
+    return style_of(theme_name) == "modern"
+
+
+def font(role: str, bold: bool = False) -> tuple[str, ft.FontWeight]:
+    """(family, weight) for a role: "title", "small" or "number"."""
+    regular = getattr(fonts, role)
+    family = getattr(fonts, f"{role}_bold") if bold else regular
+    fake_bold = bold and family == regular
+    return family, ft.FontWeight.BOLD if fake_bold else ft.FontWeight.NORMAL
 
 
 def set_theme(name: str | None) -> None:
     """`palette` is changed in place, so every importer sees the new colors."""
     global theme_name
+    name = OLD_THEME_NAMES.get(name, name)
     theme_name = name if name in THEMES else DEFAULT_THEME
     for f in fields(Palette):
         setattr(palette, f.name, getattr(THEMES[theme_name], f.name))
+    for f in fields(Fonts):
+        setattr(fonts, f.name, getattr(THEME_FONTS[style_of(theme_name)], f.name))
 
 
 def paper(name: str | None = None) -> ft.DecorationImage:
     src = THEMES[name].background if name else palette.background
     return ft.DecorationImage(src=src, fit=ft.BoxFit.COVER)
 
-MAIN_FONT = "Fell"
-MAIN_FONT_FILE = "fonts/IMFellEnglishSC-Regular.ttf"
-NUMBER_FONT = "Roboto"
 
 TITLE_SIZE = 64
 ANSWER_SIZE = 30
@@ -138,8 +265,8 @@ def button_style(fill=None):
             ft.ControlState.DISABLED: ft.Colors.with_opacity(0.7, palette.on_primary),
         },
         shape=ft.RoundedRectangleBorder(radius=CORNER_RADIUS),
-        side=ft.BorderSide(2, palette.border),
-        elevation=4,
+        side=None if is_modern() else ft.BorderSide(2, palette.border),
+        elevation=0 if is_modern() else 4,
     )
 
 

@@ -1,12 +1,18 @@
+import asyncio
+import inspect
+
 import flet as ft
 
 from ui.theme import (
     BUTTON_HEIGHT, BUTTON_ICON_SIZE, BUTTON_TEXT_SIZE, BUTTON_WIDTH, CHIP_OPACITY,
     CHOICE_MARK_SIZE, CHOICE_MAX_LINES, CHOICE_TEXT_SIZE, CONTENT_WIDTH, CORNER_RADIUS,
     GRID_CHOICE_HEIGHT, HALF_BUTTON_WIDTH, HEADER_SIZE, LIST_CHOICE_HEIGHT,
-    LIST_FLAG_CHOICE_HEIGHT, NUMBER_FONT, PULSE_MS, SECTION_SIZE, SHAKE_MS, button_style,
-    choice_style, palette, paper,
+    LIST_FLAG_CHOICE_HEIGHT, PULSE_MS, SECTION_SIZE, SHAKE_MS, SMALL_TEXT_SIZE, button_style,
+    choice_style, font, is_modern, palette, paper,
 )
+
+PRESS_MS = 90
+BIG_RADIUS = 22
 
 
 def styled_button(label, fill=None, on_click=None, visible=True, disabled=False,
@@ -15,7 +21,8 @@ def styled_button(label, fill=None, on_click=None, visible=True, disabled=False,
     if icon:
         content = ft.Icon(icon, size=BUTTON_ICON_SIZE)
     else:
-        content = ft.Text(label, size=BUTTON_TEXT_SIZE, weight=ft.FontWeight.BOLD)
+        family, weight = font("title", bold=True)
+        content = ft.Text(label, size=BUTTON_TEXT_SIZE, font_family=family, weight=weight)
     return ft.Button(
         content=content,
         width=width,
@@ -28,8 +35,9 @@ def styled_button(label, fill=None, on_click=None, visible=True, disabled=False,
 
 
 def option_button(label, on_click, width):
+    family, weight = font("title", True)
     return ft.Button(
-        content=ft.Text(label, size=18, weight=ft.FontWeight.BOLD),
+        content=ft.Text(label, size=18, font_family=family, weight=weight),
         width=width,
         height=BUTTON_HEIGHT,
         on_click=on_click,
@@ -37,47 +45,102 @@ def option_button(label, on_click, width):
     )
 
 
-def ink_text(value, size, color=None, bold=False, **kwargs):
-    color = color or palette.text_primary
-    weight = ft.FontWeight.BOLD if bold else ft.FontWeight.NORMAL
-    return ft.Text(value, size=size, weight=weight, color=color, **kwargs)
+def ink_text(value, size, color=None, bold=False, role=None, **kwargs):
+    """`role`: "title", "small" or "number"; by default it follows the size."""
+    role = role or ("small" if size <= SMALL_TEXT_SIZE else "title")
+    family, weight = font(role, bold)
+    return ft.Text(value, size=size, weight=weight, font_family=family,
+                   color=color or palette.text_primary, **kwargs)
 
 
 def number_text(value, size, color=None, bold=True, **kwargs):
-    return ink_text(value, size, color, bold, font_family=NUMBER_FONT, **kwargs)
+    return ink_text(value, size, color, bold, role="number", **kwargs)
 
 
 def section_title(value):
     return ink_text(value, SECTION_SIZE)
 
 
-def drop_shadow(depth=4):
-    return ft.BoxShadow(blur_radius=0, offset=ft.Offset(0, depth), color=palette.shadow)
+def drop_shadow(depth=4, color=None):
+    return ft.BoxShadow(blur_radius=0, offset=ft.Offset(0, depth), color=color or palette.shadow)
 
 
-def raised_button(label, on_click, fill=None, color=None, height=56, size=24, bold=False,
-                  visible=True, radius=CORNER_RADIUS, shadow=True):
-    return ft.Container(
-        content=ink_text(label, size, color or palette.on_primary, bold),
-        height=height,
-        bgcolor=fill or palette.primary,
-        border=ft.Border.all(2, palette.border),
-        border_radius=radius,
-        shadow=drop_shadow() if shadow else None,
-        alignment=ft.Alignment.CENTER,
-        on_click=on_click,
-        ink=True,
-        visible=visible,
+def highlight_gradient():
+    return ft.LinearGradient(
+        begin=ft.Alignment.TOP_LEFT, end=ft.Alignment.BOTTOM_RIGHT,
+        colors=[palette.highlight_start, palette.highlight_end],
     )
 
 
+def pressable(control, height):
+    """Modern only: the control sinks ~3px and its shadow shrinks while pressed."""
+    if not is_modern():
+        return control
+    resting = control.shadow
+    pressed = ft.BoxShadow(blur_radius=0, offset=ft.Offset(0, 1), color=resting.color)
+    control.animate_offset = ft.Animation(PRESS_MS // 2)
+
+    def redraw():
+        try:
+            control.update()
+        except RuntimeError:  # the tap opened another screen: this one is gone
+            pass
+
+    action = control.on_click
+    wants_event = action is not None and len(inspect.signature(action).parameters) > 0
+
+    # Inside the click: a redraw on tap-down dropped the tap (two taps needed).
+    async def click(e):
+        page = e.control.page
+        control.offset = ft.Offset(0, 3 / height)
+        control.shadow = pressed
+        redraw()
+        await asyncio.sleep(PRESS_MS / 1000)
+        control.offset = ft.Offset(0, 0)
+        control.shadow = resting
+        redraw()
+        if action is not None:
+            result = action(e) if wants_event else action()
+            if inspect.isawaitable(result):
+                await result
+        page.update()
+
+    control.on_click = click
+    return control
+
+
+def raised_button(label, on_click, fill=None, color=None, height=56, size=24, bold=False,
+                  visible=True, radius=CORNER_RADIUS, shadow=True, shadow_color=None):
+    modern = is_modern()
+    button = ft.Container(
+        content=ink_text(label, size, color or palette.on_primary, bold or modern),
+        height=height,
+        bgcolor=fill or palette.primary,
+        border=None if modern else ft.Border.all(2, palette.border),
+        border_radius=16 if modern else radius,
+        shadow=drop_shadow(4, shadow_color or (palette.primary_shadow if modern else None))
+        if shadow or modern else None,
+        alignment=ft.Alignment.CENTER,
+        on_click=on_click,
+        ink=not modern,
+        visible=visible,
+    )
+    return pressable(button, height)
+
+
 def outline_button(label, on_click, icon=None, height=52, size=22, visible=True):
-    controls = [ink_text(label, size)]
+    controls = [ink_text(label, size, bold=is_modern())]
     if icon:
         controls.insert(0, ft.Icon(icon, size=size, color=palette.text_primary))
+    content = ft.Row(controls, spacing=8, alignment=ft.MainAxisAlignment.CENTER,
+                     vertical_alignment=ft.CrossAxisAlignment.CENTER)
+    if is_modern():
+        return pressable(ft.Container(
+            content=content, height=height, bgcolor=palette.surface, border_radius=16,
+            shadow=drop_shadow(4), on_click=on_click, visible=visible,
+        ), height)
     return ft.Container(
-        content=ft.Row(controls, spacing=8, alignment=ft.MainAxisAlignment.CENTER,
-                       vertical_alignment=ft.CrossAxisAlignment.CENTER),
+        content=content,
         height=height,
         border=ft.Border.all(2, palette.border),
         border_radius=CORNER_RADIUS,
@@ -87,7 +150,17 @@ def outline_button(label, on_click, icon=None, height=52, size=22, visible=True)
     )
 
 
-def panel(content, fill=None, padding=18, radius=16, shadow_depth=4, border=True):
+def panel(content, fill=None, padding=18, radius=16, shadow_depth=4, border=True,
+          gradient=False):
+    if is_modern():
+        return ft.Container(
+            content=content,
+            bgcolor=None if gradient else (fill or palette.surface),
+            gradient=highlight_gradient() if gradient else None,
+            border_radius=BIG_RADIUS,
+            padding=padding,
+            shadow=drop_shadow(6, palette.primary_shadow if gradient else None),
+        )
     return ft.Container(
         content=content,
         bgcolor=fill or palette.surface,
@@ -102,10 +175,17 @@ def chip_colors(selected):
     """(background, text) of a pill or card: picked or not."""
     if selected:
         return palette.primary, palette.on_primary
+    if is_modern():
+        return palette.surface, palette.text_primary
     return ft.Colors.with_opacity(CHIP_OPACITY, palette.surface), palette.text_primary
 
 
 def chip(on_click, height=44, radius=999, expand=True):
+    if is_modern():
+        return pressable(ft.Container(
+            height=height, border_radius=radius if radius else 0, alignment=ft.Alignment.CENTER,
+            shadow=drop_shadow(3), on_click=on_click, expand=expand,
+        ), height or 44)
     return ft.Container(
         height=height,
         border=ft.Border.all(2, palette.border),
@@ -116,29 +196,81 @@ def chip(on_click, height=44, radius=999, expand=True):
     )
 
 
+def segment(on_click, height=None):
+    """One item of a segmented selector (lives, Progress tabs)."""
+    if is_modern():
+        return ft.Container(border_radius=999, alignment=ft.Alignment.CENTER,
+                            on_click=on_click, expand=True)
+    return chip(on_click, height=height, radius=0)
+
+
+def paint_segment(control, selected, classic_fill=None):
+    """Colors one item; returns its text color. Classic keeps its own unpicked fill."""
+    fill, color = chip_colors(selected)
+    control.border = None
+    if is_modern():
+        control.bgcolor = fill if selected else None
+    else:
+        control.bgcolor = fill if selected else classic_fill
+    return color
+
+
+def segmented(items, height):
+    if is_modern():
+        return ft.Container(
+            height=height, bgcolor=palette.track, border_radius=999, padding=4,
+            content=ft.Row(items, spacing=4),
+        )
+    return ft.Container(
+        height=height,
+        border=ft.Border.all(2, palette.border),
+        border_radius=999,
+        clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+        content=ft.Row(items, spacing=0),
+    )
+
+
+def top_icon_button(icon, on_click, tooltip=None):
+    """Progress, settings, back, close: a 42px square card in Modern."""
+    if not is_modern():
+        return ft.IconButton(icon, icon_color=palette.text_primary, icon_size=26,
+                             tooltip=tooltip, on_click=on_click)
+    return pressable(ft.Container(
+        width=42, height=42, bgcolor=palette.surface, border_radius=14,
+        shadow=drop_shadow(3), alignment=ft.Alignment.CENTER, tooltip=tooltip,
+        content=ft.Icon(icon, size=22, color=palette.icon), on_click=on_click,
+    ), 42)
+
+
+def go_back(e):
+    page = e.control.page
+    page.navigate(page.views[-2].route)
+
+
 class ChoiceButton(ft.Container):
     KEYS = "ABCD"
 
     def __init__(self, index, on_click):
-        self.c_key = ft.Text(self.KEYS[index], size=13, weight=ft.FontWeight.BOLD,
-                           font_family=NUMBER_FONT, color=palette.on_primary)
+        self.c_modern = is_modern()
+        self.c_key = number_text(self.KEYS[index], 13, palette.on_primary)
         self.c_mark = ft.Icon(ft.Icons.CHECK, size=CHOICE_MARK_SIZE, color=palette.on_primary,
-                            visible=False)
+                              visible=False)
         self.c_badge = ft.Container(
             width=26, height=26, border_radius=999, alignment=ft.Alignment.CENTER,
-            border=ft.Border.all(1.5, ft.Colors.with_opacity(0.6, palette.on_primary)),
             content=ft.Stack([self.c_key, self.c_mark], alignment=ft.Alignment.CENTER),
         )
+        family, weight = font("title", self.c_modern)
         self.c_label = ft.Text("", size=CHOICE_TEXT_SIZE, color=palette.on_primary,
-                             max_lines=CHOICE_MAX_LINES, overflow=ft.TextOverflow.ELLIPSIS)
+                               font_family=family, weight=weight,
+                               max_lines=CHOICE_MAX_LINES, overflow=ft.TextOverflow.ELLIPSIS)
         self.c_flag = ft.Image(src="flags/br.png", fit=ft.BoxFit.CONTAIN, visible=False)
         self.c_body = ft.Container(content=ft.Stack([self.c_label, self.c_flag]))
         self.c_badge_box = ft.Container(content=self.c_badge)
         super().__init__(
             content=ft.Stack([self.c_body, self.c_badge_box]),
-            border=ft.Border.all(2, palette.border),
-            border_radius=CORNER_RADIUS,
-            shadow=drop_shadow(3),
+            border=None if self.c_modern else ft.Border.all(2, palette.border),
+            border_radius=18 if self.c_modern else CORNER_RADIUS,
+            shadow=drop_shadow(4 if self.c_modern else 3),
             on_click=on_click,
             animate_scale=ft.Animation(PULSE_MS, ft.AnimationCurve.EASE_OUT),
             animate_offset=ft.Animation(SHAKE_MS, ft.AnimationCurve.EASE_IN_OUT),
@@ -172,12 +304,23 @@ class ChoiceButton(ft.Container):
         self.paint()
 
     def paint(self, fill=None, mark=None, faded=False):
-        """`mark`: ft.Icons.CHECK or CLOSE in place of the letter (colorblind mode)."""
-        self.bgcolor = fill or palette.primary
+        """`fill`: green or red after an answer. `mark`: ✓ or ✕ in place of the letter."""
         self.c_mark.visible = mark is not None
         self.c_key.visible = mark is None
         if mark is not None:
             self.c_mark.icon = mark
+        if self.c_modern:
+            answered = fill is not None
+            self.bgcolor = fill or palette.surface
+            ink = palette.on_primary if answered else palette.text_primary
+            self.c_label.color = ink
+            self.c_badge.bgcolor = (ft.Colors.with_opacity(0.25, palette.on_primary)
+                                    if answered else palette.badge)
+            self.c_key.color = self.c_mark.color = palette.on_primary if answered else palette.on_badge
+            self.c_badge.border = None
+        else:
+            self.bgcolor = fill or palette.primary
+            self.c_badge.border = ft.Border.all(1.5, ft.Colors.with_opacity(0.6, palette.on_primary))
         self.opacity = palette.faded if faded else 1
         self.scale = 1
         self.offset = ft.Offset(0, 0)
@@ -189,13 +332,17 @@ def flag_src(country):
 
 def screen(route, controls, title=None, appbar=None, **kwargs):
     if title:
+        modern = is_modern()
         appbar = ft.AppBar(
-            title=ink_text(title, HEADER_SIZE),
+            title=ink_text(title, HEADER_SIZE, bold=modern),
             center_title=False,
             bgcolor=ft.Colors.TRANSPARENT,
             color=palette.text_primary,
             elevation=0,
-            title_spacing=0,
+            title_spacing=0 if not modern else 12,
+            leading=ft.Container(top_icon_button(ft.Icons.ARROW_BACK, go_back),
+                                 alignment=ft.Alignment.CENTER) if modern else None,
+            leading_width=66 if modern else None,
         )
     return ft.View(
         route=route,
