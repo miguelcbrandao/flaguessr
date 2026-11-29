@@ -1,21 +1,15 @@
-"""The game screen, shared by every mode.
-
-Phases: question (flag + 4 options) -> feedback (green/red, plus ✓/✗ in colorblind
-mode, for the player's chosen answer speed)
--> next question, or the end (face, result, score, record, "Play again").
-game.py decides everything about the rules; this class only shows them.
-"""
-
 import asyncio
+from datetime import date
 
 import flet as ft
 
 from countries import game_pool
+from daily import daily_questions
 from game import (
-    MODES, answer, flags_shown, is_over, is_won, new_game, new_practice, next_country,
+    MODES, answer, flags_shown, is_over, is_won, new_game, new_mixed_game, next_country,
 )
 from i18n import t
-from ui.settings import PRACTICE
+from ui.settings import DAILY, PRACTICE
 from ui.theme import (
     ANSWER_SIZE, BEST_SIZE, CHOICES_FADE_MS, CONGRATS_SIZE, CONTENT_WIDTH,
     CORNER_RADIUS, FACE_SIZE, FLAG_HEIGHT, FLAG_OUT_MS, FLAG_PARK_MS, FLAG_SLIDE_MS,
@@ -26,35 +20,33 @@ from ui.theme import (
 )
 from ui.widgets import ChoiceButton, flag_src, ink_text, screen, styled_button
 
-CHOICES_SHOWN = 4  # answer buttons on screen (a 2x2 grid)
+CHOICES_SHOWN = 4
 
 
 class GameScreen:
-    def __init__(self, page, pools, store, progress, mistakes, preferences, on_home,
+    def __init__(self, page, pools, store, progress, mistakes, daily, preferences, on_home,
                  on_review):
         self.page = page
-        self.preferences = preferences  # colorblind mode and answer speed (Settings)
-        self.pools = pools  # mode -> the countries it asks about (Capitals: with a capital)
+        self.preferences = preferences
+        self.pools = pools
         self.store = store
-        self.progress = progress  # remembers every flag guessed right (Progress screen)
-        self.mistakes = mistakes  # the flags still missed, per mode (Practice)
+        self.progress = progress
+        self.mistakes = mistakes
+        self.daily = daily
+        self.day = None
         self.on_home = on_home
-        self.on_review = on_review  # opens the "Review mistakes" screen
+        self.on_review = on_review
 
-        self.settings = None  # the GameSettings of the game being played
+        self.settings = None
         self.game = None
-        self.recorded = False  # True once this game's score was checked for a record
-        self.showing_feedback = False  # True while green/red is on screen: taps ignored
+        self.recorded = False
+        self.showing_feedback = False
 
         self._build_status()
         self._build_question()
         self._build_end()
 
-    # --- building the controls (once) -------------------------------------------------
-
     def _build_status(self):
-        # Status bar: big score in a leather badge on the left; hearts (or an
-        # infinity sign) on the right. Below it: "Best: 340" and progress "12/25".
         self.score_number = ft.Text(
             "0", size=SCORE_SIZE, weight=ft.FontWeight.BOLD, color=palette.on_primary,
             font_family=NUMBER_FONT,
@@ -84,8 +76,6 @@ class GameScreen:
         )
         self.best_text = ink_text("", BEST_SIZE, font_family=NUMBER_FONT)
         self.progress_text = ink_text("", PROGRESS_SIZE, font_family=NUMBER_FONT)
-        # The next flag, loaded early in an invisible 1x1 image so it's ready
-        # (no blank frame) when its turn comes.
         self.prefetch_image = ft.Image(src="flags/br.png", width=1, height=1, opacity=0)
         self.progress_row = ft.Row(
             width=CONTENT_WIDTH,
@@ -94,18 +84,13 @@ class GameScreen:
         )
 
     def _build_question(self):
-        # Flags have different proportions. A fixed box with fit=CONTAIN scales each
-        # flag to fit inside it, so the flag's size never pushes the buttons around.
         self.flag_image = ft.Image(
             src="flags/br.png", width=FLAG_WIDTH, height=FLAG_HEIGHT, fit=ft.BoxFit.CONTAIN
         )
-        # Flag Match shows the country's name in the frame instead of a flag, so
-        # it gets the same place, size and slide-in animation.
         self.frame_name = ink_text(
             "", FRAME_NAME_SIZE, text_align=ft.TextAlign.CENTER, max_lines=3,
             overflow=ft.TextOverflow.ELLIPSIS,
         )
-        # The flag sits in a cream "frame", like a picture pinned to the map.
         self.flag_box = ft.Container(
             content=self.flag_image,
             width=FRAME_WIDTH,
@@ -120,10 +105,8 @@ class GameScreen:
         self.flag_out = ft.Animation(FLAG_OUT_MS, ft.AnimationCurve.EASE_IN)
         self.flag_park = ft.Animation(FLAG_PARK_MS)
         self.choices_fade = ft.Animation(CHOICES_FADE_MS, ft.AnimationCurve.EASE_IN)
-        # Flag and options always animate; each step below only picks the duration.
         self.flag_box.animate_offset = self.flag_slide
         self.flag_box.animate_opacity = self.flag_slide
-        # Capitals mode: the country being asked about, under its flag.
         self.question_text = ink_text(
             "", QUESTION_SIZE, text_align=ft.TextAlign.CENTER, max_lines=2,
             overflow=ft.TextOverflow.ELLIPSIS,
@@ -132,11 +115,9 @@ class GameScreen:
             content=self.question_text, width=CONTENT_WIDTH, height=QUESTION_HEIGHT,
             alignment=ft.Alignment.CENTER, visible=False,
         )
-        # Four answer buttons in a 2x2 grid. game.py decides which countries they
-        # show and where the correct one is; this only paints them.
         self.choice_buttons = [ChoiceButton(self._choice_handler(i)) for i in range(CHOICES_SHOWN)]
         self.choices_grid = ft.Column(
-            width=CONTENT_WIDTH,  # lines up with the flag frame above it
+            width=CONTENT_WIDTH,
             spacing=GAP,
             animate_opacity=ft.Animation(CHOICES_FADE_MS, ft.AnimationCurve.EASE_IN),
             controls=[
@@ -148,8 +129,6 @@ class GameScreen:
         )
 
     def _build_end(self):
-        # End screen: a face, "Congratulations!" (wins only), the result, the score
-        # and the record line ("New record!" or "Best: 340").
         self.end_face = ft.Icon(ft.Icons.SENTIMENT_VERY_SATISFIED, size=FACE_SIZE)
         self.congrats_text = ink_text(
             t("game.congrats"), CONGRATS_SIZE, text_align=ft.TextAlign.CENTER
@@ -171,7 +150,6 @@ class GameScreen:
             ),
         )
         self.restart_button = styled_button(t("game.play_again"), on_click=self.restart, visible=False)
-        # After the game: "Review mistakes" when there were any, else just a label.
         self.review_button = styled_button(
             t("game.review"), on_click=lambda: self.on_review(), visible=False
         )
@@ -180,12 +158,9 @@ class GameScreen:
         )
 
     def _choice_handler(self, index):
-        # Each button needs its own async click handler that knows its position.
         async def on_click(e):
             await self.choose(index)
         return on_click
-
-    # --- game flow --------------------------------------------------------------------
 
     def start(self, settings):
         """Start a new game with these settings. "Play again" reuses them."""
@@ -195,19 +170,21 @@ class GameScreen:
     def restart(self):
         settings = self.settings
         if settings.mode == PRACTICE:
-            # Every stored mistake, each in its own mode. Wrong options may be any
-            # country (make_choices skips those without a capital in Capitals).
             questions = [
                 (mode, country) for mode in MODES for country in self.pools[mode]
                 if country.code in self.mistakes.known(mode)
             ]
-            if not questions:  # "Play again" after fixing every mistake
+            if not questions:
                 self.on_home()
                 return
-            self.game = new_practice(questions, self.pools["flags"])
+            self.game = new_mixed_game(questions, self.pools["flags"])
+        elif settings.mode == DAILY:
+            self.day = date.today()
+            self.game = new_mixed_game(
+                daily_questions(self.day, self.pools), self.pools["flags"],
+                seed=self.day.isoformat(),
+            )
         else:
-            # Questions and wrong options both come from the countries of the ticked
-            # difficulties (and of the continent, if one was chosen).
             self.game = new_game(
                 game_pool(self.pools[settings.mode], settings.tiers, settings.region),
                 unlimited_lives=settings.unlimited_lives,
@@ -224,22 +201,25 @@ class GameScreen:
         self.no_mistakes_text.visible = False
         self.show_question()
         self.update_status()
-        # The first flag slides in too, once the screen is showing.
         self.flag_box.opacity = 0
         self.choices_grid.opacity = 0
         self.page.run_task(self._enter_question)
 
     async def record(self):
-        """Check this game's score against its record, once per game (at the end, or
-        when the player leaves in the middle). True if it set a new record."""
-        if self.recorded or self.game is None or self.settings.mode == PRACTICE:
+        """Once per game, also when the player leaves in the middle. True if a new record."""
+        if self.recorded or self.game is None:
             return False
         self.recorded = True
+        mode = self.settings.mode
+        if mode == DAILY:
+            if self.game.results:  # leaving before answering doesn't use up the day
+                await self.daily.submit(self.day, self.game.score, self.game.results)
+            return False
+        if mode == PRACTICE:
+            return False
         return await self.store.submit(self.settings, self.game.score)
 
-    # async: Flet runs click handlers on its main loop, so time.sleep() would freeze
-    # that loop and the feedback colors would never reach the screen.
-    # `await asyncio.sleep()` waits while letting Flet draw them.
+    # async: time.sleep() in a handler would freeze Flet's screen.
     async def choose(self, index):
         if self.showing_feedback:
             return
@@ -248,8 +228,6 @@ class GameScreen:
         picked = game.choices[index]
         correct = answer(game, picked)
 
-        # Feedback phase: the correct option turns green; a wrong pick turns red.
-        # In colorblind mode they also get a ✓ / ✗, since green and red can look alike.
         colorblind = self.preferences.colorblind
         for button, country in zip(self.choice_buttons, game.choices):
             if country == game.current:
@@ -262,11 +240,7 @@ class GameScreen:
                     button.show_mark(ft.Icons.CLOSE)
         self.update_status()
         self.page.update()
-        # The colors stay for the chosen answer speed, while the right answer pulses
-        # and a wrong pick shakes.
         animations = [asyncio.sleep(self.preferences.feedback_seconds)]
-        # Saved meanwhile: a right answer counts for Progress and leaves the mistakes
-        # to practice; a wrong one joins them.
         mode, code = game.mode, game.current.code
         if correct:
             animations += [self.progress.add(mode, code), self.mistakes.remove(mode, code)]
@@ -279,29 +253,18 @@ class GameScreen:
                 animations.append(self._shake(button))
         await asyncio.gather(*animations)
 
-        # The player may have left (home or back) and started a new game meanwhile.
-        if self.game is not game:
+        if self.game is not game:  # the player left and started another game
             return
         if is_over(game):
             self.show_end(await self.record())
         else:
-            await self._leave_question()  # the old flag slides out first
+            await self._leave_question()
             next_country(game)
-            self.show_question()  # changes flag and names while they're invisible
+            self.show_question()
             self.update_status()
             await self._enter_question()
-        # Flet skips its automatic end-of-handler redraw when the handler already
-        # called page.update() (as above, for the feedback colors), so draw again.
+        # Flet skips its own redraw when a handler already called page.update().
         self.page.update()
-
-    # --- animations -------------------------------------------------------------------
-
-    # A question changes in three steps, so the old flag is never seen jumping and
-    # the new one is never seen loading:
-    #   1. leave: the old flag slides out to the left and fades; options fade.
-    #   2. park:  while invisible, the flag box moves (instantly) to the right edge
-    #             and gets the new flag, already loaded by prefetch_image.
-    #   3. enter: the new flag slides in from the right; options fade in.
 
     async def _leave_question(self):
         self.flag_box.animate_offset = self.flag_out
@@ -313,13 +276,11 @@ class GameScreen:
         await asyncio.sleep(FLAG_OUT_MS / 1000)
 
     async def _enter_question(self):
-        # Park (invisible, so the move can't be seen even if it isn't instant).
         self.flag_box.animate_offset = self.flag_park
         self.flag_box.opacity = 0
         self.flag_box.offset = ft.Offset(FLAG_START_OFFSET, 0)
         self.page.update()
         await asyncio.sleep(0.05)
-        # Enter.
         self.flag_box.animate_offset = self.flag_slide
         self.flag_box.animate_opacity = self.flag_slide
         self.flag_box.offset = ft.Offset(0, 0)
@@ -340,8 +301,6 @@ class GameScreen:
             self.page.update()
             await asyncio.sleep(SHAKE_MS / 1000)
 
-    # --- painting the phases ----------------------------------------------------------
-
     def update_status(self):
         """The only place that turns score/lives/progress/record into what's on screen."""
         game = self.game
@@ -361,21 +320,17 @@ class GameScreen:
         self.best_text.value = t("game.best", best=best) if best else ""
 
     def show_question(self):
-        # Question phase: the flag (or, in Flag Match, the name) plus one button
-        # per answer option. The look follows the question's mode, which can change
-        # from one question to the next in Practice.
         self.showing_feedback = False
         game = self.game
-        match = game.mode == "match"  # a name to read, flags to pick
+        match = game.mode == "match"
         self.flag_box.content = self.frame_name if match else self.flag_image
         self.question_box.visible = game.mode == "capitals"
         self.flag_image.src = flag_src(game.current)
         self.frame_name.value = game.current.name
-        if game.remaining and not match:  # next_country() takes from the end
+        if game.remaining and not match:
             self.prefetch_image.src = flag_src(game.remaining[-1])
         self.question_text.value = game.current.name
         for button, country in zip(self.choice_buttons, game.choices):
-            # A flag (Flag Match), or the country's name or capital.
             if match:
                 button.show(flag=flag_src(country))
             else:
@@ -387,7 +342,6 @@ class GameScreen:
             button.visible = False
 
     def show_end(self, new_record):
-        # End phase: hide the flag and options, show the result and "Play again".
         self.flag_box.visible = False
         self.question_box.visible = False
         self.choices_grid.visible = False
@@ -426,8 +380,6 @@ class GameScreen:
                             self.progress_row,
                             self.flag_box,
                             self.question_box,
-                            # Question/feedback phases show the choices;
-                            # the end phase shows the result and "Play again".
                             self.choices_grid,
                             self.end_box,
                             self.restart_button,

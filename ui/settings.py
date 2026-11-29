@@ -5,22 +5,20 @@ from dataclasses import dataclass
 from i18n import t
 from records import record_key
 
-# Practicing earlier mistakes, of every mode at once: not a mode of its own (it has
-# no setup, records or progress), but it runs on the same game screen.
 PRACTICE = "practice"
-FLAG_COUNT_OPTIONS = [10, 25, 50, 100, None]  # how many flags (None = all)
-# One difficulty per tier (countries.py); the names are keys for i18n.t ("difficulty.easy").
+DAILY = "daily"
+FLAG_COUNT_OPTIONS = [10, 25, 50, 100, None]
 TIER_NAMES = {1: "easy", 2: "medium", 3: "hard"}
-QUICK_COUNT = 10  # how many flags the Quick game asks
+QUICK_COUNT = 10
 
 
 @dataclass(frozen=True)
 class GameSettings:
-    mode: str  # one of game.MODES, or PRACTICE
-    tiers: frozenset[int]  # the ticked difficulties, e.g. {1, 2} = Easy + Medium
-    flag_count: int | None  # None = all countries of the chosen tiers and continent
+    mode: str
+    tiers: frozenset[int]
+    flag_count: int | None
     unlimited_lives: bool
-    region: str | None = None  # a continent (countries.REGION_NAMES); None = all
+    region: str | None = None
 
     @property
     def record_key(self) -> str:
@@ -49,5 +47,6 @@ def region_label(region: str | None) -> str:
     return t("region.world") if region is None else t(f"region.{region}")
 
 
-# The settings of a practice game: no lives, so every mistake gets asked.
 PRACTICE_SETTINGS = GameSettings(PRACTICE, frozenset(), None, True)
+
+DAILY_SETTINGS = GameSettings(DAILY, frozenset(), None, True)

@@ -1,6 +1,3 @@
-"""The home screen: title and one button per mode; Progress and Settings at the
-top; a discreet "Practice mistakes" link at the bottom."""
-
 import asyncio
 
 import flet as ft
@@ -15,14 +12,13 @@ from ui.widgets import ink_text, screen, styled_button
 
 
 class HomeScreen:
-    def __init__(self, navigate, on_practice, count_mistakes):
+    def __init__(self, navigate, on_practice, count_mistakes, daily_panel):
         self.navigate = navigate
+        self.daily_panel = daily_panel
+        self.tab = 0
         self.on_practice = on_practice
-        self.count_mistakes = count_mistakes  # how many mistakes are waiting
+        self.count_mistakes = count_mistakes
         self.footer = ft.Container(padding=ft.Padding.only(bottom=24))
-        # Created once, so the fade-in below happens when the app opens, not every
-        # time the player returns home. It starts invisible: the custom font loads
-        # after the first frame, so this hides the title switching fonts.
         self.content = ft.Container(
             opacity=0,
             expand=True,
@@ -30,8 +26,6 @@ class HomeScreen:
             content=ft.Column(
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=[
-                    # The title and modes take the free space, centered; the
-                    # Practice link sits under them, at the bottom.
                     ft.Container(
                         expand=True,
                         alignment=ft.Alignment.CENTER,
@@ -57,7 +51,6 @@ class HomeScreen:
         self.refresh()
 
     def _opener(self, mode):
-        # Zero-argument handler that knows its mode (see setup_screen.py).
         return lambda: self.navigate(f"/{mode}")
 
     def refresh(self):
@@ -75,7 +68,6 @@ class HomeScreen:
 
     def view(self):
         self.refresh()
-        # A see-through top bar with two icons, top right: Progress and Settings.
         appbar = ft.AppBar(
             bgcolor=ft.Colors.TRANSPARENT,
             elevation=0,
@@ -93,14 +85,38 @@ class HomeScreen:
                 ),
             ],
         )
-        return screen("/", [self.content], appbar=appbar)
+        tabs = ft.Tabs(
+            length=2,
+            selected_index=self.tab,
+            expand=True,
+            on_change=self._tab_changed,
+            content=ft.Column(
+                expand=True,
+                spacing=0,
+                controls=[
+                    ft.TabBarView(expand=True,
+                                  controls=[self.content, self.daily_panel.control()]),
+                    ft.TabBar(
+                        tabs=[ft.Tab(icon=ft.Icons.HOME), ft.Tab(icon=ft.Icons.CALENDAR_MONTH)],
+                        scrollable=False,
+                        label_color=palette.text_primary,
+                        unselected_label_color=palette.text_muted,
+                        indicator_color=palette.accent,
+                        divider_color=palette.border,
+                    ),
+                ],
+            ),
+        )
+        return screen("/", [tabs], appbar=appbar, padding=0)
+
+    def _tab_changed(self, e):
+        self.tab = e.control.selected_index
 
     def show(self):
         """Visible at once, without the fade-in (a home rebuilt in a new language)."""
         self.content.opacity = 1
 
     async def fade_in(self, page):
-        # Give the font time to load while the home is invisible, then fade it in.
         await asyncio.sleep(FONT_LOAD_WAIT_S)
         self.content.opacity = 1
         page.update()
