@@ -105,3 +105,11 @@ def test_every_country_has_a_flag_png():
     flags = Path(__file__).parent / "assets" / "flags"
     missing = [c.code for c in load_countries() if not (flags / f"{c.code.lower()}.png").exists()]
     assert missing == []
+
+
+def test_every_continent_is_playable_with_the_default_difficulties():
+    # The default (Easy + Medium) must never leave a continent card disabled.
+    countries = load_countries()
+    for region in REGION_NAMES:
+        assert len(game_pool(countries, DEFAULT_TIERS, region)) >= 4
+        assert len(game_pool(with_capitals(countries), DEFAULT_TIERS, region)) >= 4
