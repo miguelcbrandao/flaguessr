@@ -1,8 +1,8 @@
 import asyncio
-import time
 
 import flet as ft
 from countries import load_countries, with_capitals, for_level
+from records import record_key, is_new_record
 from game import new_game, next_country, flags_shown, answer, is_over, is_won
 
 # Treasure-map palette: dark ink on old paper, leather-like buttons.
@@ -26,6 +26,11 @@ ANSWER_SIZE = 30  # "Score: 120" on the end screen
 RESULT_SIZE = 48  # "Game over" / "You've won!" on the end screen
 CONGRATS_SIZE = 30  # "Congratulations!" above "You've won!"
 FACE_SIZE = 110  # the happy / sad face on the end screen
+BEST_SIZE = 20  # "Best: 340" during the game and under the score at the end
+TROPHY_SIZE = 18  # the small trophy next to a record on the setup screens
+RECORD_LABEL_WIDTH = 64  # the record label beside each count button
+RECORD_LABEL_SPACING = 8
+COUNT_BUTTON_WIDTH = 200  # narrower than BUTTON_WIDTH so button + labels fit a phone
 BUTTON_TEXT_SIZE = 24
 SUBTITLE_SIZE = 32
 LABEL_SIZE = 20
@@ -166,7 +171,7 @@ def option_button(label, on_click, width):
     )
 
 
-def main(page: ft.Page):
+async def main(page: ft.Page):
     page.fonts = {MAIN_FONT: MAIN_FONT_FILE}
     page.theme = ft.Theme(font_family=MAIN_FONT)
     countries = load_countries()
@@ -185,6 +190,29 @@ def main(page: ft.Page):
     level_choice = {"flags": 1, "capitals": 1}
     level = 1  # the level of the game being played
 
+    # High scores: one per setup (see records.py), kept on the device by Flet's
+    # SharedPreferences and mirrored in `records` so screens can read them instantly.
+    prefs = ft.SharedPreferences()
+    records = {}
+    game_recorded = False  # True once the current game's score was checked/saved
+
+    def current_best():
+        return records.get(record_key(quiz, level, flag_count, unlimited_lives))
+
+    async def save_record():
+        """Check the current game's score against its record, once per game.
+        Returns True when it set a new record."""
+        nonlocal game_recorded
+        if game_recorded:
+            return False
+        game_recorded = True
+        key = record_key(quiz, level, flag_count, unlimited_lives)
+        if not is_new_record(game.score, records.get(key)):
+            return False
+        records[key] = game.score
+        await prefs.set(key, game.score)
+        return True
+
     game = new_game(countries)
     country = next_country(game)
     # End screen pieces: a face, "Congratulations!" (only on a win), the result and the score.
@@ -198,6 +226,9 @@ def main(page: ft.Page):
     )
     answer_text = ft.Text(
         "", size=ANSWER_SIZE, weight=ft.FontWeight.BOLD, color=INK, text_align=ft.TextAlign.CENTER
+    )
+    end_best_text = ft.Text(
+        "", size=BEST_SIZE, weight=ft.FontWeight.BOLD, color=INK, text_align=ft.TextAlign.CENTER
     )
     # Status bar: big score number on the left; on the right, one heart per remaining
     # life, or an infinity sign in "no lives" mode. The score sits in a leather "badge".
@@ -233,8 +264,13 @@ def main(page: ft.Page):
     progress_text = ft.Text(
         "", size=PROGRESS_SIZE, weight=ft.FontWeight.BOLD, color=INK, font_family=NUMBER_FONT
     )
+    best_text = ft.Text(
+        "", size=BEST_SIZE, weight=ft.FontWeight.BOLD, color=INK, font_family=NUMBER_FONT
+    )
     progress_row = ft.Row(
-        width=CONTENT_WIDTH, alignment=ft.MainAxisAlignment.END, controls=[progress_text]
+        width=CONTENT_WIDTH,
+        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+        controls=[best_text, progress_text],
     )
 
     def update_status():
@@ -249,6 +285,8 @@ def main(page: ft.Page):
                 for _ in range(game.lives)
             ]
         progress_text.value = f"{flags_shown(game)}/{game.total}"
+        best = current_best()
+        best_text.value = f"Best: {best}" if best else ""
 
     update_status()
 
@@ -289,7 +327,7 @@ def main(page: ft.Page):
         content=ft.Column(
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             spacing=8,
-            controls=[end_face, congrats_text, result_text, answer_text],
+            controls=[end_face, congrats_text, result_text, answer_text, end_best_text],
         ),
     )
 
@@ -328,7 +366,7 @@ def main(page: ft.Page):
         for button in choice_buttons[len(game.choices):]:
             button.visible = False
 
-    def show_end():
+    def show_end(new_record):
         # End phase: hide the flag and options, show the result and "Play again".
         flag_box.visible = False  # hide the whole frame, not just the flag
         question_box.visible = False
@@ -341,6 +379,13 @@ def main(page: ft.Page):
         congrats_text.visible = won
         result_text.value = "You've won!" if won else "Game over"
         answer_text.value = f"Score: {game.score}"
+        best = current_best()
+        if new_record:
+            end_best_text.value = "New record!"
+            end_best_text.color = MOSS
+        else:
+            end_best_text.value = f"Best: {best}" if best else ""
+            end_best_text.color = INK
 
     # async: Flet runs click handlers on its main loop, so time.sleep() would freeze
     # that loop and the feedback colors would never be sent to the screen.
@@ -368,7 +413,7 @@ def main(page: ft.Page):
         if game is not this_game:
             return
         if is_over(game):
-            show_end()
+            show_end(await save_record())
         else:
             next_country(game)
             show_question()
@@ -379,7 +424,8 @@ def main(page: ft.Page):
 
     def reset_game():
         # Starts a new game with the current mode settings ("Play again" keeps them).
-        nonlocal game
+        nonlocal game, game_recorded
+        game_recorded = False
         # Questions and wrong options both come from the chosen level's countries.
         if quiz == "capitals":
             game = new_game(
@@ -411,6 +457,57 @@ def main(page: ft.Page):
         reset_game()
         page.navigate(f"/{mode}/game")
 
+    # Count rows: the "25" button with its record in a label beside it ("🏆 180").
+    # An empty space of the same width on the other side keeps the buttons centered.
+    # Created once per mode so changing the level or lives can update the records.
+    count_rows = {}
+    record_labels = {}
+
+    def count_row(mode, count):
+        # The button starts the game with whatever lives and level are selected when tapped.
+        label = "All" if count is None else str(count)
+        button = styled_button(
+            label, LEATHER, on_click=lambda: start_game(mode, count), width=COUNT_BUTTON_WIDTH
+        )
+        record = ft.Row(
+            width=RECORD_LABEL_WIDTH,
+            spacing=4,
+            visible=False,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            controls=[
+                ft.Icon(ft.Icons.EMOJI_EVENTS, size=TROPHY_SIZE, color=INK),
+                ft.Text(
+                    "", size=TROPHY_SIZE, weight=ft.FontWeight.BOLD, color=INK,
+                    font_family=NUMBER_FONT,
+                ),
+            ],
+        )
+        record_labels[mode][count] = record
+        return ft.Row(
+            alignment=ft.MainAxisAlignment.CENTER,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            spacing=RECORD_LABEL_SPACING,
+            controls=[
+                ft.Container(width=RECORD_LABEL_WIDTH),  # balances the label on the right
+                button,
+                # The label keeps its width even when hidden, so buttons never shift.
+                ft.Container(width=RECORD_LABEL_WIDTH, content=record),
+            ],
+        )
+
+    def refresh_records(mode):
+        # Show, beside each count button, the record for the level and lives now selected.
+        if mode not in count_rows:
+            return
+        for count, record in record_labels[mode].items():
+            best = records.get(record_key(mode, level_choice[mode], count, lives_choice[mode]))
+            record.visible = bool(best)
+            record.controls[1].value = str(best) if best else ""
+
+    for mode in ("flags", "capitals"):
+        record_labels[mode] = {}
+        count_rows[mode] = [count_row(mode, count) for count in FLAG_COUNT_OPTIONS]
+
     # Setup screens: pick lives (heart) or no lives (infinity), then how many.
     # Each mode's two lives buttons are created once, so picking one can fade the other.
     lives_buttons = {}
@@ -420,6 +517,7 @@ def main(page: ft.Page):
         with_lives, without_lives = lives_buttons[mode]
         with_lives.opacity = 0.45 if unlimited else 1
         without_lives.opacity = 1 if unlimited else 0.45
+        refresh_records(mode)
 
     def lives_handler(mode, unlimited):
         # A zero-argument handler. (A `lambda m=mode: ...` would not work: Flet sees
@@ -446,6 +544,7 @@ def main(page: ft.Page):
         level_choice[mode] = chosen
         for number, button in level_buttons[mode].items():
             button.opacity = 1 if number == chosen else 0.45
+        refresh_records(mode)
 
     def level_handler(mode, chosen):
         return lambda: pick_level(mode, chosen)  # zero-argument, see lives_handler
@@ -456,11 +555,6 @@ def main(page: ft.Page):
             for number, label in LEVEL_LABELS.items()
         }
         pick_level(mode, 1)
-
-    def count_button(mode, count):
-        # Starts the game with whatever lives and level choices are selected when tapped.
-        label = "All" if count is None else str(count)
-        return styled_button(label, LEATHER, on_click=lambda: start_game(mode, count))
 
     def setup_view(mode, title, count_question):
         return ft.View(
@@ -485,7 +579,7 @@ def main(page: ft.Page):
                     alignment=ft.MainAxisAlignment.CENTER,
                 ),
                 ft.Text(count_question, size=SUBTITLE_SIZE, weight=ft.FontWeight.BOLD, color=INK),
-                *[count_button(mode, count) for count in FLAG_COUNT_OPTIONS],
+                *count_rows[mode],
             ],
         )
 
@@ -518,7 +612,17 @@ def main(page: ft.Page):
         ),
     )
 
-    def route_change():
+    game_routes = ("/flags/game", "/capitals/game")
+    shown_route = "/"  # the route on screen before this change
+
+    async def route_change():
+        nonlocal shown_route
+        # Leaving a game in the middle (home or back) still counts for the record.
+        if shown_route in game_routes and page.route not in game_routes:
+            await save_record()
+            refresh_records(quiz)
+        shown_route = page.route
+
         # Rebuild the stack of screens from scratch to match page.route.
         page.views.clear()
 
@@ -542,7 +646,7 @@ def main(page: ft.Page):
             page.views.append(setup_view("capitals", "Capitals", "How many countries?"))
 
         # The game screen goes on top, for any mode. All use the same controls.
-        if page.route in ("/flags/game", "/capitals/game"):
+        if page.route in game_routes:
             title = "Capitals" if quiz == "capitals" else "Flags"
             page.views.append(
                 ft.View(
@@ -584,10 +688,18 @@ def main(page: ft.Page):
 
     page.on_route_change = route_change
     page.on_view_pop = view_pop
-    route_change()
+    await route_change()
+
+    # Load the saved records into `records` (keys like "best.flags.3.25.lives").
+    for key in await prefs.get_keys("best."):
+        value = await prefs.get(key)
+        if isinstance(value, int):
+            records[key] = value
+    for mode in ("flags", "capitals"):
+        refresh_records(mode)
 
     # Give the font time to load while the home is invisible, then fade it in.
-    time.sleep(FONT_LOAD_WAIT_S)
+    await asyncio.sleep(FONT_LOAD_WAIT_S)
     home_content.opacity = 1
     page.update()
 
