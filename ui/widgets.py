@@ -87,8 +87,9 @@ def option_button(label, on_click, width):
 
 
 def flag_src(country):
-    """The SVG file of a country's flag, under assets/."""
-    return f"flags/{country.code.lower()}.svg"
+    """A country's flag image under assets/. PNGs rendered from flag_sources/ by
+    tools/render_flags.py: the app's SVG reader drew some flags wrong."""
+    return f"flags/{country.code.lower()}.png"
 
 
 def ink_text(value, size, color=INK, **kwargs):

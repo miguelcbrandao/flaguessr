@@ -81,7 +81,7 @@ class GameScreen:
         self.progress_text = ink_text("", PROGRESS_SIZE, font_family=NUMBER_FONT)
         # The next flag, loaded early in an invisible 1x1 image so it's ready
         # (no blank frame) when its turn comes.
-        self.prefetch_image = ft.Image(src="flags/br.svg", width=1, height=1, opacity=0)
+        self.prefetch_image = ft.Image(src="flags/br.png", width=1, height=1, opacity=0)
         self.progress_row = ft.Row(
             width=CONTENT_WIDTH,
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -92,7 +92,7 @@ class GameScreen:
         # Flags have different proportions. A fixed box with fit=CONTAIN scales each
         # flag to fit inside it, so the flag's size never pushes the buttons around.
         self.flag_image = ft.Image(
-            src="flags/br.svg", width=FLAG_WIDTH, height=FLAG_HEIGHT, fit=ft.BoxFit.CONTAIN
+            src="flags/br.png", width=FLAG_WIDTH, height=FLAG_HEIGHT, fit=ft.BoxFit.CONTAIN
         )
         # The flag sits in a cream "frame", like a picture pinned to the map.
         self.flag_box = ft.Container(

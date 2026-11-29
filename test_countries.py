@@ -83,3 +83,14 @@ def test_every_continent_has_enough_for_four_choices():
     for region in REGION_NAMES:
         assert len(for_region(countries, region)) >= 4
         assert len(with_capitals(for_region(countries, region))) >= 4
+
+
+# --- flag images ---------------------------------------------------------------------
+
+def test_every_country_has_a_flag_png():
+    # The app shows assets/flags/<code>.png (rendered by tools/render_flags.py).
+    # Rerun that script, then this test, whenever countries or flags change.
+    from pathlib import Path
+    flags = Path(__file__).parent / "assets" / "flags"
+    missing = [c.code for c in load_countries() if not (flags / f"{c.code.lower()}.png").exists()]
+    assert missing == []
