@@ -1,17 +1,14 @@
 """Progress: which flags the player has guessed right at least once, per mode.
+Mistakes (to practice) are kept the same way: a set of country codes per mode.
 
-Pure logic only, like records.py. Storing it on the device happens in
-ui/progress_store.py.
+Pure logic only, like records.py. Storing both on the device happens in
+ui/code_store.py.
 """
 
 from countries import REGION_NAMES, Country
 
-KEY_PREFIX = "progress."
-
-
-def progress_key(mode: str) -> str:
-    """Where one mode's progress is stored, e.g. "progress.flags"."""
-    return KEY_PREFIX + mode
+KEY_PREFIX = "progress."  # "progress.flags": the codes guessed right in Flags
+MISTAKES_PREFIX = "mistakes."  # "mistakes.flags": the codes still missed in Flags
 
 
 def encode(codes: set[str]) -> str:

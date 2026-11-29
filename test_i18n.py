@@ -7,7 +7,7 @@ import pytest
 import i18n
 from countries import load_countries, with_capitals
 from i18n import DEFAULT_LANGUAGE, LANGUAGES, device_language, read, set_language, t
-from ui.settings import ANSWER_FIELDS, MODES
+from game import ANSWER_FIELDS, MODES
 
 OTHER_LANGUAGES = [code for code in LANGUAGES if code != DEFAULT_LANGUAGE]
 

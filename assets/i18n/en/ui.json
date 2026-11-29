@@ -2,6 +2,7 @@
   "mode.flags": "Flags",
   "mode.capitals": "Capitals",
   "mode.match": "Flag Match",
+  "mode.practice": "Practice",
   "noun.flags": "flags",
   "noun.capitals": "countries",
   "noun.match": "flags",
@@ -14,6 +15,8 @@
 
   "home.progress": "Progress",
   "home.settings": "Settings",
+  "home.no_mistakes": "No mistakes to practice",
+  "home.practice": "Practice mistakes ({count})",
 
   "setup.difficulty": "Difficulty?",
   "setup.how_to_play": "How shall we play?",

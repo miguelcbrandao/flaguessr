@@ -5,8 +5,8 @@
 
 from countries import Country
 from game import (
-    starting_lives, new_game, next_country, flags_shown, answer_wrong, is_over, is_won,
-    CHOICES_COUNT, make_choices, answer,
+    starting_lives, new_game, new_practice, next_country, flags_shown, answer_wrong, is_over,
+    is_won, CHOICES_COUNT, make_choices, answer,
 )
 
 # new_game() without flag_count is the "All" option, so tests start with these lives.
@@ -297,10 +297,10 @@ def test_capitals_mode_skips_countries_without_a_capital():
 
 
 def test_a_capitals_game_draws_its_options_by_capital():
-    # new_game must pass answer_field on: then a game never shows the same
-    # capital twice, even though "Twin" has a different name.
+    # The mode decides what tells the options apart: a Capitals game never shows
+    # the same capital twice, even though "Twin" has a different name.
     for _ in range(50):
-        game = new_game(make_capital_countries(6), answer_field="capital")
+        game = new_game(make_capital_countries(6), mode="capitals")
         next_country(game)
         capitals = [c.capital for c in game.choices]
         assert len(capitals) == len(set(capitals))
@@ -314,7 +314,7 @@ def test_wrong_answer_is_remembered_with_what_was_picked():
     asked = game.current
     wrong = next(c for c in game.choices if c != asked)
     answer(game, wrong)
-    assert game.mistakes == [(asked, wrong)]
+    assert game.mistakes == [(asked, wrong, "flags")]
 
 
 def test_right_answers_are_not_mistakes():
@@ -333,3 +333,21 @@ def test_mistakes_keep_their_order():
         asked.append(game.current)
         answer_wrong_once(game)
     assert [m[0] for m in game.mistakes] == asked
+
+
+# --- practice ------------------------------------------------------------------------
+
+def test_practice_asks_each_question_in_its_own_mode():
+    countries = make_capital_countries(6)
+    questions = [("capitals", countries[0]), ("flags", countries[1]), ("match", countries[2])]
+    game = new_practice(questions, countries)
+    assert game.lives is None  # every mistake gets asked
+    asked = {}
+    while game.remaining:
+        next_country(game)
+        asked[game.current.code] = game.mode
+        texts = [getattr(c, game.answer_field) for c in game.choices]
+        assert len(texts) == len(set(texts))  # options told apart by that mode's field
+        answer_wrong_once(game)
+    assert asked == {"C0": "capitals", "C1": "flags", "C2": "match"}
+    assert {mode for _, _, mode in game.mistakes} == {"capitals", "flags", "match"}

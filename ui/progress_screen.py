@@ -10,7 +10,8 @@ import flet as ft
 from countries import REGION_NAMES
 from i18n import t
 from progress import region_progress
-from ui.settings import MODES, region_label
+from game import MODES
+from ui.settings import region_label
 from ui.theme import (
     CONTENT_WIDTH, CORNER_RADIUS, CREAM, FADED, GAP, INK, LABEL_SIZE, LEATHER, NUMBER_FONT,
     SETUP_GAP, THIRD_BUTTON_WIDTH,
@@ -23,7 +24,7 @@ BAR_HEIGHT = 8
 
 class ProgressScreen:
     def __init__(self, progress, pools, on_home):
-        self.progress = progress  # the ProgressStore
+        self.progress = progress  # a CodeStore of the codes guessed right
         self.pools = pools  # mode -> the countries that mode can ask about
         self.on_home = on_home
         self.mode = "flags"

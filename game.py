@@ -4,6 +4,13 @@ import random
 
 CHOICES_COUNT = 4  # one correct answer + (CHOICES_COUNT - 1) wrong ones
 
+# "flags": a flag, pick its country. "capitals": a country, pick its capital.
+# "match": a country, pick its flag (Flags the other way round).
+MODES = ("flags", "capitals", "match")
+# Which Country field tells the options of a mode apart (two options never share
+# it). Match shows flags, but tells them apart by name, exactly like Flags.
+ANSWER_FIELDS = {"flags": "name", "capitals": "capital", "match": "name"}
+
 # Starting lives depend on how many flags the player chose: longer games get more.
 SHORT_GAME_LIMIT = 50  # fewer flags than this is a short game
 SHORT_GAME_LIVES = 3
@@ -31,16 +38,21 @@ class Game:
     # are always enough of them, even on the last flag when `remaining` is empty.
     pool: list[Country] = field(default_factory=list)
     choices: list[Country] = field(default_factory=list)  # options for `current`
-    # Which Country field the options are judged by: "name" (Flags) or "capital"
-    # (Capitals). Two options never share the same text in this field.
-    answer_field: str = "name"
-    # Every wrong answer, in order: (the country asked, the option the player picked).
-    mistakes: list[tuple[Country, Country]] = field(default_factory=list)
+    mode: str = "flags"  # the mode of the question on screen (one of MODES)
+    # Practice only: the mode of each question in `remaining`, taken together.
+    modes: list[str] = field(default_factory=list)
+    # Every wrong answer, in order: (the country asked, the option picked, its mode).
+    mistakes: list[tuple[Country, Country, str]] = field(default_factory=list)
+
+    @property
+    def answer_field(self) -> str:
+        """The Country field the current options are told apart by."""
+        return ANSWER_FIELDS[self.mode]
 
 
 def new_game(
     countries: list[Country], unlimited_lives: bool = False, flag_count: int | None = None,
-    answer_field: str = "name",
+    mode: str = "flags",
 ) -> Game:
     """Copy and shuffle the countries. flag_count keeps only that many (None = all)."""
     remaining = countries.copy()
@@ -50,7 +62,18 @@ def new_game(
     lives = None if unlimited_lives else starting_lives(flag_count)
     return Game(
         remaining=remaining, current=None, score=0, lives=lives, total=len(remaining),
-        pool=countries.copy(), answer_field=answer_field,
+        pool=countries.copy(), mode=mode,
+    )
+
+
+def new_practice(questions: list[tuple[str, Country]], pool: list[Country]) -> Game:
+    """A game of earlier mistakes, (mode, country) each, shuffled: every question
+    is asked in its own mode. No lives. Wrong options come from `pool`."""
+    questions = questions.copy()
+    random.shuffle(questions)
+    return Game(
+        remaining=[country for _, country in questions], current=None, score=0, lives=None,
+        total=len(questions), pool=pool.copy(), modes=[mode for mode, _ in questions],
     )
 
 
@@ -59,6 +82,8 @@ def next_country(game: Game) -> Country | None:
     if not game.remaining:
         return None
     game.current = game.remaining.pop()
+    if game.modes:  # practice: this question's own mode
+        game.mode = game.modes.pop()
     game.choices = make_choices(game.current, game.pool, game.answer_field)
     return game.current
 
@@ -91,7 +116,7 @@ def answer(game: Game, choice: Country) -> bool:
         answer_right(game)
     else:
         answer_wrong(game)
-        game.mistakes.append((game.current, choice))
+        game.mistakes.append((game.current, choice, game.mode))
     return correct
 
 

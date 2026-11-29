@@ -4,6 +4,8 @@ New settings go here as more sections; each one reads and saves its value
 through PreferenceStore (ui/preferences.py).
 """
 
+import asyncio
+
 import flet as ft
 
 import i18n
@@ -17,12 +19,11 @@ from ui.widgets import ink_text, option_button, screen, styled_button
 
 
 class SettingsScreen:
-    def __init__(self, page, preferences, records, progress, on_records_cleared,
-                 on_language_change, on_home):
+    def __init__(self, page, preferences, stores, on_records_cleared, on_language_change,
+                 on_home):
         self.page = page
         self.preferences = preferences
-        self.records = records
-        self.progress = progress  # cleared together with the records
+        self.stores = stores  # records, progress, mistakes: "Delete records" clears all
         self.on_records_cleared = on_records_cleared  # e.g. refresh the setup screens
         self.on_language_change = on_language_change  # rebuilds every screen
         self.on_home = on_home
@@ -106,8 +107,7 @@ class SettingsScreen:
         self.page.show_dialog(self.dialog)
 
     async def reset_records(self):
-        await self.records.clear()
-        await self.progress.clear()
+        await asyncio.gather(*(store.clear() for store in self.stores))
         self.on_records_cleared()
         self.page.pop_dialog()
         self.reset_done.visible = True

@@ -13,14 +13,16 @@ import flet as ft
 
 import i18n
 from countries import load_countries, with_capitals
+from game import MODES
+from progress import KEY_PREFIX as PROGRESS_PREFIX, MISTAKES_PREFIX
+from ui.code_store import CodeStore
 from ui.game_screen import GameScreen
 from ui.home_screen import HomeScreen
 from ui.preferences import PreferenceStore
 from ui.progress_screen import ProgressScreen
-from ui.progress_store import ProgressStore
 from ui.record_store import RecordStore
 from ui.review_screen import ReviewScreen
-from ui.settings import MODES
+from ui.settings import PRACTICE, PRACTICE_SETTINGS
 from ui.settings_screen import SettingsScreen
 from ui.setup_screen import SetupScreen
 from ui.theme import MAIN_FONT, MAIN_FONT_FILE
@@ -40,7 +42,8 @@ async def main(page: ft.Page):
     page.theme = ft.Theme(font_family=MAIN_FONT)
 
     store = RecordStore()
-    progress = ProgressStore()
+    progress = CodeStore(PROGRESS_PREFIX)  # flags guessed right, per mode
+    mistakes = CodeStore(MISTAKES_PREFIX)  # flags still missed, per mode
     preferences = PreferenceStore()
 
     # The language is needed before any screen is built: the player's choice in
@@ -59,6 +62,10 @@ async def main(page: ft.Page):
         game_screen.start(settings)
         page.navigate(f"/{settings.mode}/game")
 
+    def start_practice():
+        game_screen.start(PRACTICE_SETTINGS)
+        page.navigate(f"/{PRACTICE}/game")
+
     def open_review():
         page.navigate(f"/{game_screen.settings.mode}/review")
 
@@ -71,18 +78,19 @@ async def main(page: ft.Page):
         countries = load_countries(i18n.language)  # names and capitals in that language
         # Capitals mode only asks about countries that have a capital.
         pools = {"flags": countries, "capitals": with_capitals(countries), "match": countries}
-        home = HomeScreen(page.navigate)
+        home = HomeScreen(page.navigate, start_practice, mistakes.count)
         setups = {
             mode: SetupScreen(mode, pools[mode], store, page.navigate, start_game, go_home)
             for mode in MODES
         }
         game_screen = GameScreen(
-            page, pools, store, progress, preferences, go_home, open_review
+            page, pools, store, progress, mistakes, preferences, go_home, open_review
         )
         review_screen = ReviewScreen(go_home)
         progress_screen = ProgressScreen(progress, pools, go_home)
         settings_screen = SettingsScreen(
-            page, preferences, store, progress, refresh_all_records, change_language, go_home
+            page, preferences, [store, progress, mistakes], refresh_all_records,
+            change_language, go_home,
         )
         refresh_all_records()
 
@@ -97,8 +105,9 @@ async def main(page: ft.Page):
 
     build_screens()
 
-    game_routes = {f"/{mode}/game" for mode in MODES}
-    review_routes = {f"/{mode}/review" for mode in MODES}
+    # Practice has a game and a review too, but no setup pages.
+    game_routes = {f"/{mode}/game" for mode in (*MODES, PRACTICE)}
+    review_routes = {f"/{mode}/review" for mode in (*MODES, PRACTICE)}
     shown_route = "/"  # the route on screen before this change
 
     async def route_change():
@@ -107,7 +116,8 @@ async def main(page: ft.Page):
         # (Opening the review is only possible after the game ended and was recorded.)
         if shown_route in game_routes and page.route not in game_routes | review_routes:
             await game_screen.record()
-            setups[game_screen.settings.mode].refresh_records()
+            if game_screen.settings.mode in setups:  # Practice has no records
+                setups[game_screen.settings.mode].refresh_records()
         shown_route = page.route
 
         # Rebuild the stack of screens to match the route: home at the bottom, then
@@ -146,9 +156,11 @@ async def main(page: ft.Page):
     await route_change()
 
     async def load_saved():
-        await asyncio.gather(store.load(), progress.load())
+        await asyncio.gather(store.load(), progress.load(), mistakes.load())
         refresh_all_records()
         settings_screen.refresh()
+        home.refresh()  # the mistakes count is known now
+        page.update()
 
     # Both at once: the home fades in on time even when there are many records.
     await asyncio.gather(home.fade_in(page), load_saved())

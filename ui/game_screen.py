@@ -11,9 +11,11 @@ import asyncio
 import flet as ft
 
 from countries import game_pool
-from game import answer, flags_shown, is_over, is_won, new_game, next_country
+from game import (
+    MODES, answer, flags_shown, is_over, is_won, new_game, new_practice, next_country,
+)
 from i18n import t
-from ui.settings import ANSWER_FIELDS
+from ui.settings import PRACTICE
 from ui.theme import (
     CHOICES_FADE_MS, FLAG_OUT_MS, FLAG_PARK_MS, FLAG_SLIDE_MS, FLAG_START_OFFSET, PULSE_MS, PULSE_SCALE, SHAKE_MS,
     SHAKE_STEPS, ANSWER_SIZE, BEST_SIZE, CONGRATS_SIZE, CONTENT_WIDTH, CORNER_RADIUS, CREAM, FACE_SIZE,
@@ -28,12 +30,14 @@ CHOICES_SHOWN = 4  # answer buttons on screen (a 2x2 grid)
 
 
 class GameScreen:
-    def __init__(self, page, pools, store, progress, preferences, on_home, on_review):
+    def __init__(self, page, pools, store, progress, mistakes, preferences, on_home,
+                 on_review):
         self.page = page
         self.preferences = preferences  # colorblind mode and answer speed (Settings)
         self.pools = pools  # mode -> the countries it asks about (Capitals: with a capital)
         self.store = store
         self.progress = progress  # remembers every flag guessed right (Progress screen)
+        self.mistakes = mistakes  # the flags still missed, per mode (Practice)
         self.on_home = on_home
         self.on_review = on_review  # opens the "Review mistakes" screen
 
@@ -190,20 +194,29 @@ class GameScreen:
 
     def restart(self):
         settings = self.settings
-        # Questions and wrong options both come from the countries of the ticked
-        # difficulties (and of the continent, if one was chosen).
-        self.game = new_game(
-            game_pool(self.pools[settings.mode], settings.tiers, settings.region),
-            unlimited_lives=settings.unlimited_lives,
-            flag_count=settings.flag_count,
-            answer_field=ANSWER_FIELDS[settings.mode],
-        )
-        # Flag Match asks with the name in the frame; the others with the flag.
-        self.flag_box.content = self.frame_name if self.match else self.flag_image
+        if settings.mode == PRACTICE:
+            # Every stored mistake, each in its own mode. Wrong options may be any
+            # country (make_choices skips those without a capital in Capitals).
+            questions = [
+                (mode, country) for mode in MODES for country in self.pools[mode]
+                if country.code in self.mistakes.known(mode)
+            ]
+            if not questions:  # "Play again" after fixing every mistake
+                self.on_home()
+                return
+            self.game = new_practice(questions, self.pools["flags"])
+        else:
+            # Questions and wrong options both come from the countries of the ticked
+            # difficulties (and of the continent, if one was chosen).
+            self.game = new_game(
+                game_pool(self.pools[settings.mode], settings.tiers, settings.region),
+                unlimited_lives=settings.unlimited_lives,
+                flag_count=settings.flag_count,
+                mode=settings.mode,
+            )
         self.recorded = False
         next_country(self.game)
         self.flag_box.visible = True
-        self.question_box.visible = settings.mode == "capitals"
         self.choices_grid.visible = True
         self.end_box.visible = False
         self.restart_button.visible = False
@@ -219,7 +232,7 @@ class GameScreen:
     async def record(self):
         """Check this game's score against its record, once per game (at the end, or
         when the player leaves in the middle). True if it set a new record."""
-        if self.recorded or self.game is None:
+        if self.recorded or self.game is None or self.settings.mode == PRACTICE:
             return False
         self.recorded = True
         return await self.store.submit(self.settings, self.game.score)
@@ -252,8 +265,13 @@ class GameScreen:
         # The colors stay for the chosen answer speed, while the right answer pulses
         # and a wrong pick shakes.
         animations = [asyncio.sleep(self.preferences.feedback_seconds)]
-        if correct:  # saved meanwhile, for the Progress screen
-            animations.append(self.progress.add(self.settings.mode, game.current.code))
+        # Saved meanwhile: a right answer counts for Progress and leaves the mistakes
+        # to practice; a wrong one joins them.
+        mode, code = game.mode, game.current.code
+        if correct:
+            animations += [self.progress.add(mode, code), self.mistakes.remove(mode, code)]
+        else:
+            animations.append(self.mistakes.add(mode, code))
         for button, country in zip(self.choice_buttons, game.choices):
             if country == game.current:
                 animations.append(self._pulse(button))
@@ -342,24 +360,23 @@ class GameScreen:
         best = self.store.best(self.settings)
         self.best_text.value = t("game.best", best=best) if best else ""
 
-    @property
-    def match(self):
-        """True in Flag Match: a name to read, flags to pick."""
-        return self.settings.mode == "match"
-
     def show_question(self):
         # Question phase: the flag (or, in Flag Match, the name) plus one button
-        # per answer option.
+        # per answer option. The look follows the question's mode, which can change
+        # from one question to the next in Practice.
         self.showing_feedback = False
         game = self.game
+        match = game.mode == "match"  # a name to read, flags to pick
+        self.flag_box.content = self.frame_name if match else self.flag_image
+        self.question_box.visible = game.mode == "capitals"
         self.flag_image.src = flag_src(game.current)
         self.frame_name.value = game.current.name
-        if game.remaining and not self.match:  # next_country() takes from the end
+        if game.remaining and not match:  # next_country() takes from the end
             self.prefetch_image.src = flag_src(game.remaining[-1])
         self.question_text.value = game.current.name
         for button, country in zip(self.choice_buttons, game.choices):
             # A flag (Flag Match), or the country's name or capital.
-            if self.match:
+            if match:
                 button.show(flag=flag_src(country))
             else:
                 button.show(text=getattr(country, game.answer_field))

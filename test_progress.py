@@ -1,11 +1,11 @@
 # Tests for progress.py.
 
 from countries import Country, REGION_NAMES
-from progress import decode, encode, progress_key, region_progress
+from progress import KEY_PREFIX, MISTAKES_PREFIX, decode, encode, region_progress
 
 
-def test_each_mode_has_its_own_key():
-    assert progress_key("flags") != progress_key("capitals")
+def test_progress_and_mistakes_are_stored_apart():
+    assert KEY_PREFIX != MISTAKES_PREFIX
 
 
 def test_encode_and_decode_give_back_the_same_codes():

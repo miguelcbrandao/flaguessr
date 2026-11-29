@@ -9,6 +9,7 @@ game had mistakes: otherwise the end screen shows "No mistakes!" instead.
 import flet as ft
 
 from i18n import t
+from game import ANSWER_FIELDS
 from ui.theme import CONTENT_WIDTH, CORNER_RADIUS, CREAM, INK, MOSS, WAX_RED
 from ui.widgets import flag_src, ink_text, screen
 
@@ -72,8 +73,8 @@ class ReviewScreen:
             spacing=10,
             padding=ft.Padding.symmetric(horizontal=0, vertical=12),
             controls=[
-                self._row(asked, picked, game.answer_field)
-                for asked, picked in game.mistakes
+                self._row(asked, picked, ANSWER_FIELDS[mode])
+                for asked, picked, mode in game.mistakes
             ],
         )
         return screen(route, [mistakes], title=t("review.title"), on_home=self.on_home)
