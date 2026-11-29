@@ -1,7 +1,8 @@
 # Tests for countries.py, using the real assets/countries.json.
 
 from countries import (
-    REGION_NAMES, load_countries, with_capitals, for_level, for_region, game_pool,
+    DEFAULT_TIERS, REGION_NAMES, TIERS, load_countries, with_capitals, for_tiers, for_region,
+    game_pool,
 )
 
 
@@ -29,26 +30,36 @@ def test_every_country_has_a_tier():
     assert all(c.tier in (1, 2, 3) for c in load_countries())
 
 
-def test_levels_use_the_chosen_tiers():
+def test_each_difficulty_is_only_its_own_tier():
+    # Difficulties are exclusive now: Medium alone no longer includes Easy.
     countries = load_countries()
-    assert {c.tier for c in for_level(countries, 1)} == {1}
-    assert {c.tier for c in for_level(countries, 2)} == {1, 2}
-    assert {c.tier for c in for_level(countries, 3)} == {3}
+    for tier in TIERS:
+        assert {c.tier for c in for_tiers(countries, {tier})} == {tier}
 
 
-def test_hard_level_is_only_the_hard_countries():
-    hard = {c.code for c in for_level(load_countries(), 3)}
+def test_ticked_difficulties_add_up():
+    countries = load_countries()
+    assert {c.tier for c in for_tiers(countries, {1, 3})} == {1, 3}
+    assert len(for_tiers(countries, set(TIERS))) == len(countries)
+
+
+def test_default_is_easy_plus_medium():
+    assert DEFAULT_TIERS == {1, 2}
+
+
+def test_hard_is_only_the_hard_countries():
+    hard = {c.code for c in for_tiers(load_countries(), {3})}
     assert "BR" not in hard and "US" not in hard  # famous
     assert "QA" not in hard and "KZ" not in hard  # intermediate
     assert "TV" in hard  # Tuvalu
 
 
-def test_every_level_has_enough_countries_for_four_choices():
+def test_every_difficulty_alone_has_enough_countries_for_four_choices():
+    # Quick and Full play the whole world, so any single tick must be playable.
     countries = load_countries()
-    for level in (1, 2, 3):
-        assert len(for_level(countries, level)) >= 4
-        assert len(with_capitals(for_level(countries, level))) >= 4
-
+    for tier in TIERS:
+        assert len(for_tiers(countries, {tier})) >= 4
+        assert len(with_capitals(for_tiers(countries, {tier}))) >= 4
 
 
 # --- continents --------------------------------------------------------------------
@@ -65,17 +76,17 @@ def test_json_continents_are_grouped():
     assert countries["BR"].region == "Americas"  # "South America"
 
 
-def test_a_continent_ignores_the_level():
+def test_a_continent_is_filtered_by_the_difficulties_too():
     countries = load_countries()
-    europe = for_region(countries, "Europe")
-    for level in (1, 2, 3):
-        assert game_pool(countries, level, "Europe") == europe
-    assert {c.tier for c in europe} == {1, 2, 3}
+    pool = game_pool(countries, {1}, "Europe")
+    assert pool and all(c.region == "Europe" and c.tier == 1 for c in pool)
+    # Every tier ticked = the whole continent, as continents were before.
+    assert game_pool(countries, set(TIERS), "Europe") == for_region(countries, "Europe")
 
 
-def test_no_continent_uses_the_level():
+def test_no_continent_means_the_whole_world():
     countries = load_countries()
-    assert game_pool(countries, 3, None) == for_level(countries, 3)
+    assert game_pool(countries, {3}, None) == for_tiers(countries, {3})
 
 
 def test_every_continent_has_enough_for_four_choices():

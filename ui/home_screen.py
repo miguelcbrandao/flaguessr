@@ -1,4 +1,4 @@
-"""The home screen: title and one button per mode."""
+"""The home screen: title, one button per mode, and Progress."""
 
 import asyncio
 
@@ -24,6 +24,7 @@ class HomeScreen:
                     ink_text("Flaguessr", TITLE_SIZE),
                     styled_button("Flags", on_click=lambda: navigate("/flags")),
                     styled_button("Capitals", on_click=lambda: navigate("/capitals")),
+                    styled_button("Progress", on_click=lambda: navigate("/progress")),
                 ],
             ),
         )

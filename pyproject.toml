@@ -11,4 +11,5 @@ exclude = [
     "test_countries.py",
     "test_records.py",
     "test_preferences.py",
+    "test_progress.py",
 ]

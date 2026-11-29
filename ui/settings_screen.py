@@ -8,19 +8,18 @@ import flet as ft
 
 from ui.preferences import FEEDBACK_SPEEDS
 from ui.theme import (
-    CONTENT_WIDTH, FADED, GAP, INK, LABEL_SIZE, MOSS, SETUP_GAP, SUBTITLE_SIZE,
+    CONTENT_WIDTH, FADED, GAP, HINT_SIZE, INK, LABEL_SIZE, MOSS, SETUP_GAP, SUBTITLE_SIZE,
     THIRD_BUTTON_WIDTH, WAX_RED,
 )
 from ui.widgets import ink_text, option_button, screen, styled_button
 
-HINT_SIZE = 16  # the small explanation under each setting
-
 
 class SettingsScreen:
-    def __init__(self, page, preferences, records, on_records_cleared, on_home):
+    def __init__(self, page, preferences, records, progress, on_records_cleared, on_home):
         self.page = page
         self.preferences = preferences
         self.records = records
+        self.progress = progress  # cleared together with the records
         self.on_records_cleared = on_records_cleared  # e.g. refresh the setup screens
         self.on_home = on_home
 
@@ -32,7 +31,7 @@ class SettingsScreen:
             for label in FEEDBACK_SPEEDS
         }
         self.reset_button = styled_button("Delete records", WAX_RED, on_click=self.confirm_reset)
-        self.reset_done = ink_text("All records deleted.", HINT_SIZE, visible=False)
+        self.reset_done = ink_text("Records and progress deleted.", HINT_SIZE, visible=False)
         self.refresh()
 
     def refresh(self):
@@ -58,7 +57,10 @@ class SettingsScreen:
         self.dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text("Delete all records?"),
-            content=ft.Text("Every high score, in every mode, will be lost. This can't be undone."),
+            content=ft.Text(
+                "Every high score and all your progress, in every mode, will be lost. "
+                "This can't be undone."
+            ),
             actions=[
                 ft.TextButton("Cancel", on_click=lambda: self.page.pop_dialog()),
                 ft.TextButton("Delete", on_click=self.reset_records),
@@ -68,6 +70,7 @@ class SettingsScreen:
 
     async def reset_records(self):
         await self.records.clear()
+        await self.progress.clear()
         self.on_records_cleared()
         self.page.pop_dialog()
         self.reset_done.visible = True
@@ -112,7 +115,7 @@ class SettingsScreen:
                 ),
                 self._section(
                     "Records",
-                    "Delete every high score.",
+                    "Delete every high score and your progress.",
                     ft.Column(
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[self.reset_button, self.reset_done],

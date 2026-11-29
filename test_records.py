@@ -1,23 +1,12 @@
 # Tests for records.py.
 
-from records import KEY_PREFIX, record_key, is_new_record
+from itertools import combinations
 
+from records import KEY_PREFIX, is_new_record, record_key
 
-def test_every_setup_gets_its_own_key():
-    keys = {
-        record_key(mode, level, count, unlimited)
-        for mode in ("flags", "capitals")
-        for level in (1, 2, 3)
-        for count in (10, 25, 50, 100, None)
-        for unlimited in (False, True)
-    }
-    assert len(keys) == 60  # 2 modes x 3 levels x 5 counts x 2 lives options
-    assert all(key.startswith(KEY_PREFIX) for key in keys)
-
-
-def test_key_format():
-    assert record_key("flags", 3, 25, False) == "best.flags.3.25.lives"
-    assert record_key("capitals", 1, None, True) == "best.capitals.1.all.nolives"
+REGIONS = (None, "Africa", "Americas", "Asia", "Europe", "Oceania")
+# Every way to tick the three difficulties (at least one): 7 mixes.
+TIER_MIXES = [set(c) for n in (1, 2, 3) for c in combinations((1, 2, 3), n)]
 
 
 def test_first_positive_score_is_a_record():
@@ -35,24 +24,38 @@ def test_must_beat_the_record_not_tie_it():
     assert not is_new_record(45, 50)
 
 
+# --- keys --------------------------------------------------------------------------
 
-def test_keys_without_a_continent_did_not_change():
-    # Records saved before continents existed must keep counting.
-    assert record_key("flags", 3, 25, False, None) == "best.flags.3.25.lives"
-
-
-def test_a_continent_replaces_the_level_in_the_key():
-    assert record_key("flags", 1, 25, False, "Europe") == "best.flags.europe.25.lives"
-    # The level doesn't matter once a continent is chosen.
-    assert record_key("flags", 3, 25, False, "Europe") == record_key("flags", 1, 25, False, "Europe")
-
-
-def test_continent_keys_are_all_different():
+def test_every_setup_gets_its_own_key():
     keys = {
-        record_key(mode, 1, count, unlimited, region)
+        record_key(mode, tiers, count, unlimited, region)
         for mode in ("flags", "capitals")
-        for region in ("Africa", "Americas", "Asia", "Europe", "Oceania")
+        for tiers in TIER_MIXES
+        for region in REGIONS
         for count in (10, 25, 50, 100, None)
         for unlimited in (False, True)
     }
-    assert len(keys) == 100
+    assert len(keys) == 2 * 7 * 6 * 5 * 2
+    assert all(key.startswith(KEY_PREFIX) for key in keys)
+
+
+def test_old_level_records_keep_their_keys():
+    # The old levels were these exact mixes: their saved records must still count.
+    assert record_key("flags", {1}, 25, False) == "best.flags.1.25.lives"         # Easy
+    assert record_key("flags", {1, 2}, 25, False) == "best.flags.2.25.lives"      # Medium
+    assert record_key("capitals", {3}, None, True) == "best.capitals.3.all.nolives"  # Hard
+
+
+def test_old_continent_records_keep_their_keys():
+    # Old continents used every tier.
+    assert record_key("flags", {1, 2, 3}, 25, False, "Europe") == "best.flags.europe.25.lives"
+
+
+def test_new_mixes_get_new_keys():
+    assert record_key("flags", {2}, 25, False) == "best.flags.t2.25.lives"
+    assert record_key("flags", {1, 3}, 10, False) == "best.flags.t13.10.lives"
+    assert record_key("flags", {1, 2}, 10, False, "Asia") == "best.flags.asia.t12.10.lives"
+
+
+def test_tick_order_does_not_matter():
+    assert record_key("flags", [3, 1], 10, False) == record_key("flags", {1, 3}, 10, False)

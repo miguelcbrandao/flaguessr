@@ -1,8 +1,9 @@
 """Flaguessr: starts the app and moves between screens.
 
-Routes: "/" home, "/settings", "/<mode>" a mode's setup (which countries),
-"/<mode>/options" its second setup page (lives, how many), "/<mode>/game" its game,
-"/<mode>/review" the end-of-game mistakes review.
+Routes: "/" home, "/settings", "/progress", "/<mode>" a mode's setup (difficulties,
+and Quick / Full / Custom), "/<mode>/custom" Custom's continent, "/<mode>/options"
+Custom's lives and count, "/<mode>/game" its game, "/<mode>/review" the end-of-game
+mistakes review.
 Each screen lives in its own module under ui/.
 """
 
@@ -14,6 +15,8 @@ from countries import load_countries, with_capitals
 from ui.game_screen import GameScreen
 from ui.home_screen import HomeScreen
 from ui.preferences import PreferenceStore
+from ui.progress_screen import ProgressScreen
+from ui.progress_store import ProgressStore
 from ui.record_store import RecordStore
 from ui.review_screen import ReviewScreen
 from ui.settings_screen import SettingsScreen
@@ -26,7 +29,10 @@ async def main(page: ft.Page):
     page.theme = ft.Theme(font_family=MAIN_FONT)
 
     countries = load_countries()
+    # Capitals mode only asks about countries that have a capital.
+    pools = {"flags": countries, "capitals": with_capitals(countries)}
     store = RecordStore()
+    progress = ProgressStore()
     preferences = PreferenceStore()
 
     def go_home():
@@ -36,34 +42,34 @@ async def main(page: ft.Page):
         game_screen.start(settings)
         page.navigate(f"/{settings.mode}/game")
 
-    def options_opener(mode):
-        # Zero-argument: what page 1 of a mode's setup calls to open page 2.
-        return lambda: page.navigate(f"/{mode}/options")
-
     home = HomeScreen(page.navigate)
     setups = {
         mode: SetupScreen(
-            mode, title, question, store, options_opener(mode), start_game, go_home
+            mode, title, noun, question, pools[mode], store, page.navigate, start_game,
+            go_home,
         )
-        for mode, title, question in [
-            ("flags", "Flags", "How many flags?"),
-            ("capitals", "Capitals", "How many countries?"),
+        for mode, title, noun, question in [
+            ("flags", "Flags", "flags", "How many flags?"),
+            ("capitals", "Capitals", "countries", "How many countries?"),
         ]
     }
     def open_review():
         page.navigate(f"/{game_screen.settings.mode}/review")
 
-    # Capitals mode only asks about countries that have a capital.
     game_screen = GameScreen(
-        page, countries, with_capitals(countries), store, preferences, go_home, open_review
+        page, pools["flags"], pools["capitals"], store, progress, preferences, go_home,
+        open_review,
     )
     review_screen = ReviewScreen(go_home)
+    progress_screen = ProgressScreen(progress, pools, go_home)
 
     def refresh_all_records():
         for setup in setups.values():
             setup.refresh_records()
 
-    settings_screen = SettingsScreen(page, preferences, store, refresh_all_records, go_home)
+    settings_screen = SettingsScreen(
+        page, preferences, store, progress, refresh_all_records, go_home
+    )
 
     game_routes = {f"/{mode}/game" for mode in setups}
     review_routes = {f"/{mode}/review" for mode in setups}
@@ -79,16 +85,23 @@ async def main(page: ft.Page):
         shown_route = page.route
 
         # Rebuild the stack of screens to match the route: home at the bottom, then
-        # the mode's two setup pages, then its game and review. Back gestures pop
-        # them in that order.
+        # the mode's setup page, Custom's two pages (only if the game came from
+        # Custom), then its game and review. Back gestures pop them in that order.
         page.views.clear()
         page.views.append(home.view())
         if page.route == "/settings":
             page.views.append(settings_screen.view())
+        if page.route == "/progress":
+            page.views.append(progress_screen.view())
         for mode, setup in setups.items():
-            if page.route.startswith(f"/{mode}"):
-                page.views.append(setup.view())
-            if page.route in (f"/{mode}/options", f"/{mode}/game", f"/{mode}/review"):
+            if not page.route.startswith(f"/{mode}"):
+                continue
+            page.views.append(setup.view())
+            in_game = page.route in (f"/{mode}/game", f"/{mode}/review")
+            through_custom = in_game and setup.custom
+            if page.route in (f"/{mode}/custom", f"/{mode}/options") or through_custom:
+                page.views.append(setup.custom_view())
+            if page.route == f"/{mode}/options" or through_custom:
                 page.views.append(setup.options_view())
         if page.route in game_routes | review_routes:
             mode = game_screen.settings.mode
@@ -107,8 +120,7 @@ async def main(page: ft.Page):
     await route_change()
 
     async def load_saved():
-        await store.load()
-        await preferences.load()
+        await asyncio.gather(store.load(), progress.load(), preferences.load())
         refresh_all_records()
         settings_screen.refresh()
 

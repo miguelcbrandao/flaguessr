@@ -26,13 +26,14 @@ CHOICES_SHOWN = 4  # answer buttons on screen (a 2x2 grid)
 
 
 class GameScreen:
-    def __init__(self, page, countries, capital_countries, store, preferences, on_home,
-                 on_review):
+    def __init__(self, page, countries, capital_countries, store, progress, preferences,
+                 on_home, on_review):
         self.page = page
         self.preferences = preferences  # colorblind mode and answer speed (Settings)
         self.countries = countries  # Flags mode asks about these
         self.capital_countries = capital_countries  # Capitals mode only these
         self.store = store
+        self.progress = progress  # remembers every flag guessed right (Progress screen)
         self.on_home = on_home
         self.on_review = on_review  # opens the "Review mistakes" screen
 
@@ -183,14 +184,14 @@ class GameScreen:
 
     def restart(self):
         settings = self.settings
-        # Questions and wrong options both come from the chosen level's (or
-        # continent's) countries.
+        # Questions and wrong options both come from the countries of the ticked
+        # difficulties (and of the continent, if one was chosen).
         if settings.mode == "capitals":
             pool, answer_field = self.capital_countries, "capital"
         else:
             pool, answer_field = self.countries, "name"
         self.game = new_game(
-            game_pool(pool, settings.level, settings.region),
+            game_pool(pool, settings.tiers, settings.region),
             unlimited_lives=settings.unlimited_lives,
             flag_count=settings.flag_count,
             answer_field=answer_field,
@@ -228,7 +229,7 @@ class GameScreen:
         self.showing_feedback = True
         game = self.game
         picked = game.choices[index]
-        answer(game, picked)
+        correct = answer(game, picked)
 
         # Feedback phase: the correct option turns green; a wrong pick turns red.
         # In colorblind mode they also get a ✓ / ✗, since green and red can look alike.
@@ -247,6 +248,8 @@ class GameScreen:
         # The colors stay for the chosen answer speed, while the right answer pulses
         # and a wrong pick shakes.
         animations = [asyncio.sleep(self.preferences.feedback_seconds)]
+        if correct:  # saved meanwhile, for the Progress screen
+            animations.append(self.progress.add(self.settings.mode, game.current.code))
         for button, country in zip(self.choice_buttons, game.choices):
             if country == game.current:
                 animations.append(self._pulse(button))

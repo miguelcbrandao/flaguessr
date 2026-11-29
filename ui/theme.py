@@ -34,6 +34,7 @@ BUTTON_ICON_SIZE = 34
 CHOICE_TEXT_SIZE = 18  # country names on the answer buttons
 CHOICE_MAX_LINES = 2  # longer names are cut with "…" so every button keeps its size
 QUESTION_SIZE = 26  # the country name asked about in Capitals mode
+HINT_SIZE = 16  # small explanations: under a setting, under a way to play, on a card
 
 # Hearts get a fixed width next to the score: up to 5 at full size, and with more
 # lives (up to 7) each heart shrinks so they all still fit in that width.
@@ -68,6 +69,7 @@ THIRD_BUTTON_WIDTH = (CONTENT_WIDTH - 2 * GAP) // 3  # three level buttons share
 COUNT_BUTTON_WIDTH = 200  # narrower than BUTTON_WIDTH so button + record labels fit a phone
 RECORD_LABEL_WIDTH = 64  # the record label beside each count button
 RECORD_LABEL_SPACING = 8
+CARD_HEIGHT = 76  # a continent card: its name and how many countries
 CHOICE_HEIGHT = 72  # fits CHOICE_MAX_LINES lines at CHOICE_TEXT_SIZE
 QUESTION_HEIGHT = 70  # fits a two-line country name at QUESTION_SIZE
 CHOICE_PADDING = 6  # side padding inside answer buttons
