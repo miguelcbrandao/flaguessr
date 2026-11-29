@@ -2,7 +2,7 @@ import asyncio
 import time
 
 import flet as ft
-from countries import load_countries, with_capitals
+from countries import load_countries, with_capitals, for_level
 from game import new_game, next_country, flags_shown, answer, is_over, is_won
 
 # Treasure-map palette: dark ink on old paper, leather-like buttons.
@@ -49,6 +49,8 @@ HOME_GAP = 30  # space between title and buttons on the home screen
 BUTTON_WIDTH = 240
 BUTTON_HEIGHT = 56
 HALF_BUTTON_WIDTH = (CONTENT_WIDTH - GAP) // 2  # two answer buttons share one row
+THIRD_BUTTON_WIDTH = (CONTENT_WIDTH - 2 * GAP) // 3  # three level buttons share one row
+SETUP_GAP = 14  # tighter than GAP so the setup screens fit a phone
 CHOICE_HEIGHT = 72  # fits CHOICE_MAX_LINES lines at CHOICE_TEXT_SIZE
 QUESTION_HEIGHT = 70  # fits a two-line country name at QUESTION_SIZE
 CHOICE_PADDING = 6  # side padding inside answer buttons
@@ -64,6 +66,9 @@ FEEDBACK_S = 0.5
 
 # How many flags the player can choose in every mode (None = all countries).
 FLAG_COUNT_OPTIONS = [10, 25, 50, 100, None]
+
+# Difficulty levels on the setup screens (which tiers each one uses: countries.py).
+LEVEL_LABELS = {1: "Easy", 2: "Medium", 3: "Hard"}
 
 # Every screen uses the same old-paper background (assets/images/parchment.jpg).
 PARCHMENT = ft.BoxDecoration(
@@ -136,6 +141,18 @@ def choice_style(color):
     return style
 
 
+def option_button(label, on_click, width):
+    # A narrow setup button (Easy / Medium / Hard): smaller text and padding than
+    # styled_button so three fit in one row.
+    return ft.Button(
+        content=ft.Text(label, size=CHOICE_TEXT_SIZE, weight=ft.FontWeight.BOLD),
+        width=width,
+        height=BUTTON_HEIGHT,
+        on_click=on_click,
+        style=choice_style(LEATHER),
+    )
+
+
 def main(page: ft.Page):
     page.fonts = {MAIN_FONT: MAIN_FONT_FILE}
     page.theme = ft.Theme(font_family=MAIN_FONT)
@@ -151,6 +168,9 @@ def main(page: ft.Page):
     # The lives choice on each mode's setup screen (False = lives, True = no lives).
     # Each screen remembers its own, so switching modes doesn't reset the other.
     lives_choice = {"flags": False, "capitals": False}
+    # The level chosen on each setup screen (1 = Easy, 2 = Medium, 3 = Hard).
+    level_choice = {"flags": 1, "capitals": 1}
+    level = 1  # the level of the game being played
 
     game = new_game(countries)
     country = next_country(game)
@@ -327,13 +347,17 @@ def main(page: ft.Page):
     def reset_game():
         # Starts a new game with the current mode settings ("Play again" keeps them).
         nonlocal game
+        # Questions and wrong options both come from the chosen level's countries.
         if quiz == "capitals":
             game = new_game(
-                capital_countries, unlimited_lives=unlimited_lives, flag_count=flag_count,
-                answer_field="capital",
+                for_level(capital_countries, level), unlimited_lives=unlimited_lives,
+                flag_count=flag_count, answer_field="capital",
             )
         else:
-            game = new_game(countries, unlimited_lives=unlimited_lives, flag_count=flag_count)
+            game = new_game(
+                for_level(countries, level), unlimited_lives=unlimited_lives,
+                flag_count=flag_count,
+            )
         next_country(game)
         update_status()
         flag_box.visible = True
@@ -346,9 +370,10 @@ def main(page: ft.Page):
     # Each mode has a route prefix: "/flags" and "/capitals".
     # "<prefix>" is its setup screen, "<prefix>/game" its game screen.
     def start_game(mode, count):
-        nonlocal unlimited_lives, flag_count, quiz
+        nonlocal unlimited_lives, flag_count, quiz, level
         quiz = mode
         unlimited_lives = lives_choice[mode]
+        level = level_choice[mode]
         flag_count = count
         reset_game()
         page.navigate(f"/{mode}/game")
@@ -381,8 +406,26 @@ def main(page: ft.Page):
         lives_buttons[mode] = (with_lives, without_lives)
         pick_lives(mode, False)
 
+    # Level buttons (Easy / Medium / Hard), created once per mode like the lives ones.
+    level_buttons = {}
+
+    def pick_level(mode, chosen):
+        level_choice[mode] = chosen
+        for number, button in level_buttons[mode].items():
+            button.opacity = 1 if number == chosen else 0.45
+
+    def level_handler(mode, chosen):
+        return lambda: pick_level(mode, chosen)  # zero-argument, see lives_handler
+
+    for mode in ("flags", "capitals"):
+        level_buttons[mode] = {
+            number: option_button(label, level_handler(mode, number), THIRD_BUTTON_WIDTH)
+            for number, label in LEVEL_LABELS.items()
+        }
+        pick_level(mode, 1)
+
     def count_button(mode, count):
-        # Starts the game with whatever lives choice is selected when tapped.
+        # Starts the game with whatever lives and level choices are selected when tapped.
         label = "All" if count is None else str(count)
         return styled_button(label, LEATHER, on_click=lambda: start_game(mode, count))
 
@@ -394,8 +437,14 @@ def main(page: ft.Page):
             appbar=app_bar(title),
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             vertical_alignment=ft.MainAxisAlignment.CENTER,
-            spacing=GAP,
+            spacing=SETUP_GAP,
             controls=[
+                ft.Text("Level?", size=SUBTITLE_SIZE, weight=ft.FontWeight.BOLD, color=INK),
+                ft.Row(
+                    controls=list(level_buttons[mode].values()),
+                    spacing=GAP,
+                    alignment=ft.MainAxisAlignment.CENTER,
+                ),
                 ft.Text("Lives?", size=SUBTITLE_SIZE, weight=ft.FontWeight.BOLD, color=INK),
                 ft.Row(
                     controls=list(lives_buttons[mode]),
