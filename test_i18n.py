@@ -7,6 +7,7 @@ import pytest
 import i18n
 from countries import load_countries, with_capitals
 from i18n import DEFAULT_LANGUAGE, LANGUAGES, device_language, read, set_language, t
+from ui.settings import ANSWER_FIELDS, MODES
 
 OTHER_LANGUAGES = [code for code in LANGUAGES if code != DEFAULT_LANGUAGE]
 
@@ -38,6 +39,15 @@ def test_translations_keep_the_same_placeholders(code):
     english = read(DEFAULT_LANGUAGE, "ui")
     for key, text in read(code, "ui").items():
         assert placeholders(text) == placeholders(english[key]), key
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_every_mode_has_its_texts_and_answer_field(mode):
+    # A new mode only needs a line in MODES and ANSWER_FIELDS, plus these texts.
+    english = read(DEFAULT_LANGUAGE, "ui")
+    for family in ("mode", "noun", "count_question", "count_all", "setup.full_hint"):
+        assert f"{family}.{mode}" in english
+    assert mode in ANSWER_FIELDS
 
 
 def test_every_language_folder_is_listed():

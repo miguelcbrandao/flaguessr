@@ -5,6 +5,7 @@ import asyncio
 import flet as ft
 
 from i18n import t
+from ui.settings import MODES
 from ui.theme import FADE_IN_MS, FONT_LOAD_WAIT_S, HOME_GAP, INK, TITLE_SIZE
 from ui.widgets import ink_text, screen, styled_button
 
@@ -23,11 +24,17 @@ class HomeScreen:
                 spacing=HOME_GAP,
                 controls=[
                     ink_text("Flaguessr", TITLE_SIZE),
-                    styled_button(t("mode.flags"), on_click=lambda: navigate("/flags")),
-                    styled_button(t("mode.capitals"), on_click=lambda: navigate("/capitals")),
+                    *[
+                        styled_button(t(f"mode.{mode}"), on_click=self._opener(mode))
+                        for mode in MODES
+                    ],
                 ],
             ),
         )
+
+    def _opener(self, mode):
+        # Zero-argument handler that knows its mode (see setup_screen.py).
+        return lambda: self.navigate(f"/{mode}")
 
     def view(self):
         # A see-through top bar with two icons, top right: Progress and Settings.

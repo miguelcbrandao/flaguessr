@@ -11,12 +11,13 @@ import asyncio
 import flet as ft
 
 from countries import game_pool
-from i18n import t
 from game import answer, flags_shown, is_over, is_won, new_game, next_country
+from i18n import t
+from ui.settings import ANSWER_FIELDS
 from ui.theme import (
     CHOICES_FADE_MS, FLAG_OUT_MS, FLAG_PARK_MS, FLAG_SLIDE_MS, FLAG_START_OFFSET, PULSE_MS, PULSE_SCALE, SHAKE_MS,
     SHAKE_STEPS, ANSWER_SIZE, BEST_SIZE, CONGRATS_SIZE, CONTENT_WIDTH, CORNER_RADIUS, CREAM, FACE_SIZE,
-    FLAG_HEIGHT, FLAG_WIDTH, FRAME_HEIGHT, FRAME_PADDING, FRAME_WIDTH, GAP,
+    FLAG_HEIGHT, FLAG_WIDTH, FRAME_HEIGHT, FRAME_NAME_SIZE, FRAME_PADDING, FRAME_WIDTH, GAP,
     HEART_RED, HEART_SIZE, HEART_SPACING, INK, LABEL_SIZE, LEATHER, MOSS, NUMBER_FONT,
     PROGRESS_SIZE, QUESTION_HEIGHT, QUESTION_SIZE, RESULT_SIZE, SCORE_SIZE, WAX_RED,
     choice_style, heart_size,
@@ -27,12 +28,10 @@ CHOICES_SHOWN = 4  # answer buttons on screen (a 2x2 grid)
 
 
 class GameScreen:
-    def __init__(self, page, countries, capital_countries, store, progress, preferences,
-                 on_home, on_review):
+    def __init__(self, page, pools, store, progress, preferences, on_home, on_review):
         self.page = page
         self.preferences = preferences  # colorblind mode and answer speed (Settings)
-        self.countries = countries  # Flags mode asks about these
-        self.capital_countries = capital_countries  # Capitals mode only these
+        self.pools = pools  # mode -> the countries it asks about (Capitals: with a capital)
         self.store = store
         self.progress = progress  # remembers every flag guessed right (Progress screen)
         self.on_home = on_home
@@ -95,6 +94,12 @@ class GameScreen:
         # flag to fit inside it, so the flag's size never pushes the buttons around.
         self.flag_image = ft.Image(
             src="flags/br.png", width=FLAG_WIDTH, height=FLAG_HEIGHT, fit=ft.BoxFit.CONTAIN
+        )
+        # Flag Match shows the country's name in the frame instead of a flag, so
+        # it gets the same place, size and slide-in animation.
+        self.frame_name = ink_text(
+            "", FRAME_NAME_SIZE, text_align=ft.TextAlign.CENTER, max_lines=3,
+            overflow=ft.TextOverflow.ELLIPSIS,
         )
         # The flag sits in a cream "frame", like a picture pinned to the map.
         self.flag_box = ft.Container(
@@ -187,16 +192,14 @@ class GameScreen:
         settings = self.settings
         # Questions and wrong options both come from the countries of the ticked
         # difficulties (and of the continent, if one was chosen).
-        if settings.mode == "capitals":
-            pool, answer_field = self.capital_countries, "capital"
-        else:
-            pool, answer_field = self.countries, "name"
         self.game = new_game(
-            game_pool(pool, settings.tiers, settings.region),
+            game_pool(self.pools[settings.mode], settings.tiers, settings.region),
             unlimited_lives=settings.unlimited_lives,
             flag_count=settings.flag_count,
-            answer_field=answer_field,
+            answer_field=ANSWER_FIELDS[settings.mode],
         )
+        # Flag Match asks with the name in the frame; the others with the flag.
+        self.flag_box.content = self.frame_name if self.match else self.flag_image
         self.recorded = False
         next_country(self.game)
         self.flag_box.visible = True
@@ -339,17 +342,27 @@ class GameScreen:
         best = self.store.best(self.settings)
         self.best_text.value = t("game.best", best=best) if best else ""
 
+    @property
+    def match(self):
+        """True in Flag Match: a name to read, flags to pick."""
+        return self.settings.mode == "match"
+
     def show_question(self):
-        # Question phase: the flag plus one button per answer option.
+        # Question phase: the flag (or, in Flag Match, the name) plus one button
+        # per answer option.
         self.showing_feedback = False
         game = self.game
         self.flag_image.src = flag_src(game.current)
-        if game.remaining:  # next_country() takes from the end of the list
+        self.frame_name.value = game.current.name
+        if game.remaining and not self.match:  # next_country() takes from the end
             self.prefetch_image.src = flag_src(game.remaining[-1])
         self.question_text.value = game.current.name
         for button, country in zip(self.choice_buttons, game.choices):
-            # The country's name (Flags) or its capital (Capitals).
-            button.label.value = getattr(country, game.answer_field)
+            # A flag (Flag Match), or the country's name or capital.
+            if self.match:
+                button.show(flag=flag_src(country))
+            else:
+                button.show(text=getattr(country, game.answer_field))
             button.style = choice_style(LEATHER)
             button.show_mark(None)
             button.visible = True

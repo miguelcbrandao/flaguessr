@@ -70,15 +70,14 @@ async def main(page: ft.Page):
         nonlocal home, setups, game_screen, review_screen, progress_screen, settings_screen
         countries = load_countries(i18n.language)  # names and capitals in that language
         # Capitals mode only asks about countries that have a capital.
-        pools = {"flags": countries, "capitals": with_capitals(countries)}
+        pools = {"flags": countries, "capitals": with_capitals(countries), "match": countries}
         home = HomeScreen(page.navigate)
         setups = {
             mode: SetupScreen(mode, pools[mode], store, page.navigate, start_game, go_home)
             for mode in MODES
         }
         game_screen = GameScreen(
-            page, pools["flags"], pools["capitals"], store, progress, preferences, go_home,
-            open_review,
+            page, pools, store, progress, preferences, go_home, open_review
         )
         review_screen = ReviewScreen(go_home)
         progress_screen = ProgressScreen(progress, pools, go_home)

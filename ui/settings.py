@@ -5,7 +5,12 @@ from dataclasses import dataclass
 from i18n import t
 from records import record_key
 
-MODES = ("flags", "capitals")  # "flags": guess the country; "capitals": guess its capital
+# "flags": a flag, pick its country. "capitals": a country, pick its capital.
+# "match": a country, pick its flag (Flags the other way round).
+MODES = ("flags", "capitals", "match")
+# Which Country field tells the four options apart (game.make_choices). Match
+# shows flags, but tells them apart by name, exactly like Flags.
+ANSWER_FIELDS = {"flags": "name", "capitals": "capital", "match": "name"}
 FLAG_COUNT_OPTIONS = [10, 25, 50, 100, None]  # how many flags (None = all)
 # One difficulty per tier (countries.py); the names are keys for i18n.t ("difficulty.easy").
 TIER_NAMES = {1: "easy", 2: "medium", 3: "hard"}

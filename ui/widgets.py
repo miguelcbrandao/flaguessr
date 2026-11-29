@@ -5,6 +5,7 @@ import flet as ft
 from ui.theme import (
     BUTTON_HEIGHT, BUTTON_ICON_SIZE, BUTTON_TEXT_SIZE, BUTTON_WIDTH, CHOICE_HEIGHT,
     CHOICE_MARK_SIZE, CHOICE_MAX_LINES, CHOICE_PADDING, CHOICE_TEXT_SIZE, CREAM,
+    FLAG_CHOICE_HEIGHT, FLAG_CHOICE_MARGIN,
     HALF_BUTTON_WIDTH, INK, LEATHER, PARCHMENT, PULSE_MS, SHAKE_MS, button_style,
     choice_style,
 )
@@ -32,8 +33,9 @@ class ChoiceButton(ft.Button):
     """An answer button: same size for every country; a name that doesn't fit in
     CHOICE_MAX_LINES lines is shortened with "…" instead of growing the button.
 
-    It can also show a small ✓ / ✗ mark in its corner (colorblind mode), on top
-    of the name so the name stays centered."""
+    It shows either a name or, in Flag Match, a flag (see show()). It can also
+    show a small ✓ / ✗ mark in its corner (colorblind mode), on top of the name
+    or flag so they stay centered."""
 
     def __init__(self, on_click):
         self.label = ft.Text(
@@ -44,20 +46,25 @@ class ChoiceButton(ft.Button):
             max_lines=CHOICE_MAX_LINES,
             overflow=ft.TextOverflow.ELLIPSIS,
         )
+        self.flag = ft.Image(src="flags/br.png", fit=ft.BoxFit.CONTAIN, visible=False)
         self.mark = ft.Icon(ft.Icons.CHECK, size=CHOICE_MARK_SIZE, visible=False)
-        inner_width = HALF_BUTTON_WIDTH - 2 * CHOICE_PADDING
+        self.stack = ft.Stack(
+            width=HALF_BUTTON_WIDTH - 2 * CHOICE_PADDING,
+            height=CHOICE_HEIGHT,
+            controls=[
+                ft.Container(
+                    content=self.label, alignment=ft.Alignment.CENTER,
+                    left=0, right=0, top=0, bottom=0,
+                ),
+                ft.Container(
+                    content=self.flag, alignment=ft.Alignment.CENTER,
+                    left=0, right=0, top=FLAG_CHOICE_MARGIN, bottom=FLAG_CHOICE_MARGIN,
+                ),
+                ft.Container(content=self.mark, left=0, top=4),
+            ],
+        )
         super().__init__(
-            content=ft.Stack(
-                width=inner_width,
-                height=CHOICE_HEIGHT,
-                controls=[
-                    ft.Container(
-                        content=self.label, alignment=ft.Alignment.CENTER,
-                        left=0, right=0, top=0, bottom=0,
-                    ),
-                    ft.Container(content=self.mark, left=0, top=4),
-                ],
-            ),
+            content=self.stack,
             width=HALF_BUTTON_WIDTH,
             height=CHOICE_HEIGHT,
             on_click=on_click,
@@ -65,6 +72,19 @@ class ChoiceButton(ft.Button):
             # Changes to scale and offset animate (the pulse and the shake).
             animate_scale=ft.Animation(PULSE_MS, ft.AnimationCurve.EASE_OUT),
             animate_offset=ft.Animation(SHAKE_MS, ft.AnimationCurve.EASE_IN_OUT),
+        )
+
+    def show(self, text=None, flag=None):
+        """Show a name (`text`) or, in Flag Match, a flag image (`flag`, its src).
+        A flag makes the button taller."""
+        self.label.visible = flag is None
+        self.flag.visible = flag is not None
+        if flag is None:
+            self.label.value = text
+        else:
+            self.flag.src = flag
+        self.height = self.stack.height = (
+            CHOICE_HEIGHT if flag is None else FLAG_CHOICE_HEIGHT
         )
 
     def show_mark(self, icon=None):

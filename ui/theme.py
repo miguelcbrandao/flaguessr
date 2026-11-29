@@ -34,6 +34,7 @@ BUTTON_ICON_SIZE = 34
 CHOICE_TEXT_SIZE = 18  # country names on the answer buttons
 CHOICE_MAX_LINES = 2  # longer names are cut with "…" so every button keeps its size
 QUESTION_SIZE = 26  # the country name asked about in Capitals mode
+FRAME_NAME_SIZE = 36  # Flag Match: the country name, inside the flag's frame
 HINT_SIZE = 16  # small explanations: under a setting, under a way to play, on a card
 
 # Hearts get a fixed width next to the score: up to 5 at full size, and with more
@@ -71,6 +72,8 @@ RECORD_LABEL_WIDTH = 64  # the record label beside each count button
 RECORD_LABEL_SPACING = 8
 CARD_HEIGHT = 76  # a continent card: its name and how many countries
 CHOICE_HEIGHT = 72  # fits CHOICE_MAX_LINES lines at CHOICE_TEXT_SIZE
+FLAG_CHOICE_HEIGHT = 96  # Flag Match: taller options, so the flags aren't tiny
+FLAG_CHOICE_MARGIN = 8  # the button's color shows around a flag (green / red)
 QUESTION_HEIGHT = 70  # fits a two-line country name at QUESTION_SIZE
 CHOICE_PADDING = 6  # side padding inside answer buttons
 CHOICE_MARK_SIZE = 18  # the ✓ / ✗ in an answer button's corner (colorblind mode)
