@@ -72,4 +72,4 @@ class ReviewScreen:
                 for asked, picked, mode in game.mistakes
             ],
         )
-        return screen(route, [mistakes], title=t("review.title"), on_home=self.on_home)
+        return screen(route, [mistakes], title=t("review.title"))

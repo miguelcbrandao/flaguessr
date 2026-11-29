@@ -5,44 +5,70 @@ import flet as ft
 from game import MODES
 from i18n import t
 from ui.theme import (
-    FADE_IN_MS, FONT_LOAD_WAIT_S, HINT_SIZE, HOME_GAP, LABEL_SIZE, TITLE_SIZE,
-    palette,
+    CONTENT_WIDTH, CORNER_RADIUS, FADE_IN_MS, FONT_LOAD_WAIT_S, HINT_SIZE, palette,
 )
-from ui.widgets import ink_text, screen, styled_button
+from ui.widgets import drop_shadow, ink_text, number_text, screen, section_title
+
+MODE_FLAGS = {"flags": "flags/fr.png", "capitals": "flags/it.png", "match": "flags/mx.png"}
 
 
 class HomeScreen:
-    def __init__(self, navigate, on_practice, count_mistakes, daily_panel):
+    def __init__(self, navigate, on_practice, count_mistakes, daily_card, best_of_mode):
         self.navigate = navigate
-        self.daily_panel = daily_panel
-        self.tab = 0
         self.on_practice = on_practice
         self.count_mistakes = count_mistakes
-        self.footer = ft.Container(padding=ft.Padding.only(bottom=24))
+        self.daily_card = daily_card
+        self.best_of_mode = best_of_mode
+        self.daily_slot = ft.Container()
+        self.mode_cards = ft.Column(spacing=12)
+        self.footer = ft.Container(alignment=ft.Alignment.CENTER,
+                                   padding=ft.Padding.only(top=16, bottom=28))
+        header = ft.Row(
+            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            controls=[
+                ft.Row(spacing=10, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                    ft.Container(
+                        width=40, height=40, border_radius=10,
+                        border=ft.Border.all(2, palette.border),
+                        clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+                        content=ft.Image(src="icon.png", fit=ft.BoxFit.COVER),
+                    ),
+                    ink_text("Flaguessr", 36, bold=True),
+                ]),
+                ft.Row(spacing=0, controls=[
+                    ft.IconButton(ft.Icons.BAR_CHART, icon_color=palette.text_primary,
+                                  icon_size=26, tooltip=t("home.progress"),
+                                  on_click=lambda: self.navigate("/progress")),
+                    ft.IconButton(ft.Icons.SETTINGS, icon_color=palette.text_primary,
+                                  icon_size=26, tooltip=t("home.settings"),
+                                  on_click=lambda: self.navigate("/settings")),
+                ]),
+            ],
+        )
         self.content = ft.Container(
             opacity=0,
             expand=True,
+            width=CONTENT_WIDTH,
             animate_opacity=ft.Animation(FADE_IN_MS, ft.AnimationCurve.EASE_IN),
+            padding=ft.Padding.only(top=14),
             content=ft.Column(
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                expand=True,
+                spacing=0,
                 controls=[
-                    ft.Container(
+                    ft.Column(
                         expand=True,
-                        alignment=ft.Alignment.CENTER,
-                        content=ft.Column(
-                            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                            alignment=ft.MainAxisAlignment.CENTER,
-                            spacing=HOME_GAP,
-                            controls=[
-                                ink_text("Flaguessr", TITLE_SIZE),
-                                *[
-                                    styled_button(
-                                        t(f"mode.{mode}"), on_click=self._opener(mode)
-                                    )
-                                    for mode in MODES
-                                ],
-                            ],
-                        ),
+                        spacing=0,
+                        scroll=ft.ScrollMode.AUTO,
+                        controls=[
+                            header,
+                            ft.Container(height=14),
+                            self.daily_slot,
+                            ft.Container(height=26),
+                            section_title(t("home.modes")),
+                            ft.Container(height=12),
+                            self.mode_cards,
+                        ],
                     ),
                     self.footer,
                 ],
@@ -53,64 +79,58 @@ class HomeScreen:
     def _opener(self, mode):
         return lambda: self.navigate(f"/{mode}")
 
+    def _mode_card(self, mode):
+        best = self.best_of_mode(mode)
+        lines = [ink_text(t(f"mode.{mode}"), 22)]
+        if best:
+            lines.append(ft.Row(spacing=4, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                ft.Icon(ft.Icons.EMOJI_EVENTS, size=15, color=palette.text_muted),
+                number_text(t("game.best", best=best), 13, palette.text_muted, bold=False),
+            ]))
+        return ft.Container(
+            bgcolor=palette.surface,
+            border=ft.Border.all(2, palette.border),
+            border_radius=CORNER_RADIUS,
+            padding=ft.Padding.symmetric(horizontal=14, vertical=10),
+            shadow=drop_shadow(3),
+            on_click=self._opener(mode),
+            ink=True,
+            content=ft.Row(spacing=14, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                ft.Container(
+                    width=52, height=38, border_radius=6,
+                    border=ft.Border.all(2, palette.border),
+                    clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+                    content=ft.Image(src=MODE_FLAGS[mode], fit=ft.BoxFit.COVER),
+                ),
+                ft.Column(lines, spacing=0, expand=True),
+                ft.Icon(ft.Icons.CHEVRON_RIGHT, size=26, color=palette.text_primary),
+            ]),
+        )
+
     def refresh(self):
-        """Show how many mistakes wait for practice (they change after every game)."""
+        """Mistakes, records and the daily challenge change after every game."""
+        self.daily_slot.content = self.daily_card.control()
+        self.mode_cards.controls = [self._mode_card(mode) for mode in MODES]
         count = self.count_mistakes()
         if count:
-            self.footer.content = ft.TextButton(
-                content=ink_text(t("home.practice", count=count), LABEL_SIZE),
-                icon=ft.Icons.REPLAY,
-                icon_color=palette.text_primary,
+            self.footer.content = ft.Container(
+                border=ft.Border.all(2, palette.text_muted),
+                border_radius=999,
+                padding=ft.Padding.symmetric(horizontal=18, vertical=10),
                 on_click=lambda: self.on_practice(),
+                ink=True,
+                content=ft.Row(tight=True, spacing=8, controls=[
+                    ft.Icon(ft.Icons.REPLAY, size=22, color=palette.text_primary),
+                    ink_text(t("home.practice", count=count), 18),
+                ]),
             )
         else:
-            self.footer.content = ink_text(t("home.no_mistakes"), HINT_SIZE, color=palette.text_muted)
+            self.footer.content = ink_text(t("home.no_mistakes"), HINT_SIZE,
+                                           color=palette.text_muted)
 
     def view(self):
         self.refresh()
-        appbar = ft.AppBar(
-            bgcolor=ft.Colors.TRANSPARENT,
-            elevation=0,
-            automatically_imply_leading=False,
-            actions=[
-                ft.IconButton(
-                    ft.Icons.BAR_CHART, icon_color=palette.text_primary, icon_size=30,
-                    tooltip=t("home.progress"),
-                    on_click=lambda: self.navigate("/progress"),
-                ),
-                ft.IconButton(
-                    ft.Icons.SETTINGS, icon_color=palette.text_primary, icon_size=30,
-                    tooltip=t("home.settings"),
-                    on_click=lambda: self.navigate("/settings"),
-                ),
-            ],
-        )
-        tabs = ft.Tabs(
-            length=2,
-            selected_index=self.tab,
-            expand=True,
-            on_change=self._tab_changed,
-            content=ft.Column(
-                expand=True,
-                spacing=0,
-                controls=[
-                    ft.TabBarView(expand=True,
-                                  controls=[self.content, self.daily_panel.control()]),
-                    ft.TabBar(
-                        tabs=[ft.Tab(icon=ft.Icons.HOME), ft.Tab(icon=ft.Icons.CALENDAR_MONTH)],
-                        scrollable=False,
-                        label_color=palette.text_primary,
-                        unselected_label_color=palette.text_muted,
-                        indicator_color=palette.accent,
-                        divider_color=palette.border,
-                    ),
-                ],
-            ),
-        )
-        return screen("/", [tabs], appbar=appbar, padding=0)
-
-    def _tab_changed(self, e):
-        self.tab = e.control.selected_index
+        return screen("/", [self.content])
 
     def show(self):
         """Visible at once, without the fade-in (a home rebuilt in a new language)."""

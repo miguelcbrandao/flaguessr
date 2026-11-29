@@ -1,6 +1,6 @@
 from itertools import combinations
 
-from records import KEY_PREFIX, is_new_record, record_key
+from records import KEY_PREFIX, best_of_mode, is_new_record, record_key
 
 REGIONS = (None, "Africa", "Americas", "Asia", "Europe", "Oceania")
 TIER_MIXES = [set(c) for n in (1, 2, 3) for c in combinations((1, 2, 3), n)]
@@ -52,3 +52,13 @@ def test_new_mixes_get_new_keys():
 
 def test_tick_order_does_not_matter():
     assert record_key("flags", [3, 1], 10, False) == record_key("flags", {1, 3}, 10, False)
+
+
+def test_best_of_mode_looks_only_at_that_mode():
+    records = {
+        record_key("flags", {1}, 10, False): 80,
+        record_key("flags", {1, 2}, 50, True, "Europe"): 300,
+        record_key("match", {1}, 10, False): 900,
+    }
+    assert best_of_mode(records, "flags") == 300
+    assert best_of_mode(records, "capitals") is None

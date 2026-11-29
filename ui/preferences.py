@@ -9,6 +9,9 @@ COLORBLIND_KEY = KEY_PREFIX + "colorblind"
 FEEDBACK_KEY = KEY_PREFIX + "feedback"
 LANGUAGE_KEY = KEY_PREFIX + "language"
 THEME_KEY = KEY_PREFIX + "theme"
+LAYOUT_KEY = KEY_PREFIX + "layout"
+
+LAYOUTS = ("list", "grid")
 
 FEEDBACK_SPEEDS = {"Fast": 0.5, "Normal": 1.0, "Slow": 2.0}
 DEFAULT_FEEDBACK = "Fast"
@@ -21,6 +24,7 @@ class PreferenceStore:
         self.feedback_speed = DEFAULT_FEEDBACK
         self.language = None
         self.theme = None
+        self.layout = LAYOUTS[0]
 
     async def load(self):
         colorblind = await self._prefs.get(COLORBLIND_KEY)
@@ -35,6 +39,9 @@ class PreferenceStore:
         theme = await self._prefs.get(THEME_KEY)
         if isinstance(theme, str):
             self.theme = theme
+        layout = await self._prefs.get(LAYOUT_KEY)
+        if layout in LAYOUTS:
+            self.layout = layout
 
     @property
     def feedback_seconds(self):
@@ -55,3 +62,7 @@ class PreferenceStore:
     async def set_feedback_speed(self, label: str):
         self.feedback_speed = label
         await self._prefs.set(FEEDBACK_KEY, label)
+
+    async def set_layout(self, layout: str):
+        self.layout = layout
+        await self._prefs.set(LAYOUT_KEY, layout)

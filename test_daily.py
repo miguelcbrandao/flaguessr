@@ -1,7 +1,10 @@
 from datetime import date
 
 from countries import load_countries, with_capitals
-from daily import QUESTIONS, TIERS_PER_MODE, daily_questions, grid, next_streak, shown_streak
+from daily import (
+    QUESTIONS, TIERS_PER_MODE, daily_questions, decode_days, encode_days, grid, next_streak,
+    shown_streak, week,
+)
 from game import MODES
 
 COUNTRIES = load_countries()
@@ -46,3 +49,15 @@ def test_streak_is_shown_until_a_whole_day_is_missed():
 
 def test_grid_marks_right_wrong_and_unanswered():
     assert grid([True, False], total=4) == "🟩🟥⬜⬜"
+
+
+def test_the_week_starts_on_monday():
+    days = week(DAY)  # a Sunday
+    assert days[0] == date(2026, 11, 23) and days[-1] == DAY
+    assert week(date(2026, 11, 23)) == days
+
+
+def test_only_this_weeks_days_are_kept():
+    played = {date(2026, 11, 22), date(2026, 11, 23), DAY}
+    assert decode_days(encode_days(played, DAY)) == {date(2026, 11, 23), DAY}
+    assert decode_days(None) == set()

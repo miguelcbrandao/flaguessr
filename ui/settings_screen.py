@@ -5,7 +5,7 @@ import flet as ft
 import i18n
 from i18n import LANGUAGES, t
 from ui import theme
-from ui.preferences import FEEDBACK_SPEEDS
+from ui.preferences import FEEDBACK_SPEEDS, LAYOUTS
 from ui.theme import (
     CORNER_RADIUS, HINT_SIZE, LABEL_SIZE, SETUP_GAP, SUBTITLE_SIZE,
     THEMES, palette, paper,
@@ -59,6 +59,10 @@ class SettingsScreen:
             label: option_button(t(f"speed.{label.lower()}"), self._speed_handler(label), None)
             for label in FEEDBACK_SPEEDS
         }
+        self.layout_buttons = {
+            layout: option_button(t(f"layout.{layout}"), self._layout_handler(layout), None)
+            for layout in LAYOUTS
+        }
         self.reset_button = styled_button(
             t("settings.delete"), palette.wrong, on_click=self.confirm_reset, width=None,
         )
@@ -74,6 +78,8 @@ class SettingsScreen:
         self.colorblind_switch.value = self.preferences.colorblind
         for label, button in self.speed_buttons.items():
             button.opacity = 1 if label == self.preferences.feedback_speed else palette.faded
+        for layout, button in self.layout_buttons.items():
+            button.opacity = 1 if layout == self.preferences.layout else palette.faded
 
     def pick_section(self, e):
         self.section = SECTIONS[e.control.selected_index]
@@ -93,6 +99,12 @@ class SettingsScreen:
 
     async def toggle_colorblind(self, e):
         await self.preferences.set_colorblind(self.colorblind_switch.value)
+
+    def _layout_handler(self, layout):
+        async def on_click():
+            await self.preferences.set_layout(layout)
+            self.refresh()
+        return on_click
 
     def _speed_handler(self, label):
         async def on_click():
@@ -178,6 +190,8 @@ class SettingsScreen:
             sections = [
                 self._section(t("settings.theme"),
                               self._rows([self._theme_card(name) for name in THEMES])),
+                self._section(t("settings.layout"),
+                              self._rows(list(self.layout_buttons.values()))),
             ]
         else:
             self.reset_done.visible = False
@@ -226,6 +240,5 @@ class SettingsScreen:
                 rail, ft.VerticalDivider(width=1, color=palette.border), self.body,
             ])],
             title=t("settings.title"),
-            on_home=self.on_home,
             padding=ft.Padding.only(top=12),
         )

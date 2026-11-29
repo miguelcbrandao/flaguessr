@@ -18,15 +18,13 @@
   "home.settings": "Configurações",
   "home.no_mistakes": "Nenhum erro para treinar",
   "home.practice": "Treinar erros ({count})",
+  "home.modes": "Modos",
 
   "setup.difficulty": "Dificuldade?",
-  "setup.how_to_play": "Como vamos jogar?",
-  "setup.quick": "Jogo rápido",
-  "setup.full": "Jogo completo",
-  "setup.custom": "Personalizado",
   "setup.continent": "Continente?",
   "setup.card_count": "{count} {noun}",
   "setup.lives": "Vidas?",
+  "setup.play": "Jogar",
 
   "difficulty.easy": "Fácil",
   "difficulty.medium": "Médio",
@@ -57,6 +55,7 @@
   "daily.share": "Compartilhar",
   "daily.copied": "Copiado!",
   "daily.share_text": "Flaguessr diário {date}: {score}/{max}",
+  "daily.week": "STQQSSD",
 
   "review.title": "Erros",
 
@@ -76,6 +75,9 @@
   "speed.fast": "Rápida",
   "speed.normal": "Normal",
   "speed.slow": "Lenta",
+  "settings.layout": "Respostas",
+  "layout.list": "Lista",
+  "layout.grid": "Grade",
   "settings.records": "Recordes",
   "settings.delete": "Apagar recordes",
   "settings.deleted": "Recordes e progresso apagados.",

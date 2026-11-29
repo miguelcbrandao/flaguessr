@@ -18,15 +18,13 @@
   "home.settings": "Settings",
   "home.no_mistakes": "No mistakes to practice",
   "home.practice": "Practice mistakes ({count})",
+  "home.modes": "Modes",
 
   "setup.difficulty": "Difficulty?",
-  "setup.how_to_play": "How shall we play?",
-  "setup.quick": "Quick game",
-  "setup.full": "Full game",
-  "setup.custom": "Custom",
   "setup.continent": "Continent?",
   "setup.card_count": "{count} {noun}",
   "setup.lives": "Lives?",
+  "setup.play": "Play",
 
   "difficulty.easy": "Easy",
   "difficulty.medium": "Medium",
@@ -57,6 +55,7 @@
   "daily.share": "Share",
   "daily.copied": "Copied!",
   "daily.share_text": "Flaguessr daily {date}: {score}/{max}",
+  "daily.week": "MTWTFSS",
 
   "review.title": "Mistakes",
 
@@ -76,6 +75,9 @@
   "speed.fast": "Fast",
   "speed.normal": "Normal",
   "speed.slow": "Slow",
+  "settings.layout": "Answers",
+  "layout.list": "List",
+  "layout.grid": "Grid",
   "settings.records": "Records",
   "settings.delete": "Delete records",
   "settings.deleted": "Records and progress deleted.",

@@ -7,7 +7,7 @@ from countries import load_countries, with_capitals
 from game import MODES
 from progress import KEY_PREFIX as PROGRESS_PREFIX, MISTAKES_PREFIX
 from ui.code_store import CodeStore
-from ui.daily_screen import DailyPanel
+from ui.daily_screen import DailyCard
 from ui.daily_store import DailyStore
 from ui.game_screen import GameScreen
 from ui.home_screen import HomeScreen
@@ -79,17 +79,18 @@ async def main(page: ft.Page):
         countries = load_countries(i18n.language)
         pools = {"flags": countries, "capitals": with_capitals(countries), "match": countries}
         home = HomeScreen(
-            page.navigate, start_practice, mistakes.count, DailyPanel(daily, start_daily)
+            page.navigate, start_practice, mistakes.count, DailyCard(daily, start_daily),
+            store.best_of_mode,
         )
         setups = {
-            mode: SetupScreen(mode, pools[mode], store, page.navigate, start_game, go_home)
+            mode: SetupScreen(mode, pools[mode], store, start_game)
             for mode in MODES
         }
         game_screen = GameScreen(
             page, pools, store, progress, mistakes, daily, preferences, go_home, open_review
         )
         review_screen = ReviewScreen(go_home)
-        progress_screen = ProgressScreen(progress, pools, go_home)
+        progress_screen = ProgressScreen(progress, pools)
         settings_screen = SettingsScreen(
             page, preferences, [store, progress, mistakes, daily], refresh_all_records,
             preferences_changed, go_home,
@@ -112,6 +113,8 @@ async def main(page: ft.Page):
 
     async def route_change():
         nonlocal shown_route
+        if page.route in game_routes | review_routes and game_screen.game is None:
+            page.route = "/"  # a web page reopened on a game that no longer exists
         if shown_route in game_routes and page.route not in game_routes | review_routes:
             await game_screen.record()
             if game_screen.settings.mode in setups:
@@ -128,12 +131,6 @@ async def main(page: ft.Page):
             if not page.route.startswith(f"/{mode}"):
                 continue
             page.views.append(setup.view())
-            in_game = page.route in (f"/{mode}/game", f"/{mode}/review")
-            through_custom = in_game and setup.custom
-            if page.route in (f"/{mode}/custom", f"/{mode}/options") or through_custom:
-                page.views.append(setup.custom_view())
-            if page.route == f"/{mode}/options" or through_custom:
-                page.views.append(setup.options_view())
         if page.route in game_routes | review_routes:
             mode = game_screen.settings.mode
             page.views.append(game_screen.view(f"/{mode}/game"))

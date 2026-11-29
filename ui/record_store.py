@@ -2,7 +2,7 @@ import asyncio
 
 import flet as ft
 
-from records import KEY_PREFIX, is_new_record
+from records import KEY_PREFIX, best_of_mode, is_new_record
 from ui.settings import GameSettings
 
 
@@ -20,6 +20,9 @@ class RecordStore:
 
     def best(self, settings: GameSettings) -> int | None:
         return self._records.get(settings.record_key)
+
+    def best_of_mode(self, mode: str) -> int | None:
+        return best_of_mode(self._records, mode)
 
     async def clear(self):
         """Delete every record, on the device and in memory."""

@@ -44,3 +44,19 @@ def grid(results: list[bool], total: int = QUESTIONS) -> str:
     """The result as squares to share: 🟩 right, 🟥 wrong, ⬜ not answered."""
     squares = ["🟩" if right else "🟥" for right in results]
     return "".join(squares + ["⬜"] * (total - len(results)))
+
+
+def week(today: date) -> list[date]:
+    """Monday to Sunday of today's week."""
+    monday = today - timedelta(days=today.weekday())
+    return [monday + timedelta(days=i) for i in range(7)]
+
+
+def encode_days(days: set[date], today: date) -> str:
+    """Only this week's days are kept: the home shows nothing older."""
+    kept = sorted(d for d in days if d in week(today))
+    return ",".join(d.isoformat() for d in kept)
+
+
+def decode_days(text: str | None) -> set[date]:
+    return {date.fromisoformat(d) for d in text.split(",")} if text else set()

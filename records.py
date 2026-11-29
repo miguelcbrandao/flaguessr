@@ -26,6 +26,13 @@ def record_key(
     return f"{KEY_PREFIX}{mode}.{group}.{count}.{lives}"
 
 
+def best_of_mode(records: dict[str, int], mode: str) -> int | None:
+    """The highest record among every setup of `mode`."""
+    prefix = f"{KEY_PREFIX}{mode}."
+    scores = [score for key, score in records.items() if key.startswith(prefix)]
+    return max(scores, default=None)
+
+
 def is_new_record(score: int, best: int | None) -> bool:
     """A score of 0 never sets a record."""
     if score <= 0:

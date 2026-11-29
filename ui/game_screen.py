@@ -7,20 +7,31 @@ from countries import game_pool
 from daily import daily_questions
 from game import (
     MODES, answer, flags_shown, is_over, is_won, new_game, new_mixed_game, next_country,
+    starting_lives,
 )
 from i18n import t
 from ui.settings import DAILY, PRACTICE
 from ui.theme import (
-    ANSWER_SIZE, BEST_SIZE, CHOICES_FADE_MS, CONGRATS_SIZE, CONTENT_WIDTH,
-    CORNER_RADIUS, FACE_SIZE, FLAG_HEIGHT, FLAG_OUT_MS, FLAG_PARK_MS, FLAG_SLIDE_MS,
-    FLAG_START_OFFSET, FLAG_WIDTH, FRAME_HEIGHT, FRAME_NAME_SIZE, FRAME_PADDING,
-    FRAME_WIDTH, GAP, HEART_SIZE, HEART_SPACING, LABEL_SIZE, NUMBER_FONT, PROGRESS_SIZE,
-    PULSE_MS, PULSE_SCALE, QUESTION_HEIGHT, QUESTION_SIZE, RESULT_SIZE, SCORE_SIZE,
-    SHAKE_MS, SHAKE_STEPS, choice_style, heart_size, palette,
+    CHOICES_FADE_MS, CONTENT_WIDTH, CORNER_RADIUS, FLAG_HEIGHT, FLAG_OUT_MS, FLAG_PARK_MS,
+    FLAG_SLIDE_MS, FLAG_START_OFFSET, FLAG_WIDTH, FRAME_HEIGHT, FRAME_NAME_SIZE,
+    FRAME_PADDING, GAP, HEART_SIZE, HEART_SPACING, PULSE_MS, PULSE_SCALE, QUESTION_HEIGHT,
+    QUESTION_SIZE, SHAKE_MS, SHAKE_STEPS, heart_size, palette,
 )
-from ui.widgets import ChoiceButton, flag_src, ink_text, screen, styled_button
+from ui.widgets import (
+    ChoiceButton, drop_shadow, flag_src, ink_text, number_text, outline_button, panel,
+    raised_button, screen,
+)
 
 CHOICES_SHOWN = 4
+
+
+def square_size(answers):
+    """The end grid's squares shrink so a long game still fits."""
+    if answers <= 30:
+        return 18
+    if answers <= 80:
+        return 12
+    return 7
 
 
 class GameScreen:
@@ -47,41 +58,42 @@ class GameScreen:
         self._build_end()
 
     def _build_status(self):
-        self.score_number = ft.Text(
-            "0", size=SCORE_SIZE, weight=ft.FontWeight.BOLD, color=palette.on_primary,
-            font_family=NUMBER_FONT,
-        )
+        self.progress_bar = ft.ProgressBar(value=0, expand=True, bar_height=12,
+                                           color=palette.accent, border_radius=999,
+                                           bgcolor=ft.Colors.with_opacity(0.2, palette.text_primary))
         self.hearts = ft.Row(spacing=HEART_SPACING)
-        self.status_bar = ft.Row(
-            width=CONTENT_WIDTH,
-            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+        self.prefetch_image = ft.Image(src="flags/br.png", width=1, height=1, opacity=0)
+        top = ft.Row(
+            spacing=10,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
             controls=[
-                ft.Row(
-                    spacing=10,
-                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                    controls=[
-                        ink_text(t("game.score"), LABEL_SIZE),
-                        ft.Container(
-                            content=self.score_number,
-                            bgcolor=palette.primary,
-                            border=ft.Border.all(2, palette.border),
-                            border_radius=CORNER_RADIUS,
-                            padding=ft.Padding.symmetric(horizontal=12, vertical=0),
-                        ),
-                    ],
-                ),
+                ft.IconButton(ft.Icons.CLOSE, icon_color=palette.text_primary, icon_size=26,
+                              on_click=lambda: self.on_home()),
+                self.progress_bar,
                 self.hearts,
             ],
         )
-        self.best_text = ink_text("", BEST_SIZE, font_family=NUMBER_FONT)
-        self.progress_text = ink_text("", PROGRESS_SIZE, font_family=NUMBER_FONT)
-        self.prefetch_image = ft.Image(src="flags/br.png", width=1, height=1, opacity=0)
-        self.progress_row = ft.Row(
-            width=CONTENT_WIDTH,
+        self.progress_text = number_text("", 15, palette.text_muted)
+        self.score_number = number_text("0", 20, palette.on_primary)
+        second = ft.Row(
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-            controls=[self.best_text, self.prefetch_image, self.progress_text],
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            controls=[
+                self.progress_text,
+                self.prefetch_image,
+                ft.Row(spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                    ink_text(t("game.score"), 17),
+                    ft.Container(
+                        content=self.score_number,
+                        bgcolor=palette.primary,
+                        border=ft.Border.all(2, palette.border),
+                        border_radius=999,
+                        padding=ft.Padding.symmetric(horizontal=12, vertical=2),
+                    ),
+                ]),
+            ],
         )
+        self.status = ft.Column([top, second], spacing=4)
 
     def _build_question(self):
         self.flag_image = ft.Image(
@@ -93,18 +105,18 @@ class GameScreen:
         )
         self.flag_box = ft.Container(
             content=self.flag_image,
-            width=FRAME_WIDTH,
+            width=CONTENT_WIDTH,
             height=FRAME_HEIGHT,
             padding=FRAME_PADDING,
             alignment=ft.Alignment.CENTER,
             bgcolor=palette.surface,
             border=ft.Border.all(3, palette.border),
-            border_radius=8,
+            border_radius=CORNER_RADIUS,
+            shadow=drop_shadow(5),
         )
         self.flag_slide = ft.Animation(FLAG_SLIDE_MS, ft.AnimationCurve.EASE_OUT)
         self.flag_out = ft.Animation(FLAG_OUT_MS, ft.AnimationCurve.EASE_IN)
         self.flag_park = ft.Animation(FLAG_PARK_MS)
-        self.choices_fade = ft.Animation(CHOICES_FADE_MS, ft.AnimationCurve.EASE_IN)
         self.flag_box.animate_offset = self.flag_slide
         self.flag_box.animate_opacity = self.flag_slide
         self.question_text = ink_text(
@@ -115,46 +127,65 @@ class GameScreen:
             content=self.question_text, width=CONTENT_WIDTH, height=QUESTION_HEIGHT,
             alignment=ft.Alignment.CENTER, visible=False,
         )
-        self.choice_buttons = [ChoiceButton(self._choice_handler(i)) for i in range(CHOICES_SHOWN)]
-        self.choices_grid = ft.Column(
-            width=CONTENT_WIDTH,
-            spacing=GAP,
+        self.choice_buttons = [
+            ChoiceButton(i, self._choice_handler(i)) for i in range(CHOICES_SHOWN)
+        ]
+        self.choices = ft.Container(
+            margin=ft.Margin.only(top=16),
             animate_opacity=ft.Animation(CHOICES_FADE_MS, ft.AnimationCurve.EASE_IN),
-            controls=[
-                ft.Row(controls=self.choice_buttons[0:2], spacing=GAP,
-                       alignment=ft.MainAxisAlignment.CENTER),
-                ft.Row(controls=self.choice_buttons[2:4], spacing=GAP,
-                       alignment=ft.MainAxisAlignment.CENTER),
-            ],
+        )
+        self.play_area = ft.Column(
+            spacing=GAP,
+            controls=[self.status, self.flag_box, self.question_box, self.choices],
         )
 
     def _build_end(self):
-        self.end_face = ft.Icon(ft.Icons.SENTIMENT_VERY_SATISFIED, size=FACE_SIZE)
-        self.congrats_text = ink_text(
-            t("game.congrats"), CONGRATS_SIZE, text_align=ft.TextAlign.CENTER
+        self.end_face = ft.Icon(ft.Icons.SENTIMENT_VERY_SATISFIED, size=96)
+        self.congrats_text = ink_text(t("game.congrats"), 26)
+        self.result_text = ink_text("", 44, text_align=ft.TextAlign.CENTER)
+        self.final_score = number_text("", 40)
+        self.end_grid = ft.Row(wrap=True, spacing=4, run_spacing=4,
+                               alignment=ft.MainAxisAlignment.CENTER)
+        self.record_icon = ft.Icon(ft.Icons.EMOJI_EVENTS, size=20)
+        self.record_text = ink_text("", 20)
+        self.record_line = ft.Row(
+            [self.record_icon, self.record_text], tight=True, spacing=4,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
-        self.result_text = ink_text("", RESULT_SIZE, text_align=ft.TextAlign.CENTER)
-        self.score_text = ink_text("", ANSWER_SIZE, text_align=ft.TextAlign.CENTER)
-        self.end_best_text = ink_text("", BEST_SIZE, text_align=ft.TextAlign.CENTER)
-        self.end_box = ft.Container(
-            width=CONTENT_WIDTH,
-            alignment=ft.Alignment.CENTER,
+        summary = panel(ft.Column(
+            spacing=12, horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            controls=[
+                ft.Row([ink_text(t("game.score") + ":", 20), self.final_score], tight=True,
+                       spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                self.end_grid,
+                self.record_line,
+            ],
+        ))
+        summary.width = CONTENT_WIDTH
+        self.review_button = outline_button(t("game.review"), lambda: self.on_review(),
+                                            icon=ft.Icons.REPLAY)
+        self.no_mistakes_text = ink_text(t("game.no_mistakes"), 20, palette.correct,
+                                         text_align=ft.TextAlign.CENTER)
+        self.end_area = ft.Column(
+            expand=True,
             visible=False,
-            content=ft.Column(
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                spacing=8,
-                controls=[
-                    self.end_face, self.congrats_text, self.result_text,
-                    self.score_text, self.end_best_text,
-                ],
-            ),
-        )
-        self.restart_button = styled_button(t("game.play_again"), on_click=self.restart, visible=False)
-        self.review_button = styled_button(
-            t("game.review"), on_click=lambda: self.on_review(), visible=False
-        )
-        self.no_mistakes_text = ink_text(
-            t("game.no_mistakes"), BEST_SIZE, color=palette.correct, visible=False
+            controls=[
+                ft.Column(
+                    expand=True,
+                    spacing=8,
+                    alignment=ft.MainAxisAlignment.CENTER,
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[self.end_face, self.congrats_text, self.result_text,
+                              ft.Container(height=6), summary],
+                ),
+                ft.Column(
+                    spacing=12,
+                    horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+                    controls=[raised_button(t("game.play_again"), self.restart),
+                              self.review_button, self.no_mistakes_text,
+                              ft.Container(height=16)],
+                ),
+            ],
         )
 
     def _choice_handler(self, index):
@@ -163,7 +194,7 @@ class GameScreen:
         return on_click
 
     def start(self, settings):
-        """Start a new game with these settings. "Play again" reuses them."""
+        """"Play again" reuses the settings."""
         self.settings = settings
         self.restart()
 
@@ -193,16 +224,12 @@ class GameScreen:
             )
         self.recorded = False
         next_country(self.game)
-        self.flag_box.visible = True
-        self.choices_grid.visible = True
-        self.end_box.visible = False
-        self.restart_button.visible = False
-        self.review_button.visible = False
-        self.no_mistakes_text.visible = False
+        self.play_area.visible = True
+        self.end_area.visible = False
         self.show_question()
         self.update_status()
         self.flag_box.opacity = 0
-        self.choices_grid.opacity = 0
+        self.choices.opacity = 0
         self.page.run_task(self._enter_question)
 
     async def record(self):
@@ -231,13 +258,11 @@ class GameScreen:
         colorblind = self.preferences.colorblind
         for button, country in zip(self.choice_buttons, game.choices):
             if country == game.current:
-                button.style = choice_style(palette.correct)
-                if colorblind:
-                    button.show_mark(ft.Icons.CHECK)
+                button.paint(palette.correct, ft.Icons.CHECK if colorblind else None)
             elif country == picked:
-                button.style = choice_style(palette.wrong)
-                if colorblind:
-                    button.show_mark(ft.Icons.CLOSE)
+                button.paint(palette.wrong, ft.Icons.CLOSE if colorblind else None)
+            else:
+                button.paint(faded=True)
         self.update_status()
         self.page.update()
         animations = [asyncio.sleep(self.preferences.feedback_seconds)]
@@ -271,7 +296,7 @@ class GameScreen:
         self.flag_box.animate_opacity = self.flag_out
         self.flag_box.offset = ft.Offset(-FLAG_START_OFFSET, 0)
         self.flag_box.opacity = 0
-        self.choices_grid.opacity = 0
+        self.choices.opacity = 0
         self.page.update()
         await asyncio.sleep(FLAG_OUT_MS / 1000)
 
@@ -285,7 +310,7 @@ class GameScreen:
         self.flag_box.animate_opacity = self.flag_slide
         self.flag_box.offset = ft.Offset(0, 0)
         self.flag_box.opacity = 1
-        self.choices_grid.opacity = 1
+        self.choices.opacity = 1
         self.page.update()
 
     async def _pulse(self, button):
@@ -302,22 +327,27 @@ class GameScreen:
             await asyncio.sleep(SHAKE_MS / 1000)
 
     def update_status(self):
-        """The only place that turns score/lives/progress/record into what's on screen."""
         game = self.game
         self.score_number.value = str(game.score)
         if game.lives is None:
             self.hearts.controls = [
-                ft.Icon(ft.Icons.ALL_INCLUSIVE, color=palette.text_primary, size=HEART_SIZE + 8)
+                ft.Icon(ft.Icons.ALL_INCLUSIVE, color=palette.text_primary, size=HEART_SIZE + 6)
             ]
         else:
-            size = heart_size(game.lives)
+            full = starting_lives(self.settings.flag_count)
+            size = heart_size(full)
             self.hearts.controls = [
-                ft.Icon(ft.Icons.FAVORITE, color=palette.heart, size=size)
-                for _ in range(game.lives)
+                ft.Icon(ft.Icons.FAVORITE, color=palette.heart, size=size,
+                        opacity=1 if i < game.lives else 0.2)
+                for i in range(full)
             ]
-        self.progress_text.value = f"{flags_shown(game)}/{game.total}"
+        shown = flags_shown(game)
+        self.progress_bar.value = shown / game.total if game.total else 0
+        text = f"{shown}/{game.total}"
         best = self.store.best(self.settings)
-        self.best_text.value = t("game.best", best=best) if best else ""
+        if best:
+            text += " · " + t("game.best", best=best)
+        self.progress_text.value = text
 
     def show_question(self):
         self.showing_feedback = False
@@ -327,68 +357,63 @@ class GameScreen:
         self.question_box.visible = game.mode == "capitals"
         self.flag_image.src = flag_src(game.current)
         self.frame_name.value = game.current.name
-        if game.remaining and not match:
+        if game.remaining and not match:  # next_country() takes from the end
             self.prefetch_image.src = flag_src(game.remaining[-1])
         self.question_text.value = game.current.name
-        for button, country in zip(self.choice_buttons, game.choices):
+        grid = self.preferences.layout == "grid"
+        buttons = self.choice_buttons[:len(game.choices)]
+        for button, country in zip(buttons, game.choices):
             if match:
-                button.show(flag=flag_src(country))
+                button.show(grid, flag=flag_src(country))
             else:
-                button.show(text=getattr(country, game.answer_field))
-            button.style = choice_style()
-            button.show_mark(None)
-            button.visible = True
-        for button in self.choice_buttons[len(game.choices):]:
-            button.visible = False
+                button.show(grid, text=getattr(country, game.answer_field))
+        if grid:
+            self.choices.content = ft.Column(spacing=GAP, controls=[
+                ft.Row(buttons[i:i + 2], spacing=GAP) for i in range(0, len(buttons), 2)
+            ])
+        else:
+            self.choices.content = ft.Column(buttons, spacing=GAP)
 
     def show_end(self, new_record):
-        self.flag_box.visible = False
-        self.question_box.visible = False
-        self.choices_grid.visible = False
-        self.end_box.visible = True
-        self.restart_button.visible = True
-        had_mistakes = bool(self.game.mistakes)
+        game = self.game
+        self.play_area.visible = False
+        self.end_area.visible = True
+        had_mistakes = bool(game.mistakes)
         self.review_button.visible = had_mistakes
         self.no_mistakes_text.visible = not had_mistakes
-        won = is_won(self.game)
+        won = is_won(game)
         self.end_face.icon = (
             ft.Icons.SENTIMENT_VERY_SATISFIED if won else ft.Icons.SENTIMENT_DISSATISFIED
         )
         self.end_face.color = palette.correct if won else palette.wrong
         self.congrats_text.visible = won
         self.result_text.value = t("game.won") if won else t("game.over")
-        self.score_text.value = t("game.final_score", score=self.game.score)
+        self.final_score.value = str(game.score)
+        size = square_size(len(game.results))
+        self.end_grid.spacing = self.end_grid.run_spacing = max(2, size // 4)
+        self.end_grid.controls = [
+            ft.Container(width=size, height=size, border_radius=max(2, size // 4),
+                         bgcolor=palette.correct if right else palette.wrong)
+            for right in game.results
+        ]
+        best = self.store.best(self.settings)
+        self.record_line.visible = bool(new_record or best)
         if new_record:
-            self.end_best_text.value = t("game.new_record")
-            self.end_best_text.color = palette.correct
-        else:
-            best = self.store.best(self.settings)
-            self.end_best_text.value = t("game.best", best=best) if best else ""
-            self.end_best_text.color = palette.text_primary
+            self.record_text.value = t("game.new_record")
+            self.record_text.color = self.record_icon.color = palette.correct
+        elif best:
+            self.record_text.value = t("game.best", best=best)
+            self.record_text.color = self.record_icon.color = palette.text_primary
 
     def view(self, route):
-        title = t(f"mode.{self.settings.mode}")
         return screen(
             route,
-            [
-                ft.SafeArea(
-                    content=ft.Column(
-                        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                        spacing=GAP,
-                        controls=[
-                            self.status_bar,
-                            self.progress_row,
-                            self.flag_box,
-                            self.question_box,
-                            self.choices_grid,
-                            self.end_box,
-                            self.restart_button,
-                            self.review_button,
-                            self.no_mistakes_text,
-                        ],
-                    )
-                )
-            ],
-            title=title,
-            on_home=self.on_home,
+            [ft.SafeArea(
+                expand=True,
+                content=ft.Container(
+                    width=CONTENT_WIDTH,
+                    padding=ft.Padding.only(top=8),
+                    content=ft.Column([self.play_area, self.end_area], expand=True),
+                ),
+            )],
         )

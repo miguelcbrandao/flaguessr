@@ -1,91 +1,64 @@
-"""Pages: /<mode> (tiers, Quick/Full/Custom), /<mode>/custom (continent), /<mode>/options."""
-
 import flet as ft
 
-from countries import REGION_NAMES, TIERS, DEFAULT_TIERS, game_pool
+from countries import DEFAULT_TIERS, REGION_NAMES, game_pool
 from game import CHOICES_COUNT
 from i18n import t
 from ui.settings import (
-    FLAG_COUNT_OPTIONS, QUICK_COUNT, TIER_NAMES, GameSettings, region_label, tier_label,
+    DEFAULT_COUNT, FLAG_COUNT_OPTIONS, TIER_NAMES, GameSettings, region_label, tier_label,
 )
-from ui.theme import (
-    BUTTON_TEXT_SIZE, CARD_HEIGHT, COUNT_BUTTON_WIDTH, GAP, HALF_BUTTON_WIDTH,
-    HINT_SIZE, LABEL_SIZE, NUMBER_FONT, RECORD_LABEL_SPACING, RECORD_LABEL_WIDTH,
-    SETUP_GAP, SUBTITLE_SIZE, THIRD_BUTTON_WIDTH, TROPHY_SIZE, button_style, palette,
+from ui.theme import GAP, HINT_SIZE, NUMBER_FONT, palette
+from ui.widgets import (
+    chip, chip_colors, ink_text, number_text, raised_button, screen, section_title,
 )
-from ui.widgets import ink_text, option_button, screen, styled_button
+
+REGIONS = [None, *REGION_NAMES]
 
 
 class SetupScreen:
-
-    def __init__(self, mode, countries, store, navigate, on_start, on_home):
+    def __init__(self, mode, countries, store, on_start):
         self.mode = mode
-        self.title = t(f"mode.{mode}")
-        self.noun = t(f"noun.{mode}")
-        self.count_question = t(f"count_question.{mode}")
         self.countries = countries
         self.store = store
-        self.navigate = navigate
         self.on_start = on_start
-        self.on_home = on_home
+        self.noun = t(f"noun.{mode}")
         self.tiers = set(DEFAULT_TIERS)
         self.region = None
         self.unlimited_lives = False
-        self.custom = False
+        self.count = DEFAULT_COUNT
 
-        self.tier_buttons = self._tier_row_buttons()
-
-        self.custom_tier_buttons = self._tier_row_buttons()
-        self.cards = {}
-        self.card_counts = {}
-        for region in [*REGION_NAMES, None]:
-            self.cards[region] = self._card(region)
-
-        self.summary_text = ink_text("", LABEL_SIZE)
-        self.lives_button = styled_button(
-            "", on_click=self._lives_handler(False), width=HALF_BUTTON_WIDTH,
-            icon=ft.Icons.FAVORITE,
-        )
-        self.lives_button.content.color = palette.heart
-        self.no_lives_button = styled_button(
-            "", on_click=self._lives_handler(True), width=HALF_BUTTON_WIDTH,
-            icon=ft.Icons.ALL_INCLUSIVE,
-        )
-        self.record_labels = {}
-        self.count_rows = {count: self._count_row(count) for count in FLAG_COUNT_OPTIONS}
-
-        self._paint_tiers()
-        self.pick_lives(False)
-
-    def _tier_row_buttons(self):
-        return {
-            tier: option_button(tier_label(tier), self._tier_handler(tier), THIRD_BUTTON_WIDTH)
-            for tier in TIER_NAMES
+        self.tier_chips = {tier: chip(self._handler(self.toggle_tier, tier)) for tier in TIER_NAMES}
+        self.region_cards = {
+            region: chip(self._handler(self.pick_region, region), height=54, radius=12)
+            for region in REGIONS
         }
-
-    def _tier_row(self, buttons):
-        return ft.Row(
-            controls=list(buttons.values()), spacing=GAP, alignment=ft.MainAxisAlignment.CENTER
+        self.lives_chips = {
+            unlimited: chip(self._handler(self.pick_lives, unlimited), radius=0)
+            for unlimited in (False, True)
+        }
+        self.count_chips = {
+            count: chip(self._handler(self.pick_count, count), radius=12)
+            for count in FLAG_COUNT_OPTIONS
+        }
+        self.summary = ink_text("", HINT_SIZE, font_family=NUMBER_FONT)
+        self.record = number_text("", HINT_SIZE, bold=False)
+        self.trophy = ft.Row(
+            spacing=3, vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            controls=[ft.Icon(ft.Icons.EMOJI_EVENTS, size=16, color=palette.text_primary),
+                      self.record],
         )
+        self.paint()
 
-    # Factories, not `lambda t=tier:`: Flet would pass the click event into t.
-    def _tier_handler(self, tier):
-        return lambda: self.toggle_tier(tier)
+    # Factories, not `lambda v=value:`: Flet would pass the click event into v.
+    def _handler(self, method, value):
+        return lambda: method(value)
 
-    def _region_handler(self, region):
-        return lambda: self.pick_region(region)
-
-    def _lives_handler(self, unlimited):
-        return lambda: self.pick_lives(unlimited)
-
-    def _start_handler(self, count):
-        return lambda: self.on_start(self.settings(count))
-
-    def settings(self, count):
-        """The Custom game the player gets by tapping `count` with the current choices."""
+    def settings(self):
         return GameSettings(
-            self.mode, frozenset(self.tiers), count, self.unlimited_lives, self.region
+            self.mode, frozenset(self.tiers), self.count, self.unlimited_lives, self.region
         )
+
+    def pool_size(self, region):
+        return len(game_pool(self.countries, self.tiers, region))
 
     def toggle_tier(self, tier):
         if tier in self.tiers:
@@ -94,157 +67,116 @@ class SetupScreen:
             self.tiers.remove(tier)
         else:
             self.tiers.add(tier)
-        self._paint_tiers()
-
-    def _paint_tiers(self):
-        for buttons in (self.tier_buttons, self.custom_tier_buttons):
-            for tier, button in buttons.items():
-                button.opacity = 1 if tier in self.tiers else palette.faded
-        for region, button in self.cards.items():
-            size = len(game_pool(self.countries, self.tiers, region))
-            self.card_counts[region].value = t("setup.card_count", count=size, noun=self.noun)
-            button.disabled = size < CHOICES_COUNT
-
-    def play_quick(self):
-        self.custom = False
-        self.on_start(GameSettings(self.mode, frozenset(self.tiers), QUICK_COUNT, False))
-
-    def play_full(self):
-        self.custom = False
-        self.on_start(GameSettings(self.mode, frozenset(self.tiers), None, False))
-
-    def open_custom(self):
-        self.custom = True
-        self.navigate(f"/{self.mode}/custom")
-
-    def _card(self, region):
-        count = ft.Text("", size=HINT_SIZE, font_family=NUMBER_FONT)
-        self.card_counts[region] = count
-        return ft.Button(
-            content=ft.Column(
-                spacing=2,
-                alignment=ft.MainAxisAlignment.CENTER,
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                controls=[
-                    ft.Text(region_label(region), size=BUTTON_TEXT_SIZE,
-                            weight=ft.FontWeight.BOLD),
-                    count,
-                ],
-            ),
-            width=HALF_BUTTON_WIDTH,
-            height=CARD_HEIGHT,
-            on_click=self._region_handler(region),
-            style=button_style(palette.elevated if region is None else None),
-        )
+        if self.pool_size(self.region) < CHOICES_COUNT:
+            self.region = None
+        self.paint()
 
     def pick_region(self, region):
         self.region = region
-        self.summary_text.value = self.settings(None).label
-        self._show_counts()
-        self.refresh_records()
-        self.navigate(f"/{self.mode}/options")
-
-    def _show_counts(self):
-        size = len(game_pool(self.countries, self.tiers, self.region))
-        for count, row in self.count_rows.items():
-            row.visible = count is None or count < size
+        self.paint()
 
     def pick_lives(self, unlimited):
         self.unlimited_lives = unlimited
-        self.lives_button.opacity = palette.faded if unlimited else 1
-        self.no_lives_button.opacity = 1 if unlimited else palette.faded
-        self.refresh_records()
+        self.paint()
+
+    def pick_count(self, count):
+        self.count = count
+        self.paint()
+
+    def play(self):
+        self.on_start(self.settings())
 
     def refresh_records(self):
-        """Show, beside each count button, the record for the choices now selected."""
-        for count, label in self.record_labels.items():
-            best = self.store.best(self.settings(count))
-            label.visible = bool(best)
-            label.controls[1].value = str(best) if best else ""
+        best = self.store.best(self.settings())
+        self.trophy.visible = bool(best)
+        self.record.value = str(best) if best else ""
 
-    def _count_row(self, count):
-        button = styled_button(
-            t(f"count_all.{self.mode}") if count is None else str(count),
-            on_click=self._start_handler(count),
-            width=COUNT_BUTTON_WIDTH,
-        )
-        label = ft.Row(
-            spacing=4,
-            visible=False,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            controls=[
-                ft.Icon(ft.Icons.EMOJI_EVENTS, size=TROPHY_SIZE, color=palette.text_primary),
-                ink_text("", TROPHY_SIZE, font_family=NUMBER_FONT),
-            ],
-        )
-        self.record_labels[count] = label
-        return ft.Row(
-            alignment=ft.MainAxisAlignment.CENTER,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            spacing=RECORD_LABEL_SPACING,
-            controls=[
-                ft.Container(width=RECORD_LABEL_WIDTH),
-                button,
-                ft.Container(width=RECORD_LABEL_WIDTH, content=label),
-            ],
-        )
+    def paint(self):
+        for tier, control in self.tier_chips.items():
+            picked = tier in self.tiers
+            fill, color = chip_colors(picked)
+            control.bgcolor = fill
+            control.content = ft.Row(
+                spacing=4, alignment=ft.MainAxisAlignment.CENTER,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=[ft.Icon(ft.Icons.CHECK, size=16, color=color, visible=picked),
+                          ink_text(tier_label(tier), 18, color)],
+            )
+        for region, card in self.region_cards.items():
+            size = self.pool_size(region)
+            fill, color = chip_colors(region == self.region)
+            card.bgcolor = fill
+            card.disabled = size < CHOICES_COUNT
+            card.opacity = palette.faded if card.disabled else 1
+            card.content = ft.Column(
+                spacing=0, alignment=ft.MainAxisAlignment.CENTER,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=[ink_text(region_label(region), 18, color),
+                          number_text(t("setup.card_count", count=size, noun=self.noun), 12,
+                                      color, bold=False)],
+            )
+        for unlimited, control in self.lives_chips.items():
+            picked = unlimited == self.unlimited_lives
+            fill, color = chip_colors(picked)
+            control.bgcolor = fill
+            control.border = None
+            icon = ft.Icons.ALL_INCLUSIVE if unlimited else ft.Icons.FAVORITE
+            if not unlimited:
+                color = palette.heart
+            control.content = ft.Icon(icon, size=24, color=color)
+        size = self.pool_size(self.region)
+        if self.count is not None and self.count >= size:
+            self.count = None
+        for count, control in self.count_chips.items():
+            fill, color = chip_colors(count == self.count)
+            control.bgcolor = fill
+            control.disabled = count is not None and count >= size
+            control.opacity = palette.faded if control.disabled else 1
+            label = t(f"count_all.{self.mode}") if count is None else str(count)
+            control.content = number_text(label, 17, color)
+        tiers = " · ".join(tier_label(tier) for tier in sorted(self.tiers))
+        self.summary.value = f"{tiers} — {region_label(self.region)}"
+        self.refresh_records()
 
     def view(self):
-        """Page 1: which difficulties, and how to play."""
+        regions = list(self.region_cards.values())
+        lives = ft.Container(
+            height=44,
+            border=ft.Border.all(2, palette.border),
+            border_radius=999,
+            clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+            content=ft.Row(list(self.lives_chips.values()), spacing=0),
+        )
+        body = ft.Column(
+            expand=True,
+            spacing=10,
+            scroll=ft.ScrollMode.AUTO,
+            controls=[
+                section_title(t("setup.difficulty")),
+                ft.Row(list(self.tier_chips.values()), spacing=8),
+                ft.Container(height=8),
+                section_title(t("setup.continent")),
+                *[ft.Row(regions[i:i + 2], spacing=8) for i in range(0, len(regions), 2)],
+                ft.Container(height=8),
+                section_title(t("setup.lives")),
+                lives,
+                ft.Container(height=8),
+                section_title(t(f"count_question.{self.mode}")),
+                ft.Row(list(self.count_chips.values()), spacing=8),
+            ],
+        )
+        footer = ft.Column(
+            spacing=10,
+            controls=[
+                ft.Row([self.summary, self.trophy],
+                       alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+                raised_button(t("setup.play"), self.play, height=58, size=26),
+            ],
+        )
         return screen(
             f"/{self.mode}",
-            [
-                ink_text(t("setup.difficulty"), SUBTITLE_SIZE),
-                self._tier_row(self.tier_buttons),
-                ink_text(t("setup.how_to_play"), SUBTITLE_SIZE),
-                styled_button(t("setup.quick"), on_click=self.play_quick),
-                styled_button(t("setup.full"), on_click=self.play_full),
-                styled_button(t("setup.custom"), on_click=self.open_custom),
-            ],
-            title=self.title,
-            on_home=self.on_home,
-            vertical_alignment=ft.MainAxisAlignment.CENTER,
-            spacing=SETUP_GAP,
-        )
-
-    def custom_view(self):
-        """Page 2 (Custom): which continent."""
-        cards = list(self.cards.values())
-        return screen(
-            f"/{self.mode}/custom",
-            [
-                ink_text(t("setup.difficulty"), SUBTITLE_SIZE),
-                self._tier_row(self.custom_tier_buttons),
-                ink_text(t("setup.continent"), SUBTITLE_SIZE),
-                *[
-                    ft.Row(controls=cards[i:i + 2], spacing=GAP,
-                           alignment=ft.MainAxisAlignment.CENTER)
-                    for i in range(0, len(cards), 2)
-                ],
-            ],
-            title=self.title,
-            on_home=self.on_home,
-            vertical_alignment=ft.MainAxisAlignment.CENTER,
-            spacing=SETUP_GAP,
-        )
-
-    def options_view(self):
-        """Page 3 (Custom): how to play, and how many."""
-        return screen(
-            f"/{self.mode}/options",
-            [
-                self.summary_text,
-                ink_text(t("setup.lives"), SUBTITLE_SIZE),
-                ft.Row(
-                    controls=[self.lives_button, self.no_lives_button],
-                    spacing=GAP,
-                    alignment=ft.MainAxisAlignment.CENTER,
-                ),
-                ink_text(self.count_question, SUBTITLE_SIZE),
-                *self.count_rows.values(),
-            ],
-            title=self.title,
-            on_home=self.on_home,
-            vertical_alignment=ft.MainAxisAlignment.CENTER,
-            spacing=SETUP_GAP,
+            [ft.Container(width=332, expand=True,
+                          padding=ft.Padding.only(bottom=26),
+                          content=ft.Column([body, footer], expand=True, spacing=GAP))],
+            title=t(f"mode.{self.mode}"),
         )

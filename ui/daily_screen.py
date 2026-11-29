@@ -2,79 +2,96 @@ from datetime import date
 
 import flet as ft
 
-from daily import MAX_SCORE, QUESTIONS, grid
+from daily import MAX_SCORE, QUESTIONS, grid, week
 from i18n import t
-from ui.theme import (
-    BEST_SIZE, HINT_SIZE, LABEL_SIZE, NUMBER_FONT, SCORE_SIZE, SETUP_GAP, SUBTITLE_SIZE,
-    palette,
-)
-from ui.widgets import ink_text, styled_button
+from ui.theme import HINT_SIZE, palette
+from ui.widgets import ink_text, number_text, panel, raised_button
 
-SQUARE_SIZE = 18
-FLAME_SIZE = 40
+DAY_BOX = 28
+SQUARE_SIZE = 14
 
 
-class DailyPanel:
+class DailyCard:
     def __init__(self, daily, on_play):
         self.daily = daily
         self.on_play = on_play
         self.share = ft.Share()
         self.clipboard = ft.Clipboard()
-        self.copied = ink_text(t("daily.copied"), HINT_SIZE, visible=False)
+        self.copied = ink_text(t("daily.copied"), HINT_SIZE, palette.on_primary, visible=False)
 
     def control(self):
         """Built fresh every time the home is shown: the day may have changed."""
         today = date.today()
         daily = self.daily
-        controls = [
-            ink_text(t("daily.title"), SUBTITLE_SIZE),
-            ink_text(today.strftime("%d/%m/%Y"), LABEL_SIZE),
-            ft.Row(
-                alignment=ft.MainAxisAlignment.CENTER,
-                vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                controls=[
-                    ft.Icon(ft.Icons.LOCAL_FIRE_DEPARTMENT, size=FLAME_SIZE,
-                            color=palette.accent),
-                    ink_text(str(daily.shown_streak(today)), SCORE_SIZE, font_family=NUMBER_FONT),
-                ],
-            ),
-            ink_text(t("daily.streak"), LABEL_SIZE),
-        ]
-        if daily.best:
-            controls.append(ink_text(t("game.best", best=daily.best), BEST_SIZE,
-                                     font_family=NUMBER_FONT))
+        light = palette.on_primary
+        muted = ft.Colors.with_opacity(0.75, light)
+        header = ft.Row(
+            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            vertical_alignment=ft.CrossAxisAlignment.START,
+            controls=[
+                ft.Column(spacing=2, controls=[
+                    ink_text(t("daily.title"), 24, light),
+                    number_text(today.strftime("%d/%m/%Y"), 14, muted, bold=False),
+                ]),
+                ft.Row(spacing=2, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                    ft.Icon(ft.Icons.LOCAL_FIRE_DEPARTMENT, size=30, color=palette.gold),
+                    number_text(str(daily.shown_streak(today)), 26, light),
+                ]),
+            ],
+        )
+        controls = [header, self._week(today, muted)]
         if daily.played(today):
             controls += [
-                ink_text(t("daily.today", score=daily.score, max=MAX_SCORE), LABEL_SIZE,
-                         font_family=NUMBER_FONT),
-                self._grid(daily.results),
-                styled_button(t("daily.share"), on_click=self.share_result),
-                self.copied,
-                ft.TextButton(
-                    content=ink_text(t("game.play_again"), HINT_SIZE),
-                    on_click=lambda: self.on_play(),
+                ft.Row(
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[
+                        number_text(t("daily.today", score=daily.score, max=MAX_SCORE), 18, light),
+                        ft.IconButton(ft.Icons.SHARE, icon_color=palette.gold,
+                                      tooltip=t("daily.share"), on_click=self.share_result),
+                    ],
                 ),
+                self._grid(daily.results),
+                self.copied,
+                ft.TextButton(content=ink_text(t("game.play_again"), 18, light),
+                              on_click=lambda: self.on_play()),
             ]
         else:
-            controls += [
-                styled_button(t("daily.play"), on_click=lambda: self.on_play()),
-            ]
+            controls.append(raised_button(
+                t("daily.play"), lambda: self.on_play(), fill=palette.gold,
+                color=palette.on_gold, height=48, size=22, bold=True, radius=12, shadow=False,
+            ))
         self.copied.visible = False
-        return ft.Container(
-            alignment=ft.Alignment.CENTER,
-            content=ft.Column(
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                alignment=ft.MainAxisAlignment.CENTER,
-                spacing=SETUP_GAP,
-                controls=controls,
-            ),
-        )
+        return panel(ft.Column(spacing=14, controls=controls), fill=palette.elevated)
+
+    def _week(self, today, muted):
+        played = self.daily.days
+        boxes = []
+        for letter, day in zip(t("daily.week"), week(today)):
+            if day in played:
+                fill, icon = palette.correct, ft.Icons.CHECK
+            elif day == today:
+                fill, icon = palette.gold, None
+            else:
+                fill, icon = None, None
+            boxes.append(ft.Column(
+                expand=True, spacing=4, horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=[
+                    number_text(letter, 12, muted, bold=False),
+                    ft.Container(
+                        width=DAY_BOX, height=DAY_BOX, border_radius=8, bgcolor=fill,
+                        border=ft.Border.all(1.5, palette.primary),
+                        alignment=ft.Alignment.CENTER,
+                        content=ft.Icon(icon, size=16, color=palette.on_primary) if icon else None,
+                    ),
+                ],
+            ))
+        return ft.Row(boxes, spacing=4)
 
     def _grid(self, results):
         colors = [palette.correct if right else palette.wrong for right in results]
-        colors += [palette.border] * (QUESTIONS - len(results))
+        colors += [palette.primary] * (QUESTIONS - len(results))
         return ft.Row(
-            alignment=ft.MainAxisAlignment.CENTER,
             spacing=3,
             controls=[
                 ft.Container(width=SQUARE_SIZE, height=SQUARE_SIZE, bgcolor=color,

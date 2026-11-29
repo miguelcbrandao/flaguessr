@@ -1,31 +1,26 @@
 import flet as ft
 
 from countries import REGION_NAMES
+from game import MODES
 from i18n import t
 from progress import region_progress
-from game import MODES
 from ui.settings import region_label
-from ui.theme import (
-    CONTENT_WIDTH, CORNER_RADIUS, GAP, LABEL_SIZE, NUMBER_FONT, SETUP_GAP,
-    THIRD_BUTTON_WIDTH, palette,
-)
-from ui.widgets import ink_text, option_button, screen
+from ui.theme import CHIP_OPACITY, CONTENT_WIDTH, palette
+from ui.widgets import chip, chip_colors, ink_text, number_text, panel, screen
 
-WORLD_SIZE = 26
+RING_SIZE = 86
 BAR_HEIGHT = 8
 
 
 class ProgressScreen:
-    def __init__(self, progress, pools, on_home):
+    def __init__(self, progress, pools):
         self.progress = progress
         self.pools = pools
-        self.on_home = on_home
         self.mode = "flags"
-        self.mode_buttons = {
-            mode: option_button(t(f"mode.{mode}"), self._mode_handler(mode), THIRD_BUTTON_WIDTH)
-            for mode in MODES
-        }
-        self.rows = ft.Column(spacing=SETUP_GAP, width=CONTENT_WIDTH)
+        self.mode_chips = {mode: chip(self._mode_handler(mode), height=None, radius=0)
+                           for mode in MODES}
+        self.world = ft.Container()
+        self.rows = ft.Column(spacing=10)
 
     def _mode_handler(self, mode):
         def on_click():
@@ -34,56 +29,68 @@ class ProgressScreen:
         return on_click
 
     def refresh(self):
-        for mode, button in self.mode_buttons.items():
-            button.opacity = 1 if mode == self.mode else palette.faded
+        for mode, control in self.mode_chips.items():
+            fill, color = chip_colors(mode == self.mode)
+            control.bgcolor = fill if mode == self.mode else None
+            control.border = None
+            control.content = ink_text(t(f"mode.{mode}"), 16, color)
         counts = region_progress(self.pools[self.mode], self.progress.known(self.mode))
-        self.rows.controls = [
-            self._row(region_label(region), *counts[region], big=region is None)
-            for region in [None, *REGION_NAMES]
-        ]
+        self.world.content = self._world(*counts[None])
+        self.rows.controls = [self._row(region_label(r), *counts[r]) for r in REGION_NAMES]
 
-    def _row(self, name, known, total, big=False):
-        size = WORLD_SIZE if big else LABEL_SIZE
+    def _world(self, known, total):
+        share = known / total if total else 0
+        light = palette.on_primary
+        ring = ft.Stack(
+            width=RING_SIZE, height=RING_SIZE, alignment=ft.Alignment.CENTER,
+            controls=[
+                ft.ProgressRing(value=share, width=RING_SIZE, height=RING_SIZE,
+                                stroke_width=11, color=palette.gold, bgcolor=palette.primary),
+                number_text(f"{round(share * 100)}%", 20, light),
+            ],
+        )
+        return panel(
+            ft.Row(spacing=18, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                ring,
+                ft.Column(spacing=0, controls=[
+                    ink_text(region_label(None), 26, light),
+                    number_text(f"{known}/{total}", 15,
+                                ft.Colors.with_opacity(0.8, light), bold=False),
+                ]),
+            ]),
+            fill=palette.elevated, shadow_depth=0,
+        )
+
+    def _row(self, name, known, total):
         share = known / total if total else 0
         return ft.Container(
-            bgcolor=ft.Colors.with_opacity(0.55, palette.surface),
-            border=ft.Border.all(2 if big else 1, palette.border),
-            border_radius=CORNER_RADIUS,
-            padding=12,
-            content=ft.Column(
-                spacing=6,
-                controls=[
-                    ft.Row(
-                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                        controls=[
-                            ink_text(name, size),
-                            ink_text(f"{known}/{total}  {round(share * 100)}%", size,
-                                     font_family=NUMBER_FONT),
-                        ],
-                    ),
-                    ft.ProgressBar(
-                        value=share, color=palette.accent, bar_height=BAR_HEIGHT,
-                        bgcolor=ft.Colors.with_opacity(0.3, palette.border),
-                        border_radius=BAR_HEIGHT // 2,
-                    ),
-                ],
-            ),
+            bgcolor=ft.Colors.with_opacity(CHIP_OPACITY, palette.surface),
+            border=ft.Border.all(1.5, palette.border),
+            border_radius=12,
+            padding=ft.Padding.symmetric(horizontal=14, vertical=10),
+            content=ft.Column(spacing=6, controls=[
+                ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[
+                    ink_text(name, 19),
+                    number_text(f"{known}/{total}  {round(share * 100)}%", 14, bold=False),
+                ]),
+                ft.ProgressBar(value=share, color=palette.accent, bar_height=BAR_HEIGHT,
+                               bgcolor=ft.Colors.with_opacity(0.2, palette.text_primary),
+                               border_radius=BAR_HEIGHT // 2),
+            ]),
         )
 
     def view(self):
         self.refresh()
+        modes = ft.Container(
+            height=42,
+            border=ft.Border.all(2, palette.border),
+            border_radius=999,
+            clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+            content=ft.Row(list(self.mode_chips.values()), spacing=0),
+        )
         return screen(
             "/progress",
-            [
-                ft.Row(
-                    controls=list(self.mode_buttons.values()),
-                    spacing=GAP,
-                    alignment=ft.MainAxisAlignment.CENTER,
-                ),
-                self.rows,
-            ],
+            [ft.Column(width=CONTENT_WIDTH, expand=True, spacing=14, scroll=ft.ScrollMode.AUTO,
+                       controls=[modes, self.world, self.rows])],
             title=t("progress.title"),
-            on_home=self.on_home,
-            vertical_alignment=ft.MainAxisAlignment.CENTER,
-            spacing=SETUP_GAP * 2,
         )

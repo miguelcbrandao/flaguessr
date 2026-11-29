@@ -7,9 +7,9 @@ from records import record_key
 
 PRACTICE = "practice"
 DAILY = "daily"
-FLAG_COUNT_OPTIONS = [10, 25, 50, 100, None]
+FLAG_COUNT_OPTIONS = [10, 20, 50, None]
 TIER_NAMES = {1: "easy", 2: "medium", 3: "hard"}
-QUICK_COUNT = 10
+DEFAULT_COUNT = 10
 
 
 @dataclass(frozen=True)
