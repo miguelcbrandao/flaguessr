@@ -1,7 +1,8 @@
 """Flaguessr: starts the app and moves between screens.
 
-Routes: "/" home, "/settings", "/<mode>" a mode's setup screen,
-"/<mode>/game" its game, "/<mode>/review" the end-of-game mistakes review.
+Routes: "/" home, "/settings", "/<mode>" a mode's setup (which countries),
+"/<mode>/options" its second setup page (lives, how many), "/<mode>/game" its game,
+"/<mode>/review" the end-of-game mistakes review.
 Each screen lives in its own module under ui/.
 """
 
@@ -33,12 +34,19 @@ async def main(page: ft.Page):
         game_screen.start(settings)
         page.navigate(f"/{settings.mode}/game")
 
+    def options_opener(mode):
+        # Zero-argument: what page 1 of a mode's setup calls to open page 2.
+        return lambda: page.navigate(f"/{mode}/options")
+
     home = HomeScreen(page.navigate)
     setups = {
-        "flags": SetupScreen("flags", "Flags", "How many flags?", store, start_game, go_home),
-        "capitals": SetupScreen(
-            "capitals", "Capitals", "How many countries?", store, start_game, go_home
-        ),
+        mode: SetupScreen(
+            mode, title, question, store, options_opener(mode), start_game, go_home
+        )
+        for mode, title, question in [
+            ("flags", "Flags", "How many flags?"),
+            ("capitals", "Capitals", "How many countries?"),
+        ]
     }
     # Capitals mode only asks about countries that have a capital.
     def open_review():
@@ -69,7 +77,8 @@ async def main(page: ft.Page):
         shown_route = page.route
 
         # Rebuild the stack of screens to match the route: home at the bottom, then
-        # the mode's setup screen, then its game. Back gestures pop them in order.
+        # the mode's two setup pages, then its game and review. Back gestures pop
+        # them in that order.
         page.views.clear()
         page.views.append(home.view())
         if page.route == "/settings":
@@ -77,6 +86,8 @@ async def main(page: ft.Page):
         for mode, setup in setups.items():
             if page.route.startswith(f"/{mode}"):
                 page.views.append(setup.view())
+            if page.route in (f"/{mode}/options", f"/{mode}/game", f"/{mode}/review"):
+                page.views.append(setup.options_view())
         if page.route in game_routes | review_routes:
             mode = game_screen.settings.mode
             page.views.append(game_screen.view(f"/{mode}/game"))
