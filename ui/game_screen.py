@@ -19,7 +19,7 @@ from ui.theme import (
     SHAKE_STEPS, fit_size, heart_size, is_modern, palette,
 )
 from ui.widgets import (
-    ChoiceButton, drop_shadow, flag_src, highlight_gradient, ink_text, number_text,
+    ChoiceButton, drop_shadow, flag_src, go_back, highlight_gradient, ink_text, number_text,
     outline_button, panel, raised_button, screen, top_icon_button,
 )
 
@@ -197,10 +197,16 @@ class GameScreen:
                                             icon=ft.Icons.REPLAY)
         self.no_mistakes_text = ink_text(t("game.no_mistakes"), 20, palette.correct,
                                          text_align=ft.TextAlign.CENTER)
+        end_top = ft.Row(
+            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            controls=[top_icon_button(ft.Icons.ARROW_BACK, go_back),
+                      top_icon_button(ft.Icons.HOME_ROUNDED, lambda: self.on_home())],
+        )
         self.end_area = ft.Column(
             expand=True,
             visible=False,
             controls=[
+                end_top,
                 ft.Column(
                     expand=True,
                     spacing=8,
