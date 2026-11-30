@@ -4,10 +4,14 @@ from pathlib import Path
 
 import pytest
 
-from i18n import DEFAULT_LANGUAGE, read
-from countries import REGION_NAMES
+from i18n import DEFAULT_LANGUAGE, LANGUAGES, read
+from countries import REGION_NAMES, load_countries, with_capitals
 from game import MODES
-from ui.theme import DEFAULT_THEME, THEMES, Palette, palette, set_theme, style_of, theme_for
+from ui.theme import (
+    CHAR_WIDTH, CHOICE_MAX_LINES, CHOICE_MIN_SIZE, DEFAULT_THEME, GRID_CHOICE_MIN_SIZE, THEMES,
+    Palette, fit_size, palette, set_theme, style_of, theme_for, wrapped_lines,
+)
+from ui.widgets import GRID_LABEL_WIDTH, LIST_LABEL_WIDTH
 
 ASSETS = Path(__file__).parent / "assets"
 
@@ -61,3 +65,28 @@ def test_old_saved_theme_names_still_work():
 def test_every_style_has_both_brightnesses():
     from ui.theme import BRIGHTNESSES, STYLES
     assert set(THEMES) == {theme_for(s, b) for s in STYLES for b in BRIGHTNESSES}
+
+
+def test_a_short_name_keeps_the_full_size():
+    assert fit_size("Brazil", 140, 2, 18, 15) == 18
+
+
+def test_a_long_name_shrinks_but_never_below_the_minimum():
+    assert fit_size("Heard & McDonald Islands", 140, 2, 18, 12) == 16
+    assert fit_size("A very very long name that cannot fit anywhere at all", 140, 2, 18, 15) == 15
+
+
+def test_a_word_longer_than_a_line_breaks_inside():
+    assert wrapped_lines("Jayawardenepura", 10) == 2
+    assert wrapped_lines("Sri Jayawardenepura Kotte", 30) == 1
+
+
+@pytest.mark.parametrize("language", list(LANGUAGES))
+def test_every_answer_fits_its_button_at_the_minimum_size(language):
+    countries = load_countries(language)
+    texts = [c.name for c in countries] + [c.capital for c in with_capitals(countries)]
+    for width, size in ((GRID_LABEL_WIDTH, GRID_CHOICE_MIN_SIZE),
+                        (LIST_LABEL_WIDTH, CHOICE_MIN_SIZE)):
+        line_chars = int(width / (CHAR_WIDTH * size))
+        for text in texts:
+            assert wrapped_lines(text, line_chars) <= CHOICE_MAX_LINES, text

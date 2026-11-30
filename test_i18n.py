@@ -104,7 +104,7 @@ def test_places_without_a_capital_stay_without_one():
     assert portuguese["AQ"].capital is None
 
 
-@pytest.mark.parametrize("code", OTHER_LANGUAGES)
+@pytest.mark.parametrize("code", list(LANGUAGES))
 def test_no_two_countries_share_a_name(code):
     names = [c.name for c in load_countries(code)]
     assert len(names) == len(set(names))

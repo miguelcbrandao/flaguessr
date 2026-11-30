@@ -12,10 +12,11 @@ from game import (
 from i18n import t
 from ui.settings import DAILY, PRACTICE
 from ui.theme import (
-    CHOICES_FADE_MS, CONTENT_WIDTH, CORNER_RADIUS, FLAG_HEIGHT, FLAG_OUT_MS, FLAG_PARK_MS,
-    FLAG_SLIDE_MS, FLAG_START_OFFSET, FLAG_WIDTH, FRAME_HEIGHT, FRAME_NAME_SIZE,
-    FRAME_PADDING, GAP, HEART_SIZE, HEART_SPACING, PULSE_MS, PULSE_SCALE, QUESTION_HEIGHT,
-    QUESTION_SIZE, SHAKE_MS, SHAKE_STEPS, heart_size, is_modern, palette,
+    CHOICE_MIN_SIZE, CHOICE_TEXT_SIZE, CHOICES_FADE_MS, CONTENT_WIDTH, CORNER_RADIUS,
+    FLAG_HEIGHT, FLAG_OUT_MS, FLAG_PARK_MS, FLAG_SLIDE_MS, FLAG_START_OFFSET, FLAG_WIDTH,
+    FRAME_HEIGHT, FRAME_NAME_SIZE, FRAME_NAME_LINES, FRAME_PADDING, GAP, HEART_SIZE,
+    HEART_SPACING, PULSE_MS, PULSE_SCALE, QUESTION_HEIGHT, QUESTION_SIZE, SHAKE_MS,
+    SHAKE_STEPS, fit_size, heart_size, is_modern, palette,
 )
 from ui.widgets import (
     ChoiceButton, drop_shadow, flag_src, highlight_gradient, ink_text, number_text,
@@ -119,7 +120,7 @@ class GameScreen:
             src="flags/br.png", width=FLAG_WIDTH, height=FLAG_HEIGHT, fit=ft.BoxFit.CONTAIN
         )
         self.frame_name = ink_text(
-            "", FRAME_NAME_SIZE, text_align=ft.TextAlign.CENTER, max_lines=3,
+            "", FRAME_NAME_SIZE, text_align=ft.TextAlign.CENTER, max_lines=FRAME_NAME_LINES,
             overflow=ft.TextOverflow.ELLIPSIS,
         )
         self.flag_box = ft.Container(
@@ -392,9 +393,13 @@ class GameScreen:
         self.question_box.visible = game.mode == "capitals"
         self.flag_image.src = flag_src(game.current)
         self.frame_name.value = game.current.name
+        self.frame_name.size = fit_size(game.current.name, FLAG_WIDTH, FRAME_NAME_LINES,
+                                        FRAME_NAME_SIZE, CHOICE_TEXT_SIZE)
         if game.remaining and not match:  # next_country() takes from the end
             self.prefetch_image.src = flag_src(game.remaining[-1])
         self.question_text.value = game.current.name
+        self.question_text.size = fit_size(game.current.name, CONTENT_WIDTH, 2, QUESTION_SIZE,
+                                           CHOICE_MIN_SIZE)
         grid = self.preferences.layout == "grid"
         buttons = self.choice_buttons[:len(game.choices)]
         for button, country in zip(buttons, game.choices):

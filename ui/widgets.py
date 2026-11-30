@@ -5,13 +5,16 @@ import flet as ft
 
 from ui.theme import (
     BUTTON_HEIGHT, BUTTON_ICON_SIZE, BUTTON_TEXT_SIZE, BUTTON_WIDTH, CHIP_OPACITY,
-    CHOICE_MARK_SIZE, CHOICE_MAX_LINES, CHOICE_TEXT_SIZE, CONTENT_WIDTH, CORNER_RADIUS,
-    GRID_CHOICE_HEIGHT, HALF_BUTTON_WIDTH, HEADER_SIZE, LIST_CHOICE_HEIGHT,
-    LIST_FLAG_CHOICE_HEIGHT, PULSE_MS, SECTION_SIZE, SHAKE_MS, SMALL_TEXT_SIZE, button_style,
-    choice_style, font, is_modern, palette, paper,
+    CHOICE_MARK_SIZE, CHOICE_MAX_LINES, CHOICE_MIN_SIZE, CHOICE_TEXT_SIZE, CONTENT_WIDTH,
+    CORNER_RADIUS, GRID_CHOICE_HEIGHT, GRID_CHOICE_MIN_SIZE, GRID_CHOICE_SIZE,
+    HALF_BUTTON_WIDTH, HEADER_SIZE, LIST_CHOICE_HEIGHT, LIST_CHOICE_LINES,
+    LIST_FLAG_CHOICE_HEIGHT, PULSE_MS, SECTION_SIZE, SHAKE_MS, SMALL_TEXT_SIZE,
+    button_style, choice_style, fit_size, font, is_modern, palette, paper,
 )
 
 PRESS_MS = 90
+GRID_LABEL_WIDTH = HALF_BUTTON_WIDTH - 20
+LIST_LABEL_WIDTH = CONTENT_WIDTH - 68
 BIG_RADIUS = 22
 
 
@@ -291,7 +294,9 @@ class ChoiceButton(ft.Container):
             self.c_body.left, self.c_body.right, self.c_body.top, self.c_body.bottom = 8, 8, 32, 8
             self.c_body.alignment = ft.Alignment.CENTER
             self.c_label.text_align = ft.TextAlign.CENTER
-            self.c_label.size = 18
+            self.c_label.max_lines = CHOICE_MAX_LINES
+            self.c_label.size = fit_size(text or "", GRID_LABEL_WIDTH, CHOICE_MAX_LINES,
+                                         GRID_CHOICE_SIZE, GRID_CHOICE_MIN_SIZE)
             self.c_badge_box.left, self.c_badge_box.top = 6, 6
         else:
             height = LIST_CHOICE_HEIGHT if flag is None else LIST_FLAG_CHOICE_HEIGHT
@@ -299,7 +304,9 @@ class ChoiceButton(ft.Container):
             self.c_body.left, self.c_body.right, self.c_body.top, self.c_body.bottom = 52, 12, 6, 6
             self.c_body.alignment = ft.Alignment.CENTER_LEFT
             self.c_label.text_align = ft.TextAlign.LEFT
-            self.c_label.size = CHOICE_TEXT_SIZE
+            self.c_label.max_lines = LIST_CHOICE_LINES
+            self.c_label.size = fit_size(text or "", LIST_LABEL_WIDTH, LIST_CHOICE_LINES,
+                                         CHOICE_TEXT_SIZE, CHOICE_MIN_SIZE)
             self.c_badge_box.left, self.c_badge_box.top = 14, (height - 4 - 26) / 2
         self.paint()
 

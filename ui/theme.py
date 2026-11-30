@@ -200,7 +200,13 @@ SCORE_SIZE = 36
 PROGRESS_SIZE = 20
 BUTTON_ICON_SIZE = 34
 CHOICE_TEXT_SIZE = 22
+CHOICE_MIN_SIZE = 18
+GRID_CHOICE_SIZE = 18
+GRID_CHOICE_MIN_SIZE = 14
 CHOICE_MAX_LINES = 2
+LIST_CHOICE_LINES = 1
+FRAME_NAME_LINES = 3
+CHAR_WIDTH = 0.52
 QUESTION_SIZE = 26
 FRAME_NAME_SIZE = 36
 HINT_SIZE = 16
@@ -218,6 +224,28 @@ def heart_size(lives):
         return HEART_SIZE
     fitting = (HEARTS_WIDTH - (lives - 1) * HEART_SPACING) // lives
     return min(HEART_SIZE, fitting)
+
+
+def wrapped_lines(text, line_chars):
+    """How many lines `text` takes, wrapped at spaces, `line_chars` letters per line."""
+    lines, used = 0, 0
+    for word in text.split():
+        if lines and used + 1 + len(word) <= line_chars:
+            used += 1 + len(word)
+            continue
+        pieces = -(-len(word) // line_chars)  # a word longer than a line breaks inside
+        lines += pieces
+        used = len(word) - (pieces - 1) * line_chars
+    return lines
+
+
+def fit_size(text, width, lines, size, minimum):
+    """The largest font size, `size` down to `minimum`, that fits `text` in `lines` lines."""
+    for candidate in range(size, minimum, -1):
+        line_chars = max(1, int(width / (CHAR_WIDTH * candidate)))
+        if wrapped_lines(text, line_chars) <= lines:
+            return candidate
+    return minimum
 
 
 CONTENT_WIDTH = 332
