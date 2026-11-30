@@ -1,5 +1,8 @@
 # Settings read by `flet build`.
 
+[tool.flet]
+bundle_id = "com.flaguessr"
+
 [tool.flet.app]
 # Files the app doesn't need at runtime, kept out of the APK.
 exclude = [
