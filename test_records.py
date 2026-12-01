@@ -1,6 +1,6 @@
 from itertools import combinations
 
-from records import KEY_PREFIX, best_of_mode, is_new_record, record_key
+from records import KEY_PREFIX, best_of_mode, is_new_record, record_key, rush_record_key
 
 REGIONS = (None, "Africa", "Americas", "Asia", "Europe", "Oceania")
 TIER_MIXES = [set(c) for n in (1, 2, 3) for c in combinations((1, 2, 3), n)]
@@ -62,3 +62,14 @@ def test_best_of_mode_looks_only_at_that_mode():
     }
     assert best_of_mode(records, "flags") == 300
     assert best_of_mode(records, "capitals") is None
+
+
+def test_time_rush_keys_are_apart_from_classic_and_per_duration():
+    rush30 = rush_record_key("flags", {1, 2}, None, 30)
+    rush60 = rush_record_key("flags", {1, 2}, None, 60)
+    assert rush60 == "best.flags.2.rush60"
+    assert rush30 != rush60
+    classic = {record_key("flags", {1, 2}, count, lives)
+               for count in (10, 20, 50, None) for lives in (False, True)}
+    assert rush60 not in classic
+    assert rush_record_key("flags", {1, 2, 3}, "Europe", 90) == "best.flags.europe.rush90"

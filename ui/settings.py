@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from i18n import t
-from records import record_key
+from records import record_key, rush_record_key
 
 PRACTICE = "practice"
 DAILY = "daily"
@@ -19,10 +19,13 @@ class GameSettings:
     flag_count: int | None
     unlimited_lives: bool
     region: str | None = None
+    rush: int | None = None  # Time Rush seconds; None = Classic
 
     @property
     def record_key(self) -> str:
         """Where this setup's high score is stored (see records.py)."""
+        if self.rush:
+            return rush_record_key(self.mode, self.tiers, self.region, self.rush)
         return record_key(
             self.mode, self.tiers, self.flag_count, self.unlimited_lives, self.region
         )

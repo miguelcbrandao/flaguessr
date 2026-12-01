@@ -3,6 +3,7 @@ import flet as ft
 from countries import DEFAULT_TIERS, REGION_NAMES, game_pool
 from game import CHOICES_COUNT, starting_lives
 from i18n import t
+from rush import DEFAULT_DURATION, DURATIONS
 from ui.settings import (
     DEFAULT_COUNT, FLAG_COUNT_OPTIONS, TIER_NAMES, GameSettings, region_label, tier_label,
 )
@@ -18,9 +19,10 @@ CARD_FLAGS = {
 COUNT_WEIGHTS = {10: 20, 20: 20, 50: 20, None: 27}  # "All" gets 1.35 parts
 SIDE = 20
 GAP = 8
-REGION_HEIGHT = 52
+REGION_HEIGHT = 50
+SEGMENTED_HEIGHT = 44
 FLAG_W, FLAG_H, FLAG_OVERLAP = 28, 20, 7
-FADE_HEIGHT = 24
+FADE_HEIGHT = 28
 DISABLED_OPACITY = 0.3
 
 
@@ -52,6 +54,8 @@ class SetupScreen:
         self.region = None
         self.unlimited_lives = False
         self.count = DEFAULT_COUNT
+        self.rush_on = False  # Classic or Time Rush, kept while the app is open
+        self.duration = DEFAULT_DURATION
 
         self.region_cards = {
             region: card(self._handler(self.pick_region, region), REGION_HEIGHT, 16, 3,
@@ -72,13 +76,22 @@ class SetupScreen:
             count: self._segment(self._handler(self.pick_count, count), COUNT_WEIGHTS[count])
             for count in FLAG_COUNT_OPTIONS
         }
-        self.record = label("", 13, palette.text_muted, role="small")
-        self.trophy = ft.Row(
-            alignment=ft.MainAxisAlignment.CENTER, spacing=4,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            controls=[ft.Icon(ft.Icons.EMOJI_EVENTS, size=16, color=palette.trophy),
-                      self.record],
+        self.style_items = {
+            rush: self._segment(self._handler(self.pick_style, rush), 1) for rush in (False, True)
+        }
+        self.duration_items = {
+            seconds: self._segment(self._handler(self.pick_duration, seconds), 1)
+            for seconds in DURATIONS
+        }
+        self.record = number_text("", 18, palette.text_primary)
+        badge = ft.Container(
+            bgcolor=palette.gold_soft, border=ft.Border.all(1.5, palette.trophy),
+            border_radius=999, padding=ft.Padding.symmetric(horizontal=14, vertical=4),
+            content=ft.Row([ft.Icon(ft.Icons.EMOJI_EVENTS, size=18, color=palette.trophy),
+                            self.record], tight=True, spacing=6,
+                           vertical_alignment=ft.CrossAxisAlignment.CENTER),
         )
+        self.trophy = ft.Row([badge], alignment=ft.MainAxisAlignment.CENTER)
         self.play_text = label("", 20, palette.on_cta, role="title")
         self.play_button = card(
             self.play, 56, 16, 4, bgcolor=palette.cta, border=None,
@@ -101,6 +114,9 @@ class SetupScreen:
                             on_click=on_click)
 
     def settings(self):
+        if self.rush_on:
+            return GameSettings(self.mode, frozenset(self.tiers), None, True, self.region,
+                                rush=self.duration)
         return GameSettings(
             self.mode, frozenset(self.tiers), self.count, self.unlimited_lives, self.region
         )
@@ -135,6 +151,16 @@ class SetupScreen:
         self.count = count
         self.paint()
 
+    def pick_style(self, rush):
+        play_sound("click")
+        self.rush_on = rush
+        self.paint()
+
+    def pick_duration(self, seconds):
+        play_sound("click")
+        self.duration = seconds
+        self.paint()
+
     def play(self):
         play_sound("bong")
         self.on_start(self.settings())
@@ -142,7 +168,7 @@ class SetupScreen:
     def refresh_records(self):
         best = self.store.best(self.settings())
         self.trophy.visible = bool(best)
-        self.record.value = t("setup.record", best=best) if best else ""
+        self.record.value = str(best) if best else ""
 
     # --- painting ---------------------------------------------------------------------
 
@@ -158,9 +184,31 @@ class SetupScreen:
             self._paint_lives(unlimited, control)
         for count, control in self.count_items.items():
             self._paint_count(count, control, size)
-        played = self.count if self.count is not None else size
-        self.play_text.value = t("setup.play", count=played, noun=self.noun)
+        for rush, control in self.style_items.items():
+            self._paint_style(rush, control)
+        for seconds, control in self.duration_items.items():
+            ink = self._paint_segment(control, seconds == self.duration)
+            control.content = number_text(f"{seconds}s", 16, ink)
+        if hasattr(self, "classic_blocks"):
+            for block in self.classic_blocks:
+                block.visible = not self.rush_on
+            self.duration_block.visible = self.rush_on
+        if self.rush_on:
+            self.play_text.value = t("setup.play_rush", n=self.duration)
+        else:
+            played = self.count if self.count is not None else size
+            self.play_text.value = t("setup.play", count=played, noun=self.noun)
         self.refresh_records()
+
+    def _paint_style(self, rush, control):
+        ink = self._paint_segment(control, rush == self.rush_on)
+        icon = ft.Icons.TIMER if rush else ft.Icons.FLAG
+        words = label(t("setup.rush" if rush else "setup.classic"), 15, ink, role="title")
+        words.expand, words.expand_loose = True, True
+        control.content = ft.Row(
+            [ft.Icon(icon, size=18, color=ink), words], spacing=6,
+            alignment=ft.MainAxisAlignment.CENTER, vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        )
 
     def _paint_region(self, region, control):
         size = self.pool_size(region)
@@ -250,7 +298,7 @@ class SetupScreen:
 
     def _segmented(self, items):
         return ft.Container(
-            height=48, border_radius=14, padding=4, bgcolor=palette.track,
+            height=SEGMENTED_HEIGHT, border_radius=14, padding=4, bgcolor=palette.track,
             content=ft.Row(list(items), spacing=4),
         )
 
@@ -274,6 +322,15 @@ class SetupScreen:
                                   role="title", expand=True)],
         )
         regions = list(self.region_cards.values())
+        self.classic_blocks = [
+            self._block(t("setup.lives"), self._segmented(self.lives_items.values())),
+            self._block(t(f"count_question.{self.mode}"),
+                        self._segmented(self.count_items.values())),
+        ]
+        self.duration_block = self._block(t("setup.duration"),
+                                          self._segmented(self.duration_items.values()),
+                                          note=t("setup.rush_note"))
+        self.paint()
         rules = ft.Container(
             bgcolor=palette.surface, border_radius=20, padding=12, border=card_border(),
             shadow=drop_shadow(4),
@@ -281,14 +338,15 @@ class SetupScreen:
                 self._block(t("setup.difficulty"),
                             ft.Row(list(self.tier_buttons.values()), spacing=GAP),
                             note=t("setup.pick_any")),
-                self._block(t("setup.lives"), self._segmented(self.lives_items.values())),
-                self._block(t(f"count_question.{self.mode}"),
-                            self._segmented(self.count_items.values())),
+                *self.classic_blocks,
+                self.duration_block,
             ]),
         )
         body = ft.Column(
             expand=True, spacing=10, scroll=ft.ScrollMode.AUTO,
             controls=[
+                self._segmented(self.style_items.values()),
+                ft.Container(height=4),
                 label(t("setup.continent"), 17, palette.text_primary, role="title"),
                 *[ft.Row(regions[i:i + 2], spacing=GAP) for i in range(0, len(regions), 2)],
                 ft.Container(height=6),
@@ -297,11 +355,13 @@ class SetupScreen:
                 ft.Container(height=FADE_HEIGHT),
             ],
         )
-        fade = ft.Container(
-            left=0, right=0, bottom=0, height=FADE_HEIGHT,
-            gradient=ft.LinearGradient(
+        # Only the alpha matters: the list fades into the real background, no strip.
+        ink = palette.text_primary
+        faded_body = ft.ShaderMask(
+            content=body, blend_mode=ft.BlendMode.DST_IN, expand=True,
+            shader=ft.LinearGradient(
                 begin=ft.Alignment.TOP_CENTER, end=ft.Alignment.BOTTOM_CENTER,
-                colors=[ft.Colors.with_opacity(0, palette.fade), palette.fade],
+                colors=[ink, ink, ft.Colors.with_opacity(0, ink)], stops=[0, 0.93, 1],
             ),
         )
         footer = ft.Container(
@@ -314,7 +374,7 @@ class SetupScreen:
                 expand=True, padding=ft.Padding.symmetric(horizontal=SIDE),
                 content=ft.Column(expand=True, spacing=12, controls=[
                     ft.Container(header, padding=ft.Padding.only(top=8)),
-                    ft.Stack([body, fade], expand=True),
+                    faded_body,
                     footer,
                 ]),
             ))],

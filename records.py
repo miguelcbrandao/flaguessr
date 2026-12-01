@@ -14,16 +14,23 @@ def record_key(
     region: str | None = None,
 ) -> str:
     """Old keys are kept: an old level's mix without a continent, or a continent with every tier."""
-    tiers = frozenset(tiers)
-    if region is None:
-        group = OLD_LEVEL_KEYS.get(tiers) or tiers_part(tiers)
-    elif tiers == ALL_TIERS:
-        group = region.lower()
-    else:
-        group = f"{region.lower()}.{tiers_part(tiers)}"
     count = "all" if flag_count is None else str(flag_count)
     lives = "nolives" if unlimited_lives else "lives"
-    return f"{KEY_PREFIX}{mode}.{group}.{count}.{lives}"
+    return f"{KEY_PREFIX}{mode}.{group_part(tiers, region)}.{count}.{lives}"
+
+
+def rush_record_key(mode: str, tiers, region: str | None, duration: int) -> str:
+    """Time Rush, apart from Classic and per duration: "best.flags.2.rush60"."""
+    return f"{KEY_PREFIX}{mode}.{group_part(tiers, region)}.rush{duration}"
+
+
+def group_part(tiers, region: str | None) -> str:
+    tiers = frozenset(tiers)
+    if region is None:
+        return OLD_LEVEL_KEYS.get(tiers) or tiers_part(tiers)
+    if tiers == ALL_TIERS:
+        return region.lower()
+    return f"{region.lower()}.{tiers_part(tiers)}"
 
 
 def best_of_mode(records: dict[str, int], mode: str) -> int | None:

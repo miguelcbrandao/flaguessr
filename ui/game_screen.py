@@ -1,4 +1,6 @@
 import asyncio
+import math
+import time
 from datetime import date
 
 import flet as ft
@@ -9,6 +11,7 @@ from game import (
     MODES, answer, flags_shown, is_over, is_won, new_game, new_mixed_game, next_country,
     starting_lives,
 )
+import rush
 from i18n import t
 from review import beat_previous_record, good_daily
 from ui.settings import DAILY, PRACTICE
@@ -17,8 +20,8 @@ from ui.theme import (
     CHOICE_MIN_SIZE, CHOICE_TEXT_SIZE, CHOICES_FADE_MS, CONTENT_WIDTH, CORNER_RADIUS,
     FLAG_HEIGHT, FLAG_OUT_MS, FLAG_PARK_MS, FLAG_SLIDE_MS, FLAG_START_OFFSET, FLAG_WIDTH,
     FRAME_HEIGHT, FRAME_NAME_SIZE, FRAME_NAME_LINES, FRAME_PADDING, GAP, HEART_SIZE,
-    HEART_SPACING, PULSE_MS, PULSE_SCALE, QUESTION_HEIGHT, QUESTION_SIZE, SHAKE_MS,
-    SHAKE_STEPS, fit_size, heart_size, is_modern, palette,
+    HEART_SPACING, QUESTION_HEIGHT, QUESTION_SIZE, fit_size, heart_size, is_modern,
+    palette,
 )
 from ui.widgets import (
     ChoiceButton, drop_shadow, flag_src, go_back, highlight_gradient, ink_text, number_text,
@@ -26,6 +29,11 @@ from ui.widgets import (
 )
 
 CHOICES_SHOWN = 4
+RUSH_TICK = 0.1  # seconds between clock redraws
+RUSH_WARNING = 10  # seconds left when the clock turns red
+RUSH_RIGHT_PAUSE, RUSH_WRONG_PAUSE = 0.5, 0.85  # feedback before the next flag
+PENALTY_TAG_SECONDS = 0.8
+TIMER_PILL_WIDTH = 116
 
 
 def square_size(answers):
@@ -56,10 +64,15 @@ class GameScreen:
         self.game = None
         self.recorded = False
         self.showing_feedback = False
+        self.clock = None  # Time Rush only
+        self.paused = False
+        self.red_until = 0.0  # monotonic time the clock stays red after a mistake
 
         self._build_status()
+        self._build_rush_status()
         self._build_question()
         self._build_end()
+        self._build_rush_end()
 
     def _build_status(self):
         self.modern = is_modern()
@@ -159,7 +172,8 @@ class GameScreen:
         )
         self.play_area = ft.Column(
             spacing=GAP,
-            controls=[self.status, self.flag_box, self.question_box, self.choices],
+            controls=[self.status, self.rush_status, self.flag_box, self.question_box,
+                      self.choices],
         )
 
     def _build_end(self):
@@ -255,6 +269,9 @@ class GameScreen:
                 daily_questions(self.day, self.pools), self.pools["flags"],
                 seed=self.day.isoformat(),
             )
+        elif settings.rush:
+            pool = game_pool(self.pools[settings.mode], settings.tiers, settings.region)
+            self.game = rush.new_rush(pool, settings.mode)
         else:
             self.game = new_game(
                 game_pool(self.pools[settings.mode], settings.tiers, settings.region),
@@ -263,14 +280,28 @@ class GameScreen:
                 mode=settings.mode,
             )
         self.recorded = False
-        next_country(self.game)
+        self.clock = rush.Clock(settings.rush) if settings.rush else None
+        self.paused = False
+        self.red_until = 0.0
+        self._next(self.game)
+        self.status.visible = self.clock is None
+        self.rush_status.visible = self.clock is not None
         self.play_area.visible = True
         self.end_area.visible = False
+        self.rush_end_area.visible = False
         self.show_question()
         self.update_status()
         self.flag_box.opacity = 0
         self.choices.opacity = 0
         self.page.run_task(self._enter_question)
+        if self.clock is not None:
+            self.page.run_task(self._run_clock, self.game)
+
+    def _next(self, game):
+        if self.clock is not None:
+            rush.next_rush_country(game)
+        else:
+            next_country(game)
 
     async def record(self):
         """Once per game, also when the player leaves in the middle. True if a new record."""
@@ -284,6 +315,8 @@ class GameScreen:
             return False
         if mode == PRACTICE:
             return False
+        if self.clock is not None:
+            return await self.store.submit(self.settings, rush.score(self.game))
         return await self.store.submit(self.settings, self.game.score)
 
     # async: time.sleep() in a handler would freeze Flet's screen.
@@ -295,7 +328,7 @@ class GameScreen:
         picked = game.choices[index]
         correct = answer(game, picked)
 
-        colorblind = self.preferences.colorblind or self.modern
+        colorblind = self.preferences.colorblind or self.modern or self.clock is not None
         for button, country in zip(self.choice_buttons, game.choices):
             if country == game.current:
                 button.paint(palette.correct, ft.Icons.CHECK if colorblind else None)
@@ -307,25 +340,38 @@ class GameScreen:
                 button.reveal(flag=flag_src(country))
             else:
                 button.reveal(text=country.name)
+        if self.clock is not None and not correct:
+            rush.penalize(self.clock)
+            self.red_until = time.monotonic() + PENALTY_TAG_SECONDS
+            self.penalty_tag.visible = True
+            self._paint_clock()
         self.update_status()
         self.page.update()
         play("confirmation" if correct else "error")
-        animations = [asyncio.sleep(self.preferences.feedback_seconds)]
+        if self.clock is not None:
+            pause = RUSH_RIGHT_PAUSE if correct else RUSH_WRONG_PAUSE
+        else:
+            pause = self.preferences.feedback_seconds
+        waits = [asyncio.sleep(pause)]
         mode, code = game.mode, game.current.code
         if correct:
-            animations += [self.progress.add(mode, code), self.mistakes.remove(mode, code)]
+            waits += [self.progress.add(mode, code), self.mistakes.remove(mode, code)]
         else:
-            animations.append(self.mistakes.add(mode, code))
-        for button, country in zip(self.choice_buttons, game.choices):
-            if country == game.current:
-                animations.append(self._pulse(button))
-            elif country == picked:
-                animations.append(self._shake(button))
-        await asyncio.gather(*animations)
+            waits.append(self.mistakes.add(mode, code))
+        await asyncio.gather(*waits)
 
         if self.game is not game:  # the player left and started another game
             return
-        if is_over(game):
+        if self.clock is not None:
+            if rush.is_up(self.clock):
+                return  # the clock task ends the game
+            await self._leave_question()
+            if self.game is not game or rush.is_up(self.clock):
+                return
+            rush.next_rush_country(game)
+            self.show_question()
+            await self._enter_question()
+        elif is_over(game):
             previous_best = self.store.best(self.settings)
             first_daily_try = self.settings.mode == DAILY and not self.daily.played(self.day)
             new_record = await self.record()
@@ -348,6 +394,8 @@ class GameScreen:
             return first_daily_try and good_daily(game.results, self.daily.streak)
         if mode == PRACTICE:
             return self.mistakes.count() == 0
+        if self.clock is not None:
+            return beat_previous_record(True, previous_best, rush.score(game))
         return beat_previous_record(is_won(game), previous_best, game.score)
 
     async def _leave_question(self):
@@ -372,21 +420,11 @@ class GameScreen:
         self.choices.opacity = 1
         self.page.update()
 
-    async def _pulse(self, button):
-        button.scale = PULSE_SCALE
-        self.page.update()
-        await asyncio.sleep(PULSE_MS / 1000)
-        button.scale = 1
-        self.page.update()
-
-    async def _shake(self, button):
-        for step in SHAKE_STEPS:
-            button.offset = ft.Offset(step, 0)
-            self.page.update()
-            await asyncio.sleep(SHAKE_MS / 1000)
-
     def update_status(self):
         game = self.game
+        if self.clock is not None:
+            self.rush_correct.value = str(rush.score(game))
+            return
         self.score_number.value = str(game.score)
         if game.lives is None:
             self.hearts.controls = [
@@ -479,6 +517,181 @@ class GameScreen:
         if self.modern:
             self.record_line.bgcolor = palette.record_soft if new_record else None
 
+    # --- Time Rush ---------------------------------------------------------------------
+
+    def _build_rush_status(self):
+        self.close_button = ft.Container(
+            width=38, height=38, border_radius=12, bgcolor=palette.surface,
+            border=ft.Border.all(2, palette.card_border) if palette.card_border else None,
+            shadow=drop_shadow(3), alignment=ft.Alignment.CENTER, on_click=self._ask_leave,
+            content=ft.Icon(ft.Icons.CLOSE, size=20, color=palette.icon),
+        )
+        self.timer_icon = ft.Icon(ft.Icons.TIMER, size=20)
+        self.timer_text = number_text("", 22)
+        self.timer_pill = ft.Container(
+            width=TIMER_PILL_WIDTH, height=40, border_radius=999, bgcolor=palette.surface,
+            shadow=drop_shadow(3), alignment=ft.Alignment.CENTER,
+            content=ft.Row([self.timer_icon, self.timer_text], tight=True, spacing=6,
+                           vertical_alignment=ft.CrossAxisAlignment.CENTER),
+        )
+        self.penalty_tag = ft.Container(
+            bgcolor=palette.wrong, border_radius=999, visible=False,
+            padding=ft.Padding.symmetric(horizontal=8, vertical=2),
+            content=number_text(f"\u2212{rush.PENALTY}s", 14, palette.on_primary),
+        )
+        self.rush_correct = number_text("0", 22)
+        self.time_fill = ft.Container(border_radius=999, expand=1)
+        self.time_rest = ft.Container(expand=0)
+        self.time_bar = ft.Container(
+            height=10, bgcolor=palette.track, border_radius=999,
+            clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+            content=ft.Row([self.time_fill, self.time_rest], spacing=0),
+        )
+        top = ft.Row(
+            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            controls=[
+                self.close_button,
+                ft.Row([self.timer_pill, self.penalty_tag], tight=True, spacing=6,
+                       vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                ft.Row([ft.Icon(ft.Icons.STAR_ROUNDED, size=24, color=palette.gold),
+                        self.rush_correct], tight=True, spacing=4,
+                       vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            ],
+        )
+        self.rush_status = ft.Column([top, self.time_bar], spacing=10, visible=False)
+
+    def _paint_clock(self):
+        clock = self.clock
+        seconds = math.ceil(clock.left)
+        self.timer_text.value = f"{seconds // 60}:{seconds % 60:02d}"
+        now = time.monotonic()
+        red = clock.left <= RUSH_WARNING or now < self.red_until
+        color = palette.wrong if red else palette.text_primary
+        self.timer_icon.color = self.timer_text.color = color
+        self.timer_pill.border = ft.Border.all(2, palette.wrong if red else palette.border)
+        self.time_fill.bgcolor = palette.wrong if red else palette.accent
+        self.time_fill.expand = max(0, round(clock.left * 10))
+        self.time_rest.expand = max(0, round((clock.duration - clock.left) * 10))
+        self.time_fill.visible = clock.left > 0
+        if now >= self.red_until:
+            self.penalty_tag.visible = False
+
+    async def _run_clock(self, game):
+        self._paint_clock()
+        last = time.monotonic()
+        while self.game is game and not self.recorded and not rush.is_up(self.clock):
+            await asyncio.sleep(RUSH_TICK)
+            now = time.monotonic()
+            if not self.paused:
+                rush.tick(self.clock, now - last)
+            last = now
+            if self.game is not game:
+                return
+            self._paint_clock()
+            try:
+                self.page.update()
+            except RuntimeError:  # the screen is gone
+                return
+        if self.game is game and not self.recorded:
+            await self._finish_rush()
+
+    async def _finish_rush(self):
+        previous_best = self.store.best(self.settings)
+        new_record = await self.record()
+        self.show_rush_end(new_record)
+        self.page.update()
+        await self.on_game_end(self._good_moment(previous_best, False))
+
+    def _ask_leave(self, e=None):
+        self.paused = True
+
+        def stay(e=None):
+            self.paused = False
+            self.page.pop_dialog()
+
+        def leave(e=None):
+            self.page.pop_dialog()
+            self.on_home()
+
+        self.page.show_dialog(ft.AlertDialog(
+            modal=True,
+            title=ft.Text(t("game.leave_title")),
+            actions=[ft.TextButton(t("game.stay"), on_click=stay),
+                     ft.TextButton(t("game.leave"), on_click=leave)],
+        ))
+
+    def _build_rush_end(self):
+        self.rush_count = number_text("", 52)
+        self.rush_summary = ink_text("", 15, palette.text_muted, role="small",
+                                     text_align=ft.TextAlign.CENTER)
+        self.rush_grid = ft.Row(wrap=True, spacing=4, run_spacing=4, width=10 * 20 + 9 * 4,
+                                alignment=ft.MainAxisAlignment.START)
+        self.rush_record = ft.Container(
+            border_radius=999, padding=ft.Padding.symmetric(horizontal=14, vertical=6),
+            bgcolor=palette.record_soft,
+            content=ft.Row([ft.Icon(ft.Icons.EMOJI_EVENTS, size=20, color=palette.record),
+                            ink_text(t("game.new_record"), 18, palette.record)],
+                           tight=True, spacing=4,
+                           vertical_alignment=ft.CrossAxisAlignment.CENTER),
+        )
+        card = panel(ft.Column(
+            spacing=12, horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            controls=[
+                ft.Row([self.rush_count, ink_text(t("game.score"), 20)], tight=True,
+                       spacing=8, vertical_alignment=ft.CrossAxisAlignment.END),
+                self.rush_summary,
+                self.rush_grid,
+                self.rush_record,
+            ],
+        ))
+        card.width = CONTENT_WIDTH
+        self.rush_review = outline_button("", lambda: self.on_review(), icon=ft.Icons.REPLAY)
+        top = ft.Row(
+            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            controls=[top_icon_button(ft.Icons.ARROW_BACK, go_back, sfx=None),
+                      top_icon_button(ft.Icons.HOME_ROUNDED, lambda: self.on_home())],
+        )
+        self.rush_end_area = ft.Column(
+            expand=True, visible=False,
+            controls=[
+                top,
+                ft.Column(
+                    expand=True, spacing=8, alignment=ft.MainAxisAlignment.CENTER,
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[ft.Icon(ft.Icons.TIMER_OFF, size=96, color=palette.primary),
+                              ink_text(t("game.times_up"), 40, bold=self.modern,
+                                       text_align=ft.TextAlign.CENTER),
+                              ft.Container(height=6), card],
+                ),
+                ft.Column(
+                    spacing=12, horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+                    controls=[raised_button(t("game.play_again"), self.restart, sfx="bong"),
+                              self.rush_review, ft.Container(height=16)],
+                ),
+            ],
+        )
+
+    def show_rush_end(self, new_record):
+        game = self.game
+        self.play_area.visible = False
+        self.end_area.visible = False
+        self.rush_end_area.visible = True
+        play("win" if new_record else "game_over")
+        errors = rush.mistakes(game)
+        self.rush_count.value = str(rush.score(game))
+        self.rush_summary.value = t("game.rush_summary", c=rush.correct(game), e=errors,
+                                    d=self.clock.duration)
+        self.rush_grid.controls = [
+            ft.Container(width=20, height=20, border_radius=6,
+                         bgcolor=palette.correct if right else palette.wrong)
+            for right in rush.shown_results(game)
+        ]
+        self.rush_record.visible = bool(new_record)
+        self.rush_review.visible = errors > 0
+        label = self.rush_review.content.controls[-1]
+        label.value = t("game.review_count", n=errors)
+
     def view(self, route):
         return screen(
             route,
@@ -487,7 +700,8 @@ class GameScreen:
                 content=ft.Container(
                     width=CONTENT_WIDTH,
                     padding=ft.Padding.only(top=8),
-                    content=ft.Column([self.play_area, self.end_area], expand=True),
+                    content=ft.Column([self.play_area, self.end_area, self.rush_end_area],
+                                      expand=True),
                 ),
             )],
         )
