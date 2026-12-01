@@ -1,6 +1,8 @@
 import asyncio
+from datetime import date
 
 import flet as ft
+from flet_in_app_review import InAppReview
 
 import i18n
 from countries import load_countries, with_capitals
@@ -15,6 +17,7 @@ from ui.preferences import PreferenceStore
 from ui.progress_screen import ProgressScreen
 from ui.record_store import RecordStore
 from ui.review_screen import ReviewScreen
+from ui.review_store import ReviewStore
 from ui.settings import DAILY, DAILY_SETTINGS, PRACTICE, PRACTICE_SETTINGS
 from ui.settings_screen import SettingsScreen
 from ui.setup_screen import SetupScreen
@@ -38,6 +41,8 @@ async def main(page: ft.Page):
     progress = CodeStore(PROGRESS_PREFIX)
     mistakes = CodeStore(MISTAKES_PREFIX)
     daily = DailyStore()
+    reviews = ReviewStore()
+    play_review = InAppReview()
     preferences = PreferenceStore()
 
     await preferences.load()
@@ -67,6 +72,18 @@ async def main(page: ft.Page):
         game_screen.start(DAILY_SETTINGS)
         page.navigate(f"/{DAILY}/game")
 
+    async def game_ended(good_moment):
+        await reviews.finish_game()
+        today = date.today()
+        if not (good_moment and reviews.may_ask(today)):
+            return
+        try:
+            reached_play = await play_review.request_review()
+        except Exception:  # no Play on desktop/web
+            return
+        if reached_play:
+            await reviews.asked(today)
+
     def open_review():
         page.navigate(f"/{game_screen.settings.mode}/review")
 
@@ -87,7 +104,8 @@ async def main(page: ft.Page):
             for mode in MODES
         }
         game_screen = GameScreen(
-            page, pools, store, progress, mistakes, daily, preferences, go_home, open_review
+            page, pools, store, progress, mistakes, daily, preferences, go_home, open_review,
+            game_ended,
         )
         review_screen = ReviewScreen(go_home)
         progress_screen = ProgressScreen(progress, pools)
@@ -147,7 +165,9 @@ async def main(page: ft.Page):
     await route_change()
 
     async def load_saved():
-        await asyncio.gather(store.load(), progress.load(), mistakes.load(), daily.load())
+        await asyncio.gather(
+            store.load(), progress.load(), mistakes.load(), daily.load(), reviews.load()
+        )
         refresh_all_records()
         settings_screen.refresh()
         await route_change()

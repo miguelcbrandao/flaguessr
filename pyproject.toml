@@ -1,7 +1,20 @@
 # Settings read by `flet build`.
 
+# The APK's packages. requirements.txt only sets up .venv.
+[project]
+name = "flaguessr"
+version = "1.7.2"
+dependencies = [
+    "flet==1.1.2",
+    "flet-in-app-review",
+]
+
 [tool.flet]
 bundle_id = "com.flaguessr"
+
+# Local packages: flet build turns this relative path into the absolute one pip needs.
+[tool.flet.dev_packages]
+flet-in-app-review = "extensions/flet_in_app_review"
 
 [tool.flet.app]
 # Files the app doesn't need at runtime, kept out of the APK.
@@ -12,6 +25,7 @@ exclude = [
     "requirements.txt",
     "flag_sources",
     "tools",
+    "extensions",
     "test_game.py",
     "test_countries.py",
     "test_records.py",
@@ -20,4 +34,5 @@ exclude = [
     "test_i18n.py",
     "test_theme.py",
     "test_daily.py",
+    "test_review.py",
 ]

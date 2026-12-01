@@ -10,6 +10,7 @@ from game import (
     starting_lives,
 )
 from i18n import t
+from review import beat_previous_record, good_daily
 from ui.settings import DAILY, PRACTICE
 from ui.theme import (
     CHOICE_MIN_SIZE, CHOICE_TEXT_SIZE, CHOICES_FADE_MS, CONTENT_WIDTH, CORNER_RADIUS,
@@ -37,7 +38,7 @@ def square_size(answers):
 
 class GameScreen:
     def __init__(self, page, pools, store, progress, mistakes, daily, preferences, on_home,
-                 on_review):
+                 on_review, on_game_end):
         self.page = page
         self.preferences = preferences
         self.pools = pools
@@ -48,6 +49,7 @@ class GameScreen:
         self.day = None
         self.on_home = on_home
         self.on_review = on_review
+        self.on_game_end = on_game_end  # (good_moment) -> asks for a review when allowed
 
         self.settings = None
         self.game = None
@@ -322,7 +324,12 @@ class GameScreen:
         if self.game is not game:  # the player left and started another game
             return
         if is_over(game):
-            self.show_end(await self.record())
+            previous_best = self.store.best(self.settings)
+            first_daily_try = self.settings.mode == DAILY and not self.daily.played(self.day)
+            new_record = await self.record()
+            self.show_end(new_record)
+            self.page.update()
+            await self.on_game_end(self._good_moment(previous_best, first_daily_try))
         else:
             await self._leave_question()
             next_country(game)
@@ -331,6 +338,15 @@ class GameScreen:
             await self._enter_question()
         # Flet skips its own redraw when a handler already called page.update().
         self.page.update()
+
+    def _good_moment(self, previous_best, first_daily_try):
+        """The end of a game worth a review request (rules in review.py)."""
+        game, mode = self.game, self.settings.mode
+        if mode == DAILY:
+            return first_daily_try and good_daily(game.results, self.daily.streak)
+        if mode == PRACTICE:
+            return self.mistakes.count() == 0
+        return beat_previous_record(is_won(game), previous_best, game.score)
 
     async def _leave_question(self):
         self.flag_box.animate_offset = self.flag_out

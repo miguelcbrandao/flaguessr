@@ -1,1 +1,2 @@
 flet==1.1.2
+-e ./extensions/flet_in_app_review
