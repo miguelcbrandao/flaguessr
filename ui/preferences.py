@@ -10,8 +10,10 @@ FEEDBACK_KEY = KEY_PREFIX + "feedback"
 LANGUAGE_KEY = KEY_PREFIX + "language"
 THEME_KEY = KEY_PREFIX + "theme"
 LAYOUT_KEY = KEY_PREFIX + "layout"
+SFX_VOLUME_KEY = KEY_PREFIX + "sfx_volume"
 
 LAYOUTS = ("list", "grid")
+DEFAULT_SFX_VOLUME = 0.25
 
 FEEDBACK_SPEEDS = {"Fast": 0.5, "Normal": 1.0, "Slow": 2.0}
 DEFAULT_FEEDBACK = "Fast"
@@ -25,6 +27,7 @@ class PreferenceStore:
         self.language = None
         self.theme = None
         self.layout = LAYOUTS[0]
+        self.sfx_volume = DEFAULT_SFX_VOLUME  # 0.0 (off) to 1.0
 
     async def load(self):
         colorblind = await self._prefs.get(COLORBLIND_KEY)
@@ -42,6 +45,9 @@ class PreferenceStore:
         layout = await self._prefs.get(LAYOUT_KEY)
         if layout in LAYOUTS:
             self.layout = layout
+        volume = await self._prefs.get(SFX_VOLUME_KEY)
+        if isinstance(volume, (int, float)) and not isinstance(volume, bool) and 0 <= volume <= 1:
+            self.sfx_volume = float(volume)
 
     @property
     def feedback_seconds(self):
@@ -66,3 +72,7 @@ class PreferenceStore:
     async def set_layout(self, layout: str):
         self.layout = layout
         await self._prefs.set(LAYOUT_KEY, layout)
+
+    async def set_sfx_volume(self, volume: float):
+        self.sfx_volume = min(1.0, max(0.0, volume))
+        await self._prefs.set(SFX_VOLUME_KEY, self.sfx_volume)

@@ -6,11 +6,12 @@ import i18n
 from i18n import LANGUAGES, t
 from ui import theme
 from ui.preferences import FEEDBACK_SPEEDS, LAYOUTS
+from ui.sound import play
 from ui.theme import (
     BRIGHTNESSES, CORNER_RADIUS, HINT_SIZE, LABEL_SIZE, SETUP_GAP, STYLES, SUBTITLE_SIZE,
     THEME_FONTS, THEMES, brightness_of, palette, paper, style_of, theme_for,
 )
-from ui.widgets import ink_text, option_button, screen, styled_button
+from ui.widgets import ink_text, option_button, screen, styled_button, with_sfx
 
 RAIL_WIDTH = 56
 PAGE_PADDING = 12
@@ -50,6 +51,14 @@ class SettingsScreen:
             border_color=palette.border,
             border_radius=CORNER_RADIUS,
         )
+        self.volume_label = ink_text("", LABEL_SIZE, role="number")
+        self.volume_slider = ft.Slider(
+            min=0, max=100, divisions=20, expand=True,
+            value=round(preferences.sfx_volume * 100),
+            active_color=palette.primary, inactive_color=palette.track,
+            thumb_color=palette.primary,
+            on_change=self.slide_volume, on_change_end=self.set_volume,
+        )
         self.colorblind_switch = ft.Switch(
             value=preferences.colorblind, active_color=palette.correct,
             on_change=self.toggle_colorblind,
@@ -79,6 +88,8 @@ class SettingsScreen:
     def refresh(self):
         """Show the saved values (they load after the screen is built)."""
         self.language_dropdown.value = i18n.language
+        self.volume_slider.value = round(self.preferences.sfx_volume * 100)
+        self.volume_label.value = f"{round(self.volume_slider.value)}%"
         self.colorblind_switch.value = self.preferences.colorblind
         for label, button in self.speed_buttons.items():
             button.opacity = 1 if label == self.preferences.feedback_speed else palette.faded
@@ -89,11 +100,13 @@ class SettingsScreen:
             button.opacity = 1 if chosen else palette.faded
 
     def pick_section(self, e):
+        play("click")
         self.section = SECTIONS[e.control.selected_index]
         self.body.content = self._page()
 
     async def pick_language(self, e):
         if self.language_dropdown.value != i18n.language:
+            play("click")
             await self.preferences.set_language(self.language_dropdown.value)
             await self.on_change()
 
@@ -104,6 +117,7 @@ class SettingsScreen:
 
     def _style_handler(self, style):
         async def on_click():
+            play("click")
             await self.pick_theme(theme_for(style, brightness_of(theme.theme_name)))
         return on_click
 
@@ -112,7 +126,15 @@ class SettingsScreen:
             await self.pick_theme(theme_for(style_of(theme.theme_name), brightness))
         return on_click
 
+    def slide_volume(self, e):
+        self.volume_label.value = f"{round(self.volume_slider.value)}%"
+
+    async def set_volume(self, e):
+        await self.preferences.set_sfx_volume(self.volume_slider.value / 100)
+        play("confirmation")  # a sample at the new volume
+
     async def toggle_colorblind(self, e):
+        play("click")
         await self.preferences.set_colorblind(self.colorblind_switch.value)
 
     def _layout_handler(self, layout):
@@ -133,8 +155,10 @@ class SettingsScreen:
             title=ft.Text(t("settings.dialog_title")),
             content=ft.Text(t("settings.dialog_text")),
             actions=[
-                ft.TextButton(t("settings.cancel"), on_click=lambda: self.page.pop_dialog()),
-                ft.TextButton(t("settings.confirm_delete"), on_click=self.reset_records),
+                ft.TextButton(t("settings.cancel"),
+                              on_click=with_sfx(lambda: self.page.pop_dialog(), "click")),
+                ft.TextButton(t("settings.confirm_delete"),
+                              on_click=with_sfx(self.reset_records, "click")),
             ],
         )
         self.page.show_dialog(self.dialog)
@@ -193,6 +217,13 @@ class SettingsScreen:
             ),
         )
 
+    def _switch_row(self, switch):
+        return ft.Row(
+            alignment=ft.MainAxisAlignment.CENTER,
+            controls=[ink_text(t("settings.off"), LABEL_SIZE), switch,
+                      ink_text(t("settings.on"), LABEL_SIZE)],
+        )
+
     def _page(self):
         """The controls of the page chosen in the side bar."""
         if self.section == "appearance":
@@ -208,15 +239,12 @@ class SettingsScreen:
             self.reset_done.visible = False
             sections = [
                 self._section(t("settings.language"), self.language_dropdown),
-                self._section(
-                    t("settings.colorblind"),
-                    ft.Row(
-                        alignment=ft.MainAxisAlignment.CENTER,
-                        controls=[ink_text(t("settings.off"), LABEL_SIZE),
-                                  self.colorblind_switch,
-                                  ink_text(t("settings.on"), LABEL_SIZE)],
-                    ),
-                ),
+                self._section(t("settings.sound"), ft.Row(
+                    [ft.Icon(ft.Icons.VOLUME_UP, color=palette.text_primary),
+                     self.volume_slider, self.volume_label],
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                )),
+                self._section(t("settings.colorblind"), self._switch_row(self.colorblind_switch)),
                 self._section(t("settings.speed"), self._rows(list(self.speed_buttons.values()))),
                 self._section(
                     t("settings.records"),

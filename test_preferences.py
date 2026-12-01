@@ -4,6 +4,7 @@ from ui.preferences import DEFAULT_FEEDBACK, FEEDBACK_SPEEDS, PreferenceStore
 def test_defaults_before_loading():
     prefs = PreferenceStore()
     assert prefs.colorblind is False
+    assert prefs.sfx_volume == 0.25
     assert prefs.feedback_speed == DEFAULT_FEEDBACK
 
 

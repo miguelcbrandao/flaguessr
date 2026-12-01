@@ -76,6 +76,7 @@
   "style.classic": "Classic",
   "style.modern": "Modern",
   "settings.language": "Language",
+  "settings.sound": "Sound effects",
   "settings.colorblind": "Colorblind mode",
   "settings.off": "Off",
   "settings.on": "On",

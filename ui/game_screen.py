@@ -12,6 +12,7 @@ from game import (
 from i18n import t
 from review import beat_previous_record, good_daily
 from ui.settings import DAILY, PRACTICE
+from ui.sound import play
 from ui.theme import (
     CHOICE_MIN_SIZE, CHOICE_TEXT_SIZE, CHOICES_FADE_MS, CONTENT_WIDTH, CORNER_RADIUS,
     FLAG_HEIGHT, FLAG_OUT_MS, FLAG_PARK_MS, FLAG_SLIDE_MS, FLAG_START_OFFSET, FLAG_WIDTH,
@@ -201,7 +202,7 @@ class GameScreen:
                                          text_align=ft.TextAlign.CENTER)
         end_top = ft.Row(
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-            controls=[top_icon_button(ft.Icons.ARROW_BACK, go_back),
+            controls=[top_icon_button(ft.Icons.ARROW_BACK, go_back, sfx=None),
                       top_icon_button(ft.Icons.HOME_ROUNDED, lambda: self.on_home())],
         )
         self.end_area = ft.Column(
@@ -220,7 +221,7 @@ class GameScreen:
                 ft.Column(
                     spacing=12,
                     horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
-                    controls=[raised_button(t("game.play_again"), self.restart),
+                    controls=[raised_button(t("game.play_again"), self.restart, sfx="bong"),
                               self.review_button, self.no_mistakes_text,
                               ft.Container(height=16)],
                 ),
@@ -308,6 +309,7 @@ class GameScreen:
                 button.reveal(text=country.name)
         self.update_status()
         self.page.update()
+        play("confirmation" if correct else "error")
         animations = [asyncio.sleep(self.preferences.feedback_seconds)]
         mode, code = game.mode, game.current.code
         if correct:
@@ -449,6 +451,7 @@ class GameScreen:
         self.review_button.visible = had_mistakes
         self.no_mistakes_text.visible = not had_mistakes
         won = is_won(game)
+        play("win" if won else "game_over")
         if not self.modern:
             self.end_face.icon = (
                 ft.Icons.SENTIMENT_VERY_SATISFIED if won else ft.Icons.SENTIMENT_DISSATISFIED

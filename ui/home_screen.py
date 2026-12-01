@@ -4,11 +4,13 @@ import flet as ft
 
 from game import MODES
 from i18n import t
+from ui.sound import play
 from ui.theme import (
     CONTENT_WIDTH, CORNER_RADIUS, FADE_IN_MS, FONT_LOAD_WAIT_S, HINT_SIZE, is_modern, palette,
 )
 from ui.widgets import (
     drop_shadow, ink_text, number_text, pressable, screen, section_title, top_icon_button,
+    with_sfx,
 )
 
 MODE_FLAGS = {"flags": "flags/fr.png", "capitals": "flags/it.png", "match": "flags/mx.png"}
@@ -79,7 +81,10 @@ class HomeScreen:
         self.refresh()
 
     def _opener(self, mode):
-        return lambda: self.navigate(f"/{mode}")
+        def on_click():
+            play("click")
+            self.navigate(f"/{mode}")
+        return on_click
 
     def _mode_card(self, mode):
         if is_modern():
@@ -144,13 +149,14 @@ class HomeScreen:
         ), 70)
 
     def _practice_pill(self, count):
+        on_click = with_sfx(lambda: self.on_practice(), "bong")
         if is_modern():
             return pressable(ft.Container(
                 bgcolor=palette.gold_soft,
                 border_radius=999,
                 padding=ft.Padding.symmetric(horizontal=20, vertical=12),
                 shadow=drop_shadow(3, palette.gold_shadow),
-                on_click=lambda: self.on_practice(),
+                on_click=on_click,
                 content=ft.Row(tight=True, spacing=8, controls=[
                     ft.Icon(ft.Icons.REPLAY, size=22, color=palette.text_primary),
                     ink_text(t("home.practice", count=count), 18, bold=True),
@@ -160,7 +166,7 @@ class HomeScreen:
             border=ft.Border.all(2, palette.text_muted),
             border_radius=999,
             padding=ft.Padding.symmetric(horizontal=18, vertical=10),
-            on_click=lambda: self.on_practice(),
+            on_click=on_click,
             ink=True,
             content=ft.Row(tight=True, spacing=8, controls=[
                 ft.Icon(ft.Icons.REPLAY, size=22, color=palette.text_primary),

@@ -6,6 +6,7 @@ name = "flaguessr"
 version = "1.7.2"
 dependencies = [
     "flet==1.1.2",
+    "flet-audio==1.1.2",
     "flet-in-app-review",
 ]
 
@@ -46,4 +47,5 @@ exclude = [
     "test_theme.py",
     "test_daily.py",
     "test_review.py",
+    "test_sound.py",
 ]

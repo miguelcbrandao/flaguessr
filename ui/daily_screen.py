@@ -5,7 +5,7 @@ import flet as ft
 from daily import MAX_SCORE, QUESTIONS, grid, week
 from i18n import t
 from ui.theme import HINT_SIZE, is_modern, palette
-from ui.widgets import ink_text, number_text, panel, raised_button
+from ui.widgets import ink_text, number_text, panel, raised_button, with_sfx
 
 DAY_BOX = 28
 SQUARE_SIZE = 14
@@ -48,19 +48,20 @@ class DailyCard:
                     controls=[
                         number_text(t("daily.today", score=daily.score, max=MAX_SCORE), 18, light),
                         ft.IconButton(ft.Icons.SHARE, icon_color=palette.gold,
-                                      tooltip=t("daily.share"), on_click=self.share_result),
+                                      tooltip=t("daily.share"),
+                                      on_click=with_sfx(self.share_result, "click")),
                     ],
                 ),
                 self._grid(daily.results),
                 self.copied,
                 ft.TextButton(content=ink_text(t("game.play_again"), 18, light),
-                              on_click=lambda: self.on_play()),
+                              on_click=with_sfx(lambda: self.on_play(), "bong")),
             ]
         else:
             controls.append(raised_button(
                 t("daily.play"), lambda: self.on_play(), fill=palette.gold,
                 color=palette.on_gold, height=48, size=22, bold=True, radius=12, shadow=False,
-                shadow_color=palette.gold_shadow,
+                shadow_color=palette.gold_shadow, sfx="bong",
             ))
         self.copied.visible = False
         return panel(ft.Column(spacing=14, controls=controls), fill=palette.elevated,

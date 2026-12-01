@@ -21,7 +21,7 @@ from ui.review_store import ReviewStore
 from ui.settings import DAILY, DAILY_SETTINGS, PRACTICE, PRACTICE_SETTINGS
 from ui.settings_screen import SettingsScreen
 from ui.setup_screen import SetupScreen
-from ui import theme
+from ui import sound, theme
 from ui.theme import FONT_FILES, fonts
 
 
@@ -44,6 +44,7 @@ async def main(page: ft.Page):
     reviews = ReviewStore()
     play_review = InAppReview()
     preferences = PreferenceStore()
+    sound.init(page, preferences)
 
     await preferences.load()
     device_language = i18n.device_language(await phone_languages(page))
@@ -157,6 +158,7 @@ async def main(page: ft.Page):
         page.update()
 
     def view_pop(e):
+        sound.play("click")
         page.views.remove(e.view)
         page.navigate(page.views[-1].route)
 

@@ -3,6 +3,7 @@ import inspect
 
 import flet as ft
 
+from ui.sound import play
 from ui.theme import (
     BUTTON_HEIGHT, BUTTON_ICON_SIZE, BUTTON_TEXT_SIZE, BUTTON_WIDTH, CHIP_OPACITY,
     CHOICE_MARK_SIZE, CHOICE_MAX_LINES, CHOICE_MIN_SIZE, CHOICE_TEXT_SIZE, CONTENT_WIDTH,
@@ -21,8 +22,35 @@ HINT_TEXT_SIZE = 12
 BIG_RADIUS = 22
 
 
+def with_sfx(action, sfx="click"):
+    """Wrap a sync or async click handler to play `sfx` first."""
+    if action is None or sfx is None:
+        return action
+    wants_event = len(inspect.signature(action).parameters) > 0
+    if inspect.iscoroutinefunction(action):
+        async def handler_e(e):
+            play(sfx)
+            return await action(e)
+
+        async def handler():
+            play(sfx)
+            return await action()
+
+        return handler_e if wants_event else handler
+
+    def handler_e(e):
+        play(sfx)
+        return action(e)
+
+    def handler():
+        play(sfx)
+        return action()
+
+    return handler_e if wants_event else handler
+
+
 def styled_button(label, fill=None, on_click=None, visible=True, disabled=False,
-                  width=BUTTON_WIDTH, icon=None):
+                  width=BUTTON_WIDTH, icon=None, sfx="click"):
     """With `icon`, it shows only that icon."""
     if icon:
         content = ft.Icon(icon, size=BUTTON_ICON_SIZE)
@@ -33,20 +61,20 @@ def styled_button(label, fill=None, on_click=None, visible=True, disabled=False,
         content=content,
         width=width,
         height=BUTTON_HEIGHT,
-        on_click=on_click,
+        on_click=with_sfx(on_click, sfx),
         visible=visible,
         disabled=disabled,
         style=button_style(fill),
     )
 
 
-def option_button(label, on_click, width):
+def option_button(label, on_click, width, sfx="click"):
     family, weight = font("title", True)
     return ft.Button(
         content=ft.Text(label, size=18, font_family=family, weight=weight),
         width=width,
         height=BUTTON_HEIGHT,
-        on_click=on_click,
+        on_click=with_sfx(on_click, sfx),
         style=choice_style(),
     )
 
@@ -116,7 +144,8 @@ def pressable(control, height, always=False):
 
 
 def raised_button(label, on_click, fill=None, color=None, height=56, size=24, bold=False,
-                  visible=True, radius=CORNER_RADIUS, shadow=True, shadow_color=None):
+                  visible=True, radius=CORNER_RADIUS, shadow=True, shadow_color=None,
+                  sfx="click"):
     modern = is_modern()
     button = ft.Container(
         content=ink_text(label, size, color or palette.on_primary, bold or modern),
@@ -127,30 +156,31 @@ def raised_button(label, on_click, fill=None, color=None, height=56, size=24, bo
         shadow=drop_shadow(4, shadow_color or (palette.primary_shadow if modern else None))
         if shadow or modern else None,
         alignment=ft.Alignment.CENTER,
-        on_click=on_click,
+        on_click=with_sfx(on_click, sfx),
         ink=not modern,
         visible=visible,
     )
     return pressable(button, height)
 
 
-def outline_button(label, on_click, icon=None, height=52, size=22, visible=True):
+def outline_button(label, on_click, icon=None, height=52, size=22, visible=True, sfx="click"):
     controls = [ink_text(label, size, bold=is_modern())]
     if icon:
         controls.insert(0, ft.Icon(icon, size=size, color=palette.text_primary))
     content = ft.Row(controls, spacing=8, alignment=ft.MainAxisAlignment.CENTER,
                      vertical_alignment=ft.CrossAxisAlignment.CENTER)
+    action = with_sfx(on_click, sfx)
     if is_modern():
         return pressable(ft.Container(
             content=content, height=height, bgcolor=palette.surface, border_radius=16,
-            shadow=drop_shadow(4), on_click=on_click, visible=visible,
+            shadow=drop_shadow(4), on_click=action, visible=visible,
         ), height)
     return ft.Container(
         content=content,
         height=height,
         border=ft.Border.all(2, palette.border),
         border_radius=CORNER_RADIUS,
-        on_click=on_click,
+        on_click=action,
         ink=True,
         visible=visible,
     )
@@ -186,28 +216,30 @@ def chip_colors(selected):
     return ft.Colors.with_opacity(CHIP_OPACITY, palette.surface), palette.text_primary
 
 
-def chip(on_click, height=44, radius=999, expand=True):
+def chip(on_click, height=44, radius=999, expand=True, sfx="click"):
+    action = with_sfx(on_click, sfx)
     if is_modern():
         return pressable(ft.Container(
             height=height, border_radius=radius if radius else 0, alignment=ft.Alignment.CENTER,
-            shadow=drop_shadow(3), on_click=on_click, expand=expand,
+            shadow=drop_shadow(3), on_click=action, expand=expand,
         ), height or 44)
     return ft.Container(
         height=height,
         border=ft.Border.all(2, palette.border),
         border_radius=radius,
         alignment=ft.Alignment.CENTER,
-        on_click=on_click,
+        on_click=action,
         expand=expand,
     )
 
 
-def segment(on_click, height=None):
+def segment(on_click, height=None, sfx="click"):
     """One item of a segmented selector (lives, Progress tabs)."""
+    action = with_sfx(on_click, sfx)
     if is_modern():
         return ft.Container(border_radius=999, alignment=ft.Alignment.CENTER,
-                            on_click=on_click, expand=True)
-    return chip(on_click, height=height, radius=0)
+                            on_click=action, expand=True)
+    return chip(action, height=height, radius=0, sfx=None)
 
 
 def paint_segment(control, selected, classic_fill=None):
@@ -236,19 +268,21 @@ def segmented(items, height):
     )
 
 
-def top_icon_button(icon, on_click, tooltip=None):
+def top_icon_button(icon, on_click, tooltip=None, sfx="click"):
     """Progress, settings, back, close: a 42px square card in Modern."""
+    action = with_sfx(on_click, sfx)
     if not is_modern():
         return ft.IconButton(icon, icon_color=palette.text_primary, icon_size=26,
-                             tooltip=tooltip, on_click=on_click)
+                             tooltip=tooltip, on_click=action)
     return pressable(ft.Container(
         width=42, height=42, bgcolor=palette.surface, border_radius=14,
         shadow=drop_shadow(3), alignment=ft.Alignment.CENTER, tooltip=tooltip,
-        content=ft.Icon(icon, size=22, color=palette.icon), on_click=on_click,
+        content=ft.Icon(icon, size=22, color=palette.icon), on_click=action,
     ), 42)
 
 
 def go_back(e):
+    play("click")
     page = e.control.page
     page.navigate(page.views[-2].route)
 
@@ -376,7 +410,7 @@ def screen(route, controls, title=None, appbar=None, **kwargs):
             color=palette.text_primary,
             elevation=0,
             title_spacing=0 if not modern else 12,
-            leading=ft.Container(top_icon_button(ft.Icons.ARROW_BACK, go_back),
+            leading=ft.Container(top_icon_button(ft.Icons.ARROW_BACK, go_back, sfx=None),
                                  alignment=ft.Alignment.CENTER) if modern else None,
             leading_width=66 if modern else None,
         )

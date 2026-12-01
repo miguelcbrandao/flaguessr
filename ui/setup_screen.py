@@ -6,6 +6,7 @@ from i18n import t
 from ui.settings import (
     DEFAULT_COUNT, FLAG_COUNT_OPTIONS, TIER_NAMES, GameSettings, region_label, tier_label,
 )
+from ui.sound import play as play_sound
 from ui.theme import is_modern, palette
 from ui.widgets import drop_shadow, go_back, ink_text, number_text, pressable, screen
 
@@ -114,23 +115,28 @@ class SetupScreen:
             self.tiers.remove(tier)
         else:
             self.tiers.add(tier)
+        play_sound("select")
         if self.pool_size(self.region) < CHOICES_COUNT:
             self.region = None
         self.paint()
 
     def pick_region(self, region):
+        play_sound("click")
         self.region = region
         self.paint()
 
     def pick_lives(self, unlimited):
+        play_sound("click")
         self.unlimited_lives = unlimited
         self.paint()
 
     def pick_count(self, count):
+        play_sound("click")
         self.count = count
         self.paint()
 
     def play(self):
+        play_sound("bong")
         self.on_start(self.settings())
 
     def refresh_records(self):
