@@ -15,6 +15,9 @@ from ui.theme import (
 PRESS_MS = 90
 GRID_LABEL_WIDTH = HALF_BUTTON_WIDTH - 20
 LIST_LABEL_WIDTH = CONTENT_WIDTH - 68
+HINT_FLAG_WIDTH, HINT_FLAG_HEIGHT = 30, 20
+HINT_GAP = 8
+HINT_TEXT_SIZE = 12
 BIG_RADIUS = 22
 
 
@@ -267,7 +270,12 @@ class ChoiceButton(ft.Container):
                                font_family=family, weight=weight,
                                max_lines=CHOICE_MAX_LINES, overflow=ft.TextOverflow.ELLIPSIS)
         self.c_flag = ft.Image(src="flags/br.png", fit=ft.BoxFit.CONTAIN, visible=False)
-        self.c_body = ft.Container(content=ft.Stack([self.c_label, self.c_flag]))
+        self.c_main = ft.Container(content=ft.Stack([self.c_label, self.c_flag]), expand=True)
+        self.c_hint_flag = ft.Image(src="flags/br.png", width=HINT_FLAG_WIDTH,
+                                    height=HINT_FLAG_HEIGHT, fit=ft.BoxFit.CONTAIN, visible=False)
+        self.c_hint_text = ink_text("", HINT_TEXT_SIZE, max_lines=1,
+                                    overflow=ft.TextOverflow.ELLIPSIS, visible=False)
+        self.c_body = ft.Container()
         self.c_badge_box = ft.Container(content=self.c_badge)
         super().__init__(
             content=ft.Stack([self.c_body, self.c_badge_box]),
@@ -281,8 +289,9 @@ class ChoiceButton(ft.Container):
         )
         self.paint()
 
-    def show(self, grid, text=None, flag=None):
-        """A name (`text`) or, in Flag Match, a flag image (`flag`, its src)."""
+    def show(self, grid, text=None, flag=None, hint_flag=False):
+        """A name (`text`) or a flag (`flag`); `hint_flag` leaves room for reveal()'s flag."""
+        self.c_hint_flag.visible = self.c_hint_text.visible = False
         self.c_label.visible = flag is None
         self.c_flag.visible = flag is not None
         if flag is None:
@@ -292,8 +301,12 @@ class ChoiceButton(ft.Container):
         if grid:
             self.width, self.height = HALF_BUTTON_WIDTH, GRID_CHOICE_HEIGHT
             self.c_body.left, self.c_body.right, self.c_body.top, self.c_body.bottom = 8, 8, 32, 8
-            self.c_body.alignment = ft.Alignment.CENTER
-            self.c_label.text_align = ft.TextAlign.CENTER
+            self.c_main.alignment = ft.Alignment.CENTER
+            self.c_label.text_align = self.c_hint_text.text_align = ft.TextAlign.CENTER
+            self.c_body.content = ft.Column(
+                [self.c_main, self.c_hint_flag, self.c_hint_text], spacing=2,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            )
             self.c_label.max_lines = CHOICE_MAX_LINES
             self.c_label.size = fit_size(text or "", GRID_LABEL_WIDTH, CHOICE_MAX_LINES,
                                          GRID_CHOICE_SIZE, GRID_CHOICE_MIN_SIZE)
@@ -302,13 +315,29 @@ class ChoiceButton(ft.Container):
             height = LIST_CHOICE_HEIGHT if flag is None else LIST_FLAG_CHOICE_HEIGHT
             self.width, self.height = CONTENT_WIDTH, height
             self.c_body.left, self.c_body.right, self.c_body.top, self.c_body.bottom = 52, 12, 6, 6
-            self.c_body.alignment = ft.Alignment.CENTER_LEFT
-            self.c_label.text_align = ft.TextAlign.LEFT
+            self.c_main.alignment = ft.Alignment.CENTER_LEFT
+            self.c_label.text_align = self.c_hint_text.text_align = ft.TextAlign.LEFT
             self.c_label.max_lines = LIST_CHOICE_LINES
-            self.c_label.size = fit_size(text or "", LIST_LABEL_WIDTH, LIST_CHOICE_LINES,
+            width = LIST_LABEL_WIDTH - (HINT_FLAG_WIDTH + HINT_GAP if hint_flag else 0)
+            self.c_label.size = fit_size(text or "", width, LIST_CHOICE_LINES,
                                          CHOICE_TEXT_SIZE, CHOICE_MIN_SIZE)
+            self.c_body.content = ft.Column([
+                ft.Row([self.c_main, self.c_hint_flag], expand=True, spacing=HINT_GAP,
+                       vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                self.c_hint_text,
+            ], spacing=0)
             self.c_badge_box.left, self.c_badge_box.top = 14, (height - 4 - 26) / 2
         self.paint()
+
+    def reveal(self, flag=None, text=None):
+        """During the answer: the option's flag (`flag`, its src) or country name."""
+        self.c_hint_flag.visible = flag is not None
+        self.c_hint_text.visible = text is not None
+        if flag is not None:
+            self.c_hint_flag.src = flag
+        if text is not None:
+            self.c_hint_text.value = text
+            self.c_hint_text.color = self.c_label.color
 
     def paint(self, fill=None, mark=None, faded=False):
         """`fill`: green or red after an answer. `mark`: ✓ or ✕ in place of the letter."""

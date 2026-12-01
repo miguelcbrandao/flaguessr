@@ -300,6 +300,10 @@ class GameScreen:
                 button.paint(palette.wrong, ft.Icons.CLOSE if colorblind else None)
             else:
                 button.paint(faded=True)
+            if game.mode == "flags":
+                button.reveal(flag=flag_src(country))
+            else:
+                button.reveal(text=country.name)
         self.update_status()
         self.page.update()
         animations = [asyncio.sleep(self.preferences.feedback_seconds)]
@@ -412,7 +416,8 @@ class GameScreen:
             if match:
                 button.show(grid, flag=flag_src(country))
             else:
-                button.show(grid, text=getattr(country, game.answer_field))
+                button.show(grid, text=getattr(country, game.answer_field),
+                            hint_flag=game.mode == "flags")
         if grid:
             self.choices.content = ft.Column(spacing=GAP, controls=[
                 ft.Row(buttons[i:i + 2], spacing=GAP) for i in range(0, len(buttons), 2)
