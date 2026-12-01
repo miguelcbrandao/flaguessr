@@ -78,9 +78,9 @@ def highlight_gradient():
     )
 
 
-def pressable(control, height):
-    """Modern only: the control sinks ~3px and its shadow shrinks while pressed."""
-    if not is_modern():
+def pressable(control, height, always=False):
+    """The control sinks ~3px and its shadow shrinks while pressed: in Modern, or `always`."""
+    if not (always or is_modern()):
         return control
     resting = control.shadow
     pressed = ft.BoxShadow(blur_radius=0, offset=ft.Offset(0, 1), color=resting.color)

@@ -39,6 +39,10 @@ def test_every_theme_is_complete(name):
             assert set(value) == set(MODES)
             for color, soft in value.values():
                 assert is_color(color) and is_color(soft), (name, f.name)
+        elif f.name == "card_border":
+            assert value is None or is_color(value), (name, f.name)
+        elif f.name == "difficulty":
+            assert len(value) == 3 and all(is_color(c) for c in value), (name, f.name)
         elif f.name == "region_colors":
             assert set(value) == set(REGION_NAMES)
             assert all(is_color(c) for c in value.values()), (name, f.name)

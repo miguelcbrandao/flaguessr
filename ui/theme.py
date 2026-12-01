@@ -32,6 +32,14 @@ class Palette:
     record_soft: str
     badge: str
     on_badge: str
+    card_border: str | None  # None: borderless cards
+    selection_soft: str
+    trophy: str
+    cta: str  # the main button
+    on_cta: str
+    cta_shadow: str
+    fade: str  # solid color behind a fixed footer's fade
+    difficulty: tuple  # the Easy / Medium / Hard dots
     mode_colors: dict  # mode -> (color, soft color)
     region_colors: dict  # continent -> its Progress bar color
     faded: float
@@ -48,25 +56,31 @@ THEMES = {
     "classic_light": Palette(
         background="images/parchment.jpg", surface="#F5E6C8", elevated="#3B2412",
         primary="#6B4226", border="#3B2412", accent="#6B4226", text_primary="#3B2412",
-        on_primary="#F5E6C8", text_muted="#6B4226", correct="#4F6B2E", wrong="#8B2E1F",
+        on_primary="#F5E6C8", text_muted="#6B4E33", correct="#4F6B2E", wrong="#8B2E1F",
         heart="#D62828", gold="#C49A58", on_gold="#3B2412", shadow="#3B2412",
         primary_shadow="#3B2412", highlight_start="#3B2412", highlight_end="#3B2412",
-        icon="#3B2412", track="#3B2412,0.2", gold_shadow="#3B2412", gold_soft="#C49A58,0.12",
+        icon="#3B2412", track="#3B2412,0.14", gold_shadow="#3B2412", gold_soft="#C49A58,0.12",
         record="#4F6B2E", record_soft="#4F6B2E,0.14", badge="#6B4226", on_badge="#F5E6C8",
         mode_colors=same_for_all(GAME_MODES, ("#3B2412", "#F5E6C8")),
         region_colors=same_for_all(CONTINENTS, "#6B4226"),
+        card_border="#3B2412", selection_soft="#6B4226,0.16", trophy="#8A5A1E",
+        cta="#6B4226", on_cta="#F5E6C8", cta_shadow="#3B2412",
+        fade="#B39468", difficulty=("#3DBE77", "#FFC531", "#FF6B81"),
         faded=0.45,
     ),
     "classic_dark": Palette(
         background="images/parchment_dark.jpg", surface="#34251B", elevated="#453020",
         primary="#6D472D", border="#58402C", accent="#C49A58", text_primary="#E8D5B3",
-        on_primary="#E8D5B3", text_muted="#8E765D", correct="#55764C", wrong="#A64D40",
-        heart="#D62828", gold="#C49A58", on_gold="#34251B", shadow="#1A110A",
+        on_primary="#E8D5B3", text_muted="#B39A7C", correct="#55764C", wrong="#A64D40",
+        heart="#E05A4A", gold="#C49A58", on_gold="#34251B", shadow="#1A110A",
         primary_shadow="#1A110A", highlight_start="#453020", highlight_end="#453020",
-        icon="#E8D5B3", track="#E8D5B3,0.2", gold_shadow="#1A110A", gold_soft="#C49A58,0.12",
+        icon="#E8D5B3", track="#E8D5B3,0.12", gold_shadow="#1A110A", gold_soft="#C49A58,0.12",
         record="#55764C", record_soft="#55764C,0.14", badge="#6D472D", on_badge="#E8D5B3",
         mode_colors=same_for_all(GAME_MODES, ("#E8D5B3", "#34251B")),
         region_colors=same_for_all(CONTINENTS, "#C49A58"),
+        card_border="#58402C", selection_soft="#C49A58,0.18", trophy="#C49A58",
+        cta="#C49A58", on_cta="#34251B", cta_shadow="#1A110A",
+        fade="#30271C", difficulty=("#5BD08D", "#FFC531", "#FF5C74"),
         faded=0.6,
     ),
     "modern_light": Palette(
@@ -86,6 +100,9 @@ THEMES = {
             "Africa": "#E8590C", "Americas": "#12804A", "Asia": "#C2255C",
             "Europe": "#2459E8", "Oceania": "#0E8FA8",
         },
+        card_border=None, selection_soft="#E3EAFF", trophy="#B87F00",
+        cta="#FFC531", on_cta="#1B1F3B", cta_shadow="#C98F00",
+        fade="#F5F7FF", difficulty=("#3DBE77", "#FFC531", "#FF6B81"),
         faded=0.45,
     ),
     "modern_dark": Palette(
@@ -105,6 +122,9 @@ THEMES = {
             "Africa": "#E8590C", "Americas": "#12804A", "Asia": "#C2255C",
             "Europe": "#3A66F0", "Oceania": "#0E8FA8",
         },
+        card_border=None, selection_soft="#3A66F0,0.22", trophy="#FFC531",
+        cta="#FFC531", on_cta="#1B1F3B", cta_shadow="#8F6500",
+        fade="#0F1226", difficulty=("#5BD08D", "#FFC531", "#FF5C74"),
         faded=0.45,
     ),
 }

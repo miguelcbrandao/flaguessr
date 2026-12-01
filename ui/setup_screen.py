@@ -1,18 +1,43 @@
 import flet as ft
 
 from countries import DEFAULT_TIERS, REGION_NAMES, game_pool
-from game import CHOICES_COUNT
+from game import CHOICES_COUNT, starting_lives
 from i18n import t
 from ui.settings import (
     DEFAULT_COUNT, FLAG_COUNT_OPTIONS, TIER_NAMES, GameSettings, region_label, tier_label,
 )
-from ui.theme import GAP, HINT_SIZE, is_modern, palette
-from ui.widgets import (
-    chip, chip_colors, ink_text, number_text, paint_segment, raised_button, screen,
-    section_title, segment, segmented,
-)
+from ui.theme import is_modern, palette
+from ui.widgets import drop_shadow, go_back, ink_text, number_text, pressable, screen
 
 REGIONS = [None, *REGION_NAMES]
+CARD_FLAGS = {
+    None: ("br", "jp"), "Africa": ("ke", "za"), "Americas": ("ca", "mx"),
+    "Asia": ("kr", "cn"), "Europe": ("gb", "ch"), "Oceania": ("au", "pg"),
+}
+COUNT_WEIGHTS = {10: 20, 20: 20, 50: 20, None: 27}  # "All" gets 1.35 parts
+SIDE = 20
+GAP = 8
+REGION_HEIGHT = 52
+FLAG_W, FLAG_H, FLAG_OVERLAP = 28, 20, 7
+FADE_HEIGHT = 24
+DISABLED_OPACITY = 0.3
+
+
+def card_border(width=2):
+    return ft.Border.all(width, palette.card_border) if palette.card_border else None
+
+
+def card(on_click, height, radius, depth, **kwargs):
+    """A card with a solid shadow that sinks when pressed, in every style."""
+    kwargs.setdefault("border", card_border())
+    kwargs.setdefault("shadow", drop_shadow(depth))
+    return pressable(ft.Container(height=height, border_radius=radius, on_click=on_click,
+                                  **kwargs), height, always=True)
+
+
+def label(value, size, color=None, role=None, **kwargs):
+    return ink_text(value, size, color, bold=is_modern(), role=role, max_lines=1,
+                    overflow=ft.TextOverflow.ELLIPSIS, **kwargs)
 
 
 class SetupScreen:
@@ -27,31 +52,52 @@ class SetupScreen:
         self.unlimited_lives = False
         self.count = DEFAULT_COUNT
 
-        self.tier_chips = {tier: chip(self._handler(self.toggle_tier, tier)) for tier in TIER_NAMES}
         self.region_cards = {
-            region: chip(self._handler(self.pick_region, region), height=54, radius=12)
+            region: card(self._handler(self.pick_region, region), REGION_HEIGHT, 16, 3,
+                         expand=True, padding=ft.Padding.symmetric(horizontal=10))
             for region in REGIONS
         }
-        self.lives_chips = {
-            unlimited: segment(self._handler(self.pick_lives, unlimited), height=44)
+        self.tier_buttons = {
+            tier: ft.Container(height=44, border_radius=14, expand=True,
+                               alignment=ft.Alignment.CENTER,
+                               on_click=self._handler(self.toggle_tier, tier))
+            for tier in TIER_NAMES
+        }
+        self.lives_items = {
+            unlimited: self._segment(self._handler(self.pick_lives, unlimited), 1)
             for unlimited in (False, True)
         }
-        self.count_chips = {
-            count: chip(self._handler(self.pick_count, count), radius=12)
+        self.count_items = {
+            count: self._segment(self._handler(self.pick_count, count), COUNT_WEIGHTS[count])
             for count in FLAG_COUNT_OPTIONS
         }
-        self.summary = number_text("", HINT_SIZE, bold=False)
-        self.record = number_text("", HINT_SIZE, bold=False)
+        self.record = label("", 13, palette.text_muted, role="small")
         self.trophy = ft.Row(
-            spacing=3, vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            controls=[ft.Icon(ft.Icons.EMOJI_EVENTS, size=16, color=palette.text_primary),
+            alignment=ft.MainAxisAlignment.CENTER, spacing=4,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            controls=[ft.Icon(ft.Icons.EMOJI_EVENTS, size=16, color=palette.trophy),
                       self.record],
+        )
+        self.play_text = label("", 20, palette.on_cta, role="title")
+        self.play_button = card(
+            self.play, 56, 16, 4, bgcolor=palette.cta, border=None,
+            shadow=drop_shadow(4, palette.cta_shadow), alignment=ft.Alignment.CENTER,
+            content=ft.Row(
+                alignment=ft.MainAxisAlignment.CENTER, spacing=8,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=[self.play_text,
+                          ft.Icon(ft.Icons.ARROW_FORWARD, size=22, color=palette.on_cta)],
+            ),
         )
         self.paint()
 
     # Factories, not `lambda v=value:`: Flet would pass the click event into v.
     def _handler(self, method, value):
         return lambda: method(value)
+
+    def _segment(self, on_click, weight):
+        return ft.Container(border_radius=10, expand=weight, alignment=ft.Alignment.CENTER,
+                            on_click=on_click)
 
     def settings(self):
         return GameSettings(
@@ -90,86 +136,181 @@ class SetupScreen:
     def refresh_records(self):
         best = self.store.best(self.settings())
         self.trophy.visible = bool(best)
-        self.record.value = str(best) if best else ""
+        self.record.value = t("setup.record", best=best) if best else ""
+
+    # --- painting ---------------------------------------------------------------------
 
     def paint(self):
-        for tier, control in self.tier_chips.items():
-            picked = tier in self.tiers
-            fill, color = chip_colors(picked)
-            control.bgcolor = fill
-            control.content = ft.Row(
-                spacing=4, alignment=ft.MainAxisAlignment.CENTER,
-                vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                controls=[ft.Icon(ft.Icons.CHECK, size=16, color=color, visible=picked),
-                          ink_text(tier_label(tier), 18, color, bold=is_modern())],
-            )
-        for region, card in self.region_cards.items():
-            size = self.pool_size(region)
-            fill, color = chip_colors(region == self.region)
-            card.bgcolor = fill
-            card.disabled = size < CHOICES_COUNT
-            card.opacity = palette.faded if card.disabled else 1
-            card.content = ft.Column(
-                spacing=0, alignment=ft.MainAxisAlignment.CENTER,
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                controls=[ink_text(region_label(region), 18, color, bold=is_modern()),
-                          number_text(t("setup.card_count", count=size, noun=self.noun), 12,
-                                      color, bold=False)],
-            )
-        for unlimited, control in self.lives_chips.items():
-            picked = unlimited == self.unlimited_lives
-            color = paint_segment(control, picked, classic_fill=chip_colors(False)[0])
-            icon = ft.Icons.ALL_INCLUSIVE if unlimited else ft.Icons.FAVORITE
-            if not unlimited and not (is_modern() and picked):
-                color = palette.heart
-            control.content = ft.Icon(icon, size=24, color=color)
+        for region, control in self.region_cards.items():
+            self._paint_region(region, control)
+        for tier, control in self.tier_buttons.items():
+            self._paint_tier(tier, control)
         size = self.pool_size(self.region)
         if self.count is not None and self.count >= size:
             self.count = None
-        for count, control in self.count_chips.items():
-            fill, color = chip_colors(count == self.count)
-            control.bgcolor = fill
-            control.disabled = count is not None and count >= size
-            control.opacity = palette.faded if control.disabled else 1
-            label = t(f"count_all.{self.mode}") if count is None else str(count)
-            control.content = number_text(label, 17, color)
-        tiers = " · ".join(tier_label(tier) for tier in sorted(self.tiers))
-        self.summary.value = f"{tiers} — {region_label(self.region)}"
+        for unlimited, control in self.lives_items.items():
+            self._paint_lives(unlimited, control)
+        for count, control in self.count_items.items():
+            self._paint_count(count, control, size)
+        played = self.count if self.count is not None else size
+        self.play_text.value = t("setup.play", count=played, noun=self.noun)
         self.refresh_records()
 
-    def view(self):
-        regions = list(self.region_cards.values())
-        lives = segmented(list(self.lives_chips.values()), 44)
-        body = ft.Column(
-            expand=True,
-            spacing=10,
-            scroll=ft.ScrollMode.AUTO,
+    def _paint_region(self, region, control):
+        size = self.pool_size(region)
+        picked = region == self.region
+        ink = palette.on_primary if picked else palette.text_primary
+        muted = palette.on_primary if picked else palette.text_muted
+        control.bgcolor = palette.primary if picked else palette.surface
+        control.disabled = size < CHOICES_COUNT
+        control.opacity = DISABLED_OPACITY if control.disabled else 1
+        control.content = ft.Row(
+            spacing=10, vertical_alignment=ft.CrossAxisAlignment.CENTER,
             controls=[
-                section_title(t("setup.difficulty")),
-                ft.Row(list(self.tier_chips.values()), spacing=8),
-                ft.Container(height=8),
-                section_title(t("setup.continent")),
-                *[ft.Row(regions[i:i + 2], spacing=8) for i in range(0, len(regions), 2)],
-                ft.Container(height=8),
-                section_title(t("setup.lives")),
-                lives,
-                ft.Container(height=8),
-                section_title(t(f"count_question.{self.mode}")),
-                ft.Row(list(self.count_chips.values()), spacing=8),
+                self._flag_pair(region),
+                ft.Column(spacing=0, expand=True, alignment=ft.MainAxisAlignment.CENTER, controls=[
+                    label(region_label(region), 16, ink, role="title"),
+                    label(t("setup.card_count", count=size, noun=self.noun), 12, muted,
+                          role="small"),
+                ]),
             ],
         )
-        footer = ft.Column(
-            spacing=10,
+
+    def _flag_pair(self, region):
+        offset = FLAG_W - FLAG_OVERLAP
+        return ft.Stack(
+            width=FLAG_W + offset, height=FLAG_H,
             controls=[
-                ft.Row([self.summary, self.trophy],
-                       alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
-                raised_button(t("setup.play"), self.play, height=58, size=26),
+                ft.Container(
+                    left=i * offset, width=FLAG_W, height=FLAG_H, border_radius=4,
+                    border=ft.Border.all(1, palette.surface),
+                    clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+                    content=ft.Image(src=f"flags/{code}.png", fit=ft.BoxFit.COVER),
+                )
+                for i, code in enumerate(CARD_FLAGS[region])
             ],
+        )
+
+    def _paint_tier(self, tier, control):
+        picked = tier in self.tiers
+        dot_color = palette.difficulty[tier - 1]
+        dot = ft.Container(
+            width=18, height=18, border_radius=9, alignment=ft.Alignment.CENTER,
+            bgcolor=dot_color if picked else None,
+            border=None if picked else ft.Border.all(2, dot_color),
+            content=ft.Icon(ft.Icons.CHECK, size=12, color=palette.on_primary) if picked else None,
+        )
+        control.bgcolor = palette.selection_soft if picked else None
+        control.border = ft.Border.all(2, palette.primary if picked else palette.track)
+        text = label(tier_label(tier), 15, palette.text_primary, role="title")
+        text.expand, text.expand_loose = True, True
+        control.content = ft.Row([dot, text], spacing=6, alignment=ft.MainAxisAlignment.CENTER,
+                                 vertical_alignment=ft.CrossAxisAlignment.CENTER)
+
+    def _paint_segment(self, control, picked):
+        control.bgcolor = palette.primary if picked else None
+        return palette.on_primary if picked else palette.text_primary
+
+    def _paint_lives(self, unlimited, control):
+        picked = unlimited == self.unlimited_lives
+        ink = self._paint_segment(control, picked)
+        if unlimited:
+            icon, icon_color, text = ft.Icons.ALL_INCLUSIVE, ink, t("setup.no_limit")
+        else:
+            icon, icon_color = ft.Icons.FAVORITE, ink if picked else palette.heart
+            text = t("setup.lives_count", count=starting_lives(self.count))
+        words = label(text, 15, ink, role="title")
+        words.expand, words.expand_loose = True, True
+        control.content = ft.Row(
+            [ft.Icon(icon, size=18, color=icon_color), words], spacing=6,
+            alignment=ft.MainAxisAlignment.CENTER, vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        )
+
+    def _paint_count(self, count, control, size):
+        ink = self._paint_segment(control, count == self.count)
+        control.disabled = count is not None and count >= size
+        control.opacity = DISABLED_OPACITY if control.disabled else 1
+        if count is None:
+            control.content = ft.Column(
+                spacing=0, alignment=ft.MainAxisAlignment.CENTER,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=[label(t(f"count_all.{self.mode}"), 14, ink, role="title"),
+                          number_text(str(size), 10, ink, bold=False)],
+            )
+        else:
+            control.content = number_text(str(count), 16, ink)
+
+    # --- layout -----------------------------------------------------------------------
+
+    def _segmented(self, items):
+        return ft.Container(
+            height=48, border_radius=14, padding=4, bgcolor=palette.track,
+            content=ft.Row(list(items), spacing=4),
+        )
+
+    def _block(self, title, control, note=None):
+        heading = [label(title, 15, palette.text_primary, role="title")]
+        if note:
+            heading.append(label(note, 12, palette.text_muted, role="small"))
+        return ft.Column(spacing=8, controls=[
+            ft.Row(heading, alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                   vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            control,
+        ])
+
+    def view(self):
+        back = card(go_back, 42, 14, 3, width=42, bgcolor=palette.surface,
+                    alignment=ft.Alignment.CENTER,
+                    content=ft.Icon(ft.Icons.ARROW_BACK, size=22, color=palette.icon))
+        header = ft.Row(
+            spacing=14, vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            controls=[back, label(t(f"mode.{self.mode}"), 26, palette.text_primary,
+                                  role="title", expand=True)],
+        )
+        regions = list(self.region_cards.values())
+        rules = ft.Container(
+            bgcolor=palette.surface, border_radius=20, padding=12, border=card_border(),
+            shadow=drop_shadow(4),
+            content=ft.Column(spacing=12, controls=[
+                self._block(t("setup.difficulty"),
+                            ft.Row(list(self.tier_buttons.values()), spacing=GAP),
+                            note=t("setup.pick_any")),
+                self._block(t("setup.lives"), self._segmented(self.lives_items.values())),
+                self._block(t(f"count_question.{self.mode}"),
+                            self._segmented(self.count_items.values())),
+            ]),
+        )
+        body = ft.Column(
+            expand=True, spacing=10, scroll=ft.ScrollMode.AUTO,
+            controls=[
+                label(t("setup.continent"), 17, palette.text_primary, role="title"),
+                *[ft.Row(regions[i:i + 2], spacing=GAP) for i in range(0, len(regions), 2)],
+                ft.Container(height=6),
+                label(t("setup.rules"), 17, palette.text_primary, role="title"),
+                rules,
+                ft.Container(height=FADE_HEIGHT),
+            ],
+        )
+        fade = ft.Container(
+            left=0, right=0, bottom=0, height=FADE_HEIGHT,
+            gradient=ft.LinearGradient(
+                begin=ft.Alignment.TOP_CENTER, end=ft.Alignment.BOTTOM_CENTER,
+                colors=[ft.Colors.with_opacity(0, palette.fade), palette.fade],
+            ),
+        )
+        footer = ft.Container(
+            padding=ft.Padding.only(top=4, bottom=12),
+            content=ft.Column(spacing=10, controls=[self.trophy, self.play_button]),
         )
         return screen(
             f"/{self.mode}",
-            [ft.Container(width=332, expand=True,
-                          padding=ft.Padding.only(bottom=26),
-                          content=ft.Column([body, footer], expand=True, spacing=GAP))],
-            title=t(f"mode.{self.mode}"),
+            [ft.SafeArea(expand=True, content=ft.Container(
+                expand=True, padding=ft.Padding.symmetric(horizontal=SIDE),
+                content=ft.Column(expand=True, spacing=12, controls=[
+                    ft.Container(header, padding=ft.Padding.only(top=8)),
+                    ft.Stack([body, fade], expand=True),
+                    footer,
+                ]),
+            ))],
+            padding=0,
         )
