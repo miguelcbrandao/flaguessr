@@ -16,6 +16,14 @@ bundle_id = "com.flaguessr"
 [tool.flet.dev_packages]
 flet-in-app-review = "extensions/flet_in_app_review"
 
+# Launcher icon: 3 adaptive layers in android_res, renamed so they don't clash with Flet's.
+[tool.flet.android]
+res_dir = "android_res"
+
+[tool.flet.android.manifest_application]
+icon = "@mipmap/ic_flaguessr"
+roundIcon = "@mipmap/ic_flaguessr_round"
+
 [tool.flet.app]
 # Files the app doesn't need at runtime, kept out of the APK.
 exclude = [
@@ -26,6 +34,9 @@ exclude = [
     "flag_sources",
     "tools",
     "extensions",
+    "android_res",
+    "assets/icon_new",
+    "assets/icon_old",
     "test_game.py",
     "test_countries.py",
     "test_records.py",
