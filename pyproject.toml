@@ -3,7 +3,7 @@
 # The APK's packages. requirements.txt only sets up .venv.
 [project]
 name = "flaguessr"
-version = "1.7.2"
+version = "1.7.5"
 dependencies = [
     "flet==1.1.2",
     "flet-audio==1.1.2",
@@ -12,6 +12,7 @@ dependencies = [
 
 [tool.flet]
 bundle_id = "com.flaguessr"
+build_number = 18
 
 # Local packages: flet build turns this relative path into the absolute one pip needs.
 [tool.flet.dev_packages]
@@ -36,6 +37,8 @@ exclude = [
     "tools",
     "extensions",
     "android_res",
+    "privacy",
+    "screenshots",
     "assets/icon_new",
     "assets/icon_old",
     "test_game.py",
