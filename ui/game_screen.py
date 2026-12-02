@@ -603,6 +603,12 @@ class GameScreen:
         self.page.update()
         await self.on_game_end(self._good_moment(previous_best, False))
 
+    def app_hidden(self):
+        """The clock stops while the app is in the background; back in, the player picks."""
+        if self.clock is not None and not self.recorded and not self.paused:
+            self._ask_leave()
+            self.page.update()
+
     def _ask_leave(self, e=None):
         self.paused = True
 

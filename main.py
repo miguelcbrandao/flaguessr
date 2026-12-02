@@ -24,6 +24,9 @@ from ui.setup_screen import SetupScreen
 from ui import sound, theme
 from ui.theme import FONT_FILES, fonts
 
+BACKGROUND_STATES = (ft.AppLifecycleState.INACTIVE, ft.AppLifecycleState.HIDE,
+                     ft.AppLifecycleState.PAUSE)
+
 
 async def phone_languages(page):
     """The phone's languages, most preferred first ("pt", "en", ...)."""
@@ -162,8 +165,13 @@ async def main(page: ft.Page):
         page.views.remove(e.view)
         page.navigate(page.views[-1].route)
 
+    def lifecycle_change(e):
+        if e.state in BACKGROUND_STATES and page.route in game_routes:
+            game_screen.app_hidden()
+
     page.on_route_change = route_change
     page.on_view_pop = view_pop
+    page.on_app_lifecycle_state_change = lifecycle_change
     await route_change()
 
     async def load_saved():
