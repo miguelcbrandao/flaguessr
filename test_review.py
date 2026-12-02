@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 
 from review import (
-    ASK_INTERVAL, GOOD_DAILY_RIGHT, GOOD_DAILY_STREAK, MAX_ASKS, MIN_GAMES,
+    ASK_INTERVAL, GOOD_DAILY_SOLVES, GOOD_DAILY_TRIES, MAX_ASKS, MIN_GAMES,
     beat_previous_record, good_daily, may_ask,
 )
 
@@ -31,9 +31,12 @@ def test_only_a_win_that_beats_an_earlier_record_counts():
     assert not beat_previous_record(False, 100, 110)  # a lost game
 
 
-def test_a_good_daily_is_enough_right_answers_or_a_streak():
-    right = [True] * GOOD_DAILY_RIGHT + [False] * (12 - GOOD_DAILY_RIGHT)
-    one_short = [True] * (GOOD_DAILY_RIGHT - 1) + [False] * (13 - GOOD_DAILY_RIGHT)
-    assert good_daily(right, 1)
-    assert not good_daily(one_short, GOOD_DAILY_STREAK - 1)
-    assert good_daily(one_short, GOOD_DAILY_STREAK)
+def test_a_good_daily_is_a_quick_solve_after_the_first_solved_day():
+    assert good_daily(GOOD_DAILY_TRIES, GOOD_DAILY_SOLVES, False)
+    assert not good_daily(GOOD_DAILY_TRIES + 1, GOOD_DAILY_SOLVES, False)
+    assert not good_daily(1, GOOD_DAILY_SOLVES - 1, False)  # the first solved day
+    assert not good_daily(None, GOOD_DAILY_SOLVES, False)  # not solved
+
+
+def test_the_daily_moment_asks_only_once():
+    assert not good_daily(1, GOOD_DAILY_SOLVES + 5, True)

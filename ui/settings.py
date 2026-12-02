@@ -51,5 +51,3 @@ def region_label(region: str | None) -> str:
 
 
 PRACTICE_SETTINGS = GameSettings(PRACTICE, frozenset(), None, True)
-
-DAILY_SETTINGS = GameSettings(DAILY, frozenset(), None, True)

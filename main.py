@@ -6,10 +6,11 @@ from flet_in_app_review import InAppReview
 
 import i18n
 from countries import load_countries, with_capitals
+from daily import load_daily_countries, load_schedule
 from game import MODES
 from progress import KEY_PREFIX as PROGRESS_PREFIX, MISTAKES_PREFIX
 from ui.code_store import CodeStore
-from ui.daily_screen import DailyCard
+from ui.daily_screen import ROUTE as DAILY_ROUTE, DailyScreen
 from ui.daily_store import DailyStore
 from ui.game_screen import GameScreen
 from ui.home_screen import HomeScreen
@@ -18,7 +19,7 @@ from ui.progress_screen import ProgressScreen
 from ui.record_store import RecordStore
 from ui.review_screen import ReviewScreen
 from ui.review_store import ReviewStore
-from ui.settings import DAILY, DAILY_SETTINGS, PRACTICE, PRACTICE_SETTINGS
+from ui.settings import PRACTICE, PRACTICE_SETTINGS
 from ui.settings_screen import SettingsScreen
 from ui.setup_screen import SetupScreen
 from ui import sound, theme
@@ -44,6 +45,7 @@ async def main(page: ft.Page):
     progress = CodeStore(PROGRESS_PREFIX)
     mistakes = CodeStore(MISTAKES_PREFIX)
     daily = DailyStore()
+    daily_countries, daily_schedule = load_daily_countries(), load_schedule()
     reviews = ReviewStore()
     play_review = InAppReview()
     preferences = PreferenceStore()
@@ -60,6 +62,7 @@ async def main(page: ft.Page):
     apply_preferences()
 
     home = setups = game_screen = review_screen = progress_screen = settings_screen = None
+    daily_screen = None
 
     def go_home():
         page.navigate("/")
@@ -73,20 +76,26 @@ async def main(page: ft.Page):
         page.navigate(f"/{PRACTICE}/game")
 
     def start_daily():
-        game_screen.start(DAILY_SETTINGS)
-        page.navigate(f"/{DAILY}/game")
+        daily_screen.open()
+        page.navigate(DAILY_ROUTE)
 
     async def game_ended(good_moment):
+        """True if Play was asked for a review."""
         await reviews.finish_game()
         today = date.today()
         if not (good_moment and reviews.may_ask(today)):
-            return
+            return False
         try:
             reached_play = await play_review.request_review()
         except Exception:  # no Play on desktop/web
-            return
+            return False
         if reached_play:
             await reviews.asked(today)
+        return bool(reached_play)
+
+    async def new_day():
+        if page.route == "/":
+            home.refresh()
 
     def open_review():
         page.navigate(f"/{game_screen.settings.mode}/review")
@@ -97,10 +106,14 @@ async def main(page: ft.Page):
 
     def build_screens():
         nonlocal home, setups, game_screen, review_screen, progress_screen, settings_screen
+        nonlocal daily_screen
         countries = load_countries(i18n.language)
         pools = {"flags": countries, "capitals": with_capitals(countries), "match": countries}
+        daily_screen = DailyScreen(page, daily_countries, daily_schedule, daily, go_home,
+                                   game_ended, new_day)
+        daily_screen.on_play = start_daily
         home = HomeScreen(
-            page.navigate, start_practice, mistakes.count, DailyCard(daily, start_daily),
+            page.navigate, start_practice, mistakes.count, daily_screen.home_card,
             store.best_of_mode,
         )
         setups = {
@@ -108,7 +121,7 @@ async def main(page: ft.Page):
             for mode in MODES
         }
         game_screen = GameScreen(
-            page, pools, store, progress, mistakes, daily, preferences, go_home, open_review,
+            page, pools, store, progress, mistakes, preferences, go_home, open_review,
             game_ended,
         )
         review_screen = ReviewScreen(go_home)
@@ -129,8 +142,8 @@ async def main(page: ft.Page):
 
     build_screens()
 
-    game_routes = {f"/{mode}/game" for mode in (*MODES, PRACTICE, DAILY)}
-    review_routes = {f"/{mode}/review" for mode in (*MODES, PRACTICE, DAILY)}
+    game_routes = {f"/{mode}/game" for mode in (*MODES, PRACTICE)}
+    review_routes = {f"/{mode}/review" for mode in (*MODES, PRACTICE)}
     shown_route = "/"
 
     async def route_change():
@@ -149,6 +162,8 @@ async def main(page: ft.Page):
             page.views.append(settings_screen.view())
         if page.route == "/progress":
             page.views.append(progress_screen.view())
+        if page.route == DAILY_ROUTE:
+            page.views.append(daily_screen.view())
         for mode, setup in setups.items():
             if not page.route.startswith(f"/{mode}"):
                 continue
@@ -183,6 +198,16 @@ async def main(page: ft.Page):
         await route_change()
 
     await asyncio.gather(home.fade_in(page), load_saved())
+
+    async def daily_clock():
+        shown_day = date.today()
+        while True:
+            await asyncio.sleep(1)
+            today = date.today()
+            await daily_screen.tick(today != shown_day)
+            shown_day = today
+
+    page.run_task(daily_clock)
 
 
 ft.run(main, assets_dir="assets")

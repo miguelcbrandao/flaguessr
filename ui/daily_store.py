@@ -1,57 +1,66 @@
 import asyncio
-from datetime import date
+import json
+from dataclasses import asdict
 
 import flet as ft
 
-from daily import decode_days, encode_days, next_streak, shown_streak
+from daily import Stats, add_result, todays_guesses
 
-KEY_PREFIX = "daily."
-KEYS = ("day", "streak", "best", "score", "results", "days")
+KEY_PREFIX = "challenge."
+DAY_KEY = KEY_PREFIX + "day"
+GUESSES_KEY = KEY_PREFIX + "guesses"
+STATS_KEY = KEY_PREFIX + "stats"
+REVIEW_KEY = KEY_PREFIX + "review_asked"
+MIGRATED_KEY = KEY_PREFIX + "migrated"
+OLD_KEYS = tuple("daily." + k for k in ("day", "streak", "best", "score", "results", "days"))
 
 
 class DailyStore:
+    """Today's tries, saved after each one, and the stats over the days."""
+
     def __init__(self):
         self._prefs = ft.SharedPreferences()
-        self._forget()
-
-    def _forget(self):
-        self.last_day: date | None = None
-        self.streak = 0
-        self.best = 0
-        self.score = 0
-        self.results: list[bool] = []
-        self.days: set[date] = set()
+        self.day: int | None = None
+        self.guesses: list[str] = []
+        self.stats = Stats()
+        self.review_asked = False
 
     async def load(self):
-        values = await asyncio.gather(*(self._prefs.get(KEY_PREFIX + k) for k in KEYS))
-        day, streak, best, score, results, days = values
-        if isinstance(day, str):
-            self.last_day = date.fromisoformat(day)
-            self.streak, self.best, self.score = streak or 0, best or 0, score or 0
-            self.results = [r == "1" for r in results or ""]
-            self.days = decode_days(days) | {self.last_day}
+        await self._migrate()
+        day, guesses, stats, asked = await asyncio.gather(
+            *(self._prefs.get(k) for k in (DAY_KEY, GUESSES_KEY, STATS_KEY, REVIEW_KEY))
+        )
+        self.day = day if isinstance(day, int) else None
+        self.guesses = guesses.split(",") if isinstance(guesses, str) and guesses else []
+        self.stats = Stats(**json.loads(stats)) if isinstance(stats, str) else Stats()
+        self.review_asked = asked is True
 
-    def played(self, today: date) -> bool:
-        return self.last_day == today
-
-    def shown_streak(self, today: date) -> int:
-        return shown_streak(self.last_day, self.streak, today)
-
-    async def submit(self, today: date, score: int, results: list[bool]):
-        """Save today's first try; later tries of the same day are ignored."""
-        if self.played(today):
+    async def _migrate(self):
+        """The old 12-question challenge's data goes, once."""
+        if await self._prefs.get(MIGRATED_KEY):
             return
-        self.streak = next_streak(self.last_day, self.streak, today)
-        self.last_day, self.score, self.results = today, score, results
-        self.best = max(self.best, score)
-        self.days.add(today)
-        values = (today.isoformat(), self.streak, self.best, score,
-                  "".join("1" if r else "0" for r in results), encode_days(self.days, today))
+        await asyncio.gather(*(self._prefs.remove(k) for k in OLD_KEYS))
+        await self._prefs.set(MIGRATED_KEY, True)
+
+    def guesses_for(self, today: int) -> list[str]:
+        return todays_guesses(self.day, self.guesses, today)
+
+    async def save_guesses(self, today: int, guesses: list[str]):
+        self.day, self.guesses = today, list(guesses)
         await asyncio.gather(
-            *(self._prefs.set(KEY_PREFIX + k, v) for k, v in zip(KEYS, values))
+            self._prefs.set(DAY_KEY, today),
+            self._prefs.set(GUESSES_KEY, ",".join(guesses)),
         )
 
+    async def finish(self, today: int, tries: int | None):
+        self.stats = add_result(self.stats, today, tries)
+        await self._prefs.set(STATS_KEY, json.dumps(asdict(self.stats)))
+
+    async def mark_review_asked(self):
+        self.review_asked = True
+        await self._prefs.set(REVIEW_KEY, True)
+
     async def clear(self):
-        """Forget the challenge history ("Delete records")."""
-        await asyncio.gather(*(self._prefs.remove(KEY_PREFIX + k) for k in KEYS))
-        self._forget()
+        """"Delete records": the stats go; today's game stays, so it can't be played twice."""
+        self.stats = Stats()
+        await self._prefs.remove(STATS_KEY)

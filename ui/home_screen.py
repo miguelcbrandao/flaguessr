@@ -176,7 +176,7 @@ class HomeScreen:
 
     def refresh(self):
         """Mistakes, records and the daily challenge change after every game."""
-        self.daily_slot.content = self.daily_card.control()
+        self.daily_slot.content = self.daily_card()
         self.mode_cards.controls = [self._mode_card(mode) for mode in MODES]
         count = self.count_mistakes()
         if count:

@@ -1,20 +1,18 @@
 import asyncio
 import math
 import time
-from datetime import date
 
 import flet as ft
 
 from countries import game_pool
-from daily import daily_questions
 from game import (
     MODES, answer, flags_shown, is_over, is_won, new_game, new_mixed_game, next_country,
     starting_lives,
 )
 import rush
 from i18n import t
-from review import beat_previous_record, good_daily
-from ui.settings import DAILY, PRACTICE
+from review import beat_previous_record
+from ui.settings import PRACTICE
 from ui.sound import play
 from ui.theme import (
     CHOICE_MIN_SIZE, CHOICE_TEXT_SIZE, CHOICES_FADE_MS, CONTENT_WIDTH, CORNER_RADIUS,
@@ -46,7 +44,7 @@ def square_size(answers):
 
 
 class GameScreen:
-    def __init__(self, page, pools, store, progress, mistakes, daily, preferences, on_home,
+    def __init__(self, page, pools, store, progress, mistakes, preferences, on_home,
                  on_review, on_game_end):
         self.page = page
         self.preferences = preferences
@@ -54,8 +52,6 @@ class GameScreen:
         self.store = store
         self.progress = progress
         self.mistakes = mistakes
-        self.daily = daily
-        self.day = None
         self.on_home = on_home
         self.on_review = on_review
         self.on_game_end = on_game_end  # (good_moment) -> asks for a review when allowed
@@ -263,12 +259,6 @@ class GameScreen:
                 self.on_home()
                 return
             self.game = new_mixed_game(questions, self.pools["flags"])
-        elif settings.mode == DAILY:
-            self.day = date.today()
-            self.game = new_mixed_game(
-                daily_questions(self.day, self.pools), self.pools["flags"],
-                seed=self.day.isoformat(),
-            )
         elif settings.rush:
             pool = game_pool(self.pools[settings.mode], settings.tiers, settings.region)
             self.game = rush.new_rush(pool, settings.mode)
@@ -309,10 +299,6 @@ class GameScreen:
             return False
         self.recorded = True
         mode = self.settings.mode
-        if mode == DAILY:
-            if self.game.results:  # leaving before answering doesn't use up the day
-                await self.daily.submit(self.day, self.game.score, self.game.results)
-            return False
         if mode == PRACTICE:
             return False
         if self.clock is not None:
@@ -373,11 +359,10 @@ class GameScreen:
             await self._enter_question()
         elif is_over(game):
             previous_best = self.store.best(self.settings)
-            first_daily_try = self.settings.mode == DAILY and not self.daily.played(self.day)
             new_record = await self.record()
             self.show_end(new_record)
             self.page.update()
-            await self.on_game_end(self._good_moment(previous_best, first_daily_try))
+            await self.on_game_end(self._good_moment(previous_best))
         else:
             await self._leave_question()
             next_country(game)
@@ -387,11 +372,9 @@ class GameScreen:
         # Flet skips its own redraw when a handler already called page.update().
         self.page.update()
 
-    def _good_moment(self, previous_best, first_daily_try):
+    def _good_moment(self, previous_best):
         """The end of a game worth a review request (rules in review.py)."""
         game, mode = self.game, self.settings.mode
-        if mode == DAILY:
-            return first_daily_try and good_daily(game.results, self.daily.streak)
         if mode == PRACTICE:
             return self.mistakes.count() == 0
         if self.clock is not None:
@@ -601,7 +584,7 @@ class GameScreen:
         new_record = await self.record()
         self.show_rush_end(new_record)
         self.page.update()
-        await self.on_game_end(self._good_moment(previous_best, False))
+        await self.on_game_end(self._good_moment(previous_best))
 
     def app_hidden(self):
         """The clock stops while the app is in the background; back in, the player picks."""

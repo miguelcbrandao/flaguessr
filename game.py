@@ -61,7 +61,7 @@ def new_mixed_game(
     questions: list[tuple[str, Country]], pool: list[Country], seed: str | None = None
 ) -> Game:
     """Questions as (mode, country), each asked in its own mode, no lives.
-    The same seed gives the same order and options (the daily challenge)."""
+    The same seed gives the same order and options."""
     rng = random.Random(seed)
     questions = questions.copy()
     rng.shuffle(questions)

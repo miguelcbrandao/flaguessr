@@ -17,6 +17,8 @@ class Palette:
     text_muted: str
     correct: str
     wrong: str
+    correct_light: str  # ✓ and ✕ on the dark daily card
+    wrong_light: str
     heart: str
     gold: str
     on_gold: str
@@ -57,6 +59,7 @@ THEMES = {
         background="images/parchment.jpg", surface="#F5E6C8", elevated="#3B2412",
         primary="#6B4226", border="#3B2412", accent="#6B4226", text_primary="#3B2412",
         on_primary="#F5E6C8", text_muted="#6B4E33", correct="#4F6B2E", wrong="#8B2E1F",
+        correct_light="#9CC27A", wrong_light="#E39A8A",
         heart="#D62828", gold="#C49A58", on_gold="#3B2412", shadow="#3B2412",
         primary_shadow="#3B2412", highlight_start="#3B2412", highlight_end="#3B2412",
         icon="#3B2412", track="#3B2412,0.14", gold_shadow="#3B2412", gold_soft="#C49A58,0.12",
@@ -72,6 +75,7 @@ THEMES = {
         background="images/parchment_dark.jpg", surface="#34251B", elevated="#453020",
         primary="#6D472D", border="#58402C", accent="#C49A58", text_primary="#E8D5B3",
         on_primary="#E8D5B3", text_muted="#B39A7C", correct="#55764C", wrong="#A64D40",
+        correct_light="#9CC27A", wrong_light="#E39A8A",
         heart="#E05A4A", gold="#C49A58", on_gold="#34251B", shadow="#1A110A",
         primary_shadow="#1A110A", highlight_start="#453020", highlight_end="#453020",
         icon="#E8D5B3", track="#E8D5B3,0.12", gold_shadow="#1A110A", gold_soft="#C49A58,0.12",
@@ -87,6 +91,7 @@ THEMES = {
         background="images/modern_bg.png", surface="#FFFFFF", elevated="#2459E8",
         primary="#2459E8", border="#D5DCF2", accent="#2459E8", text_primary="#1B1F3B",
         on_primary="#FFFFFF", text_muted="#5A6080", correct="#12804A", wrong="#D92D4A",
+        correct_light="#A7F3C4", wrong_light="#FFB3BF",
         heart="#E8344E", gold="#FFC531", on_gold="#1B1F3B", shadow="#D5DCF2",
         primary_shadow="#1A3FB0", highlight_start="#2459E8", highlight_end="#5B3FE0",
         icon="#2459E8", track="#DDE3FA", gold_shadow="#C98F00", gold_soft="#FFF4D1",
@@ -109,6 +114,7 @@ THEMES = {
         background="images/modern_bg_dark.png", surface="#1A1F3D", elevated="#2B4FD6",
         primary="#3A66F0", border="#070914", accent="#3A66F0", text_primary="#EEF1FF",
         on_primary="#FFFFFF", text_muted="#A3AACB", correct="#12804A", wrong="#D92D4A",
+        correct_light="#A7F3C4", wrong_light="#FFB3BF",
         heart="#FF5C74", gold="#FFC531", on_gold="#1B1F3B", shadow="#070914",
         primary_shadow="#1A2E80", highlight_start="#2B4FD6", highlight_end="#5A36D6",
         icon="#9DB5FF", track="#262C4D", gold_shadow="#8F6500", gold_soft="#FFC531,0.12",

@@ -1,0 +1,4201 @@
+{
+ "source": "Names, continents and borders: the app's countries.json. Capitals, coordinates and official languages (ISO 639-3): Wikidata, CC0. Built by tools/build_daily_countries.py.",
+ "countries": [
+  {
+   "code": "AD",
+   "names": {
+    "en": "Andorra",
+    "pt": "Andorra"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "ES",
+    "FR"
+   ],
+   "languages": [
+    "cat"
+   ],
+   "capital": "Andorra la Vella",
+   "lat": 42.50779,
+   "lon": 1.52109
+  },
+  {
+   "code": "AE",
+   "names": {
+    "en": "United Arab Emirates",
+    "pt": "Emirados Árabes Unidos"
+   },
+   "aliases": {
+    "en": [
+     "UAE",
+     "Emirates"
+    ],
+    "pt": [
+     "Emirados"
+    ]
+   },
+   "continent": "Asia",
+   "borders": [
+    "OM",
+    "SA"
+   ],
+   "languages": [
+    "ara"
+   ],
+   "capital": "Abu Dhabi",
+   "lat": 24.46667,
+   "lon": 54.36667
+  },
+  {
+   "code": "AF",
+   "names": {
+    "en": "Afghanistan",
+    "pt": "Afeganistão"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "CN",
+    "IR",
+    "PK",
+    "TJ",
+    "TM",
+    "UZ"
+   ],
+   "languages": [
+    "fas",
+    "pus"
+   ],
+   "capital": "Kabul",
+   "lat": 34.52813,
+   "lon": 69.17233
+  },
+  {
+   "code": "AG",
+   "names": {
+    "en": "Antigua and Barbuda",
+    "pt": "Antígua e Barbuda"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [],
+   "languages": [
+    "eng",
+    "spa"
+   ],
+   "capital": "Saint John’s",
+   "lat": 17.11717,
+   "lon": -61.84573
+  },
+  {
+   "code": "AL",
+   "names": {
+    "en": "Albania",
+    "pt": "Albânia"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "GR",
+    "ME",
+    "MK"
+   ],
+   "languages": [
+    "sqi"
+   ],
+   "capital": "Tirana",
+   "lat": 41.3275,
+   "lon": 19.81889
+  },
+  {
+   "code": "AM",
+   "names": {
+    "en": "Armenia",
+    "pt": "Armênia"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "AZ",
+    "GE",
+    "IR",
+    "TR"
+   ],
+   "languages": [
+    "hye"
+   ],
+   "capital": "Yerevan",
+   "lat": 40.18111,
+   "lon": 44.51361
+  },
+  {
+   "code": "AO",
+   "names": {
+    "en": "Angola",
+    "pt": "Angola"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "CD",
+    "CG",
+    "NA",
+    "ZM"
+   ],
+   "languages": [
+    "por"
+   ],
+   "capital": "Luanda",
+   "lat": -8.83682,
+   "lon": 13.23432
+  },
+  {
+   "code": "AR",
+   "names": {
+    "en": "Argentina",
+    "pt": "Argentina"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "BO",
+    "BR",
+    "CL",
+    "PY",
+    "UY"
+   ],
+   "languages": [
+    "spa"
+   ],
+   "capital": "Buenos Aires",
+   "lat": -34.61315,
+   "lon": -58.37723
+  },
+  {
+   "code": "AT",
+   "names": {
+    "en": "Austria",
+    "pt": "Áustria"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "CH",
+    "CZ",
+    "DE",
+    "HU",
+    "IT",
+    "LI",
+    "SI",
+    "SK"
+   ],
+   "languages": [
+    "deu"
+   ],
+   "capital": "Vienna",
+   "lat": 48.20849,
+   "lon": 16.37208
+  },
+  {
+   "code": "AU",
+   "names": {
+    "en": "Australia",
+    "pt": "Austrália"
+   },
+   "aliases": {},
+   "continent": "Oceania",
+   "borders": [],
+   "languages": [
+    "asf",
+    "eng"
+   ],
+   "capital": "Canberra",
+   "lat": -35.28346,
+   "lon": 149.12807
+  },
+  {
+   "code": "AZ",
+   "names": {
+    "en": "Azerbaijan",
+    "pt": "Azerbaijão"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "AM",
+    "GE",
+    "IR",
+    "RU",
+    "TR"
+   ],
+   "languages": [
+    "aze"
+   ],
+   "capital": "Baku",
+   "lat": 40.37767,
+   "lon": 49.89201
+  },
+  {
+   "code": "BA",
+   "names": {
+    "en": "Bosnia and Herzegovina",
+    "pt": "Bósnia e Herzegovina"
+   },
+   "aliases": {
+    "en": [
+     "Bosnia"
+    ],
+    "pt": [
+     "Bósnia"
+    ]
+   },
+   "continent": "Europe",
+   "borders": [
+    "HR",
+    "ME",
+    "RS"
+   ],
+   "languages": [
+    "bos",
+    "hrv",
+    "srp"
+   ],
+   "capital": "Sarajevo",
+   "lat": 43.84864,
+   "lon": 18.35644
+  },
+  {
+   "code": "BB",
+   "names": {
+    "en": "Barbados",
+    "pt": "Barbados"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [],
+   "languages": [
+    "bjs",
+    "eng"
+   ],
+   "capital": "Bridgetown",
+   "lat": 13.1,
+   "lon": -59.61667
+  },
+  {
+   "code": "BD",
+   "names": {
+    "en": "Bangladesh",
+    "pt": "Bangladesh"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "IN",
+    "MM"
+   ],
+   "languages": [
+    "ben"
+   ],
+   "capital": "Dhaka",
+   "lat": 23.7104,
+   "lon": 90.40744
+  },
+  {
+   "code": "BE",
+   "names": {
+    "en": "Belgium",
+    "pt": "Bélgica"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "DE",
+    "FR",
+    "LU",
+    "NL"
+   ],
+   "languages": [
+    "deu",
+    "fra",
+    "nld"
+   ],
+   "capital": "Brussels",
+   "lat": 50.85045,
+   "lon": 4.34878
+  },
+  {
+   "code": "BF",
+   "names": {
+    "en": "Burkina Faso",
+    "pt": "Burkina Faso"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "BJ",
+    "CI",
+    "GH",
+    "ML",
+    "NE",
+    "TG"
+   ],
+   "languages": [
+    "bib",
+    "dyu",
+    "mos"
+   ],
+   "capital": "Ouagadougou",
+   "lat": 12.36566,
+   "lon": -1.53388
+  },
+  {
+   "code": "BG",
+   "names": {
+    "en": "Bulgaria",
+    "pt": "Bulgária"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "GR",
+    "MK",
+    "RO",
+    "RS",
+    "TR"
+   ],
+   "languages": [
+    "bul"
+   ],
+   "capital": "Sofia",
+   "lat": 42.69751,
+   "lon": 23.32415
+  },
+  {
+   "code": "BH",
+   "names": {
+    "en": "Bahrain",
+    "pt": "Bahrein"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [],
+   "languages": [
+    "ara"
+   ],
+   "capital": "Manama",
+   "lat": 26.21536,
+   "lon": 50.5832
+  },
+  {
+   "code": "BI",
+   "names": {
+    "en": "Burundi",
+    "pt": "Burundi"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "CD",
+    "RW",
+    "TZ"
+   ],
+   "languages": [
+    "eng",
+    "fra",
+    "run"
+   ],
+   "capital": "Gitega",
+   "lat": -3.42833,
+   "lon": 29.925
+  },
+  {
+   "code": "BJ",
+   "names": {
+    "en": "Benin",
+    "pt": "Benim"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "BF",
+    "NE",
+    "NG",
+    "TG"
+   ],
+   "languages": [
+    "fra"
+   ],
+   "capital": "Porto-Novo",
+   "lat": 6.49646,
+   "lon": 2.60359,
+   "capital_note": "Official capital; the government sits in Cotonou."
+  },
+  {
+   "code": "BN",
+   "names": {
+    "en": "Brunei",
+    "pt": "Brunei"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "MY"
+   ],
+   "languages": [
+    "msa"
+   ],
+   "capital": "Bandar Seri Begawan",
+   "lat": 4.94029,
+   "lon": 114.94806
+  },
+  {
+   "code": "BO",
+   "names": {
+    "en": "Bolivia",
+    "pt": "Bolívia"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "AR",
+    "BR",
+    "CL",
+    "PE",
+    "PY"
+   ],
+   "languages": [
+    "aym",
+    "grn",
+    "que",
+    "spa"
+   ],
+   "capital": "La Paz",
+   "lat": -16.49583,
+   "lon": -68.13333,
+   "capital_note": "Seat of government; the constitutional capital is Sucre."
+  },
+  {
+   "code": "BR",
+   "names": {
+    "en": "Brazil",
+    "pt": "Brasil"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "AR",
+    "BO",
+    "CO",
+    "GY",
+    "PE",
+    "PY",
+    "SR",
+    "UY",
+    "VE"
+   ],
+   "languages": [
+    "por"
+   ],
+   "capital": "Brasilia",
+   "lat": -15.77972,
+   "lon": -47.92972
+  },
+  {
+   "code": "BS",
+   "names": {
+    "en": "Bahamas",
+    "pt": "Bahamas"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [],
+   "languages": [
+    "eng"
+   ],
+   "capital": "Nassau",
+   "lat": 25.05823,
+   "lon": -77.34306
+  },
+  {
+   "code": "BT",
+   "names": {
+    "en": "Bhutan",
+    "pt": "Butão"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "CN",
+    "IN"
+   ],
+   "languages": [
+    "dzo"
+   ],
+   "capital": "Thimphu",
+   "lat": 27.46609,
+   "lon": 89.64191
+  },
+  {
+   "code": "BW",
+   "names": {
+    "en": "Botswana",
+    "pt": "Botsuana"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "NA",
+    "ZA",
+    "ZM",
+    "ZW"
+   ],
+   "languages": [
+    "eng"
+   ],
+   "capital": "Gaborone",
+   "lat": -24.65451,
+   "lon": 25.90859
+  },
+  {
+   "code": "BY",
+   "names": {
+    "en": "Belarus",
+    "pt": "Bielorrússia"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "LT",
+    "LV",
+    "PL",
+    "RU",
+    "UA"
+   ],
+   "languages": [
+    "bel",
+    "rus"
+   ],
+   "capital": "Minsk",
+   "lat": 53.9,
+   "lon": 27.56667
+  },
+  {
+   "code": "BZ",
+   "names": {
+    "en": "Belize",
+    "pt": "Belize"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "GT",
+    "MX"
+   ],
+   "languages": [
+    "eng"
+   ],
+   "capital": "Belmopan",
+   "lat": 17.25,
+   "lon": -88.76667
+  },
+  {
+   "code": "CA",
+   "names": {
+    "en": "Canada",
+    "pt": "Canadá"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "US"
+   ],
+   "languages": [
+    "eng",
+    "fra"
+   ],
+   "capital": "Ottawa",
+   "lat": 45.41117,
+   "lon": -75.69812
+  },
+  {
+   "code": "CD",
+   "names": {
+    "en": "DR Congo",
+    "pt": "RD Congo"
+   },
+   "aliases": {
+    "en": [
+     "Congo-Kinshasa",
+     "DRC"
+    ],
+    "pt": [
+     "Congo-Kinshasa",
+     "RDC",
+     "República Democrática do Congo"
+    ]
+   },
+   "continent": "Africa",
+   "borders": [
+    "AO",
+    "BI",
+    "CF",
+    "CG",
+    "RW",
+    "SS",
+    "TZ",
+    "UG",
+    "ZM"
+   ],
+   "languages": [
+    "fra"
+   ],
+   "capital": "Kinshasa",
+   "lat": -4.32758,
+   "lon": 15.31357
+  },
+  {
+   "code": "CF",
+   "names": {
+    "en": "Central African Republic",
+    "pt": "República Centro-Africana"
+   },
+   "aliases": {
+    "en": [
+     "CAR"
+    ]
+   },
+   "continent": "Africa",
+   "borders": [
+    "CD",
+    "CG",
+    "CM",
+    "SD",
+    "SS",
+    "TD"
+   ],
+   "languages": [
+    "fra",
+    "sag"
+   ],
+   "capital": "Bangui",
+   "lat": 4.36122,
+   "lon": 18.55496
+  },
+  {
+   "code": "CG",
+   "names": {
+    "en": "Republic of the Congo",
+    "pt": "República do Congo"
+   },
+   "aliases": {
+    "en": [
+     "Congo-Brazzaville"
+    ],
+    "pt": [
+     "Congo-Brazzaville"
+    ]
+   },
+   "continent": "Africa",
+   "borders": [
+    "AO",
+    "CD",
+    "CF",
+    "CM",
+    "GA"
+   ],
+   "languages": [
+    "fra"
+   ],
+   "capital": "Brazzaville",
+   "lat": -4.26613,
+   "lon": 15.28318
+  },
+  {
+   "code": "CH",
+   "names": {
+    "en": "Switzerland",
+    "pt": "Suíça"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "AT",
+    "DE",
+    "FR",
+    "IT",
+    "LI"
+   ],
+   "languages": [
+    "deu",
+    "fra",
+    "ita",
+    "roh"
+   ],
+   "capital": "Bern",
+   "lat": 46.94809,
+   "lon": 7.44744
+  },
+  {
+   "code": "CI",
+   "names": {
+    "en": "Ivory Coast",
+    "pt": "Costa do Marfim"
+   },
+   "aliases": {
+    "en": [
+     "Cote d'Ivoire"
+    ]
+   },
+   "continent": "Africa",
+   "borders": [
+    "BF",
+    "GH",
+    "GN",
+    "LR",
+    "ML"
+   ],
+   "languages": [
+    "fra"
+   ],
+   "capital": "Yamoussoukro",
+   "lat": 6.82055,
+   "lon": -5.27674
+  },
+  {
+   "code": "CL",
+   "names": {
+    "en": "Chile",
+    "pt": "Chile"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "AR",
+    "BO",
+    "PE"
+   ],
+   "languages": [
+    "spa"
+   ],
+   "capital": "Santiago",
+   "lat": -33.45694,
+   "lon": -70.64827
+  },
+  {
+   "code": "CM",
+   "names": {
+    "en": "Cameroon",
+    "pt": "Camarões"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "CF",
+    "CG",
+    "GA",
+    "GQ",
+    "NG",
+    "TD"
+   ],
+   "languages": [
+    "eng",
+    "fra"
+   ],
+   "capital": "Yaounde",
+   "lat": 3.86667,
+   "lon": 11.51667
+  },
+  {
+   "code": "CN",
+   "names": {
+    "en": "China",
+    "pt": "China"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "AF",
+    "BT",
+    "IN",
+    "KG",
+    "KP",
+    "KZ",
+    "LA",
+    "MM",
+    "MN",
+    "NP",
+    "PK",
+    "RU",
+    "TJ",
+    "VN"
+   ],
+   "languages": [
+    "zho"
+   ],
+   "capital": "Beijing",
+   "lat": 39.9075,
+   "lon": 116.39723
+  },
+  {
+   "code": "CO",
+   "names": {
+    "en": "Colombia",
+    "pt": "Colômbia"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "BR",
+    "EC",
+    "PA",
+    "PE",
+    "VE"
+   ],
+   "languages": [
+    "spa"
+   ],
+   "capital": "Bogota",
+   "lat": 4.60971,
+   "lon": -74.08175
+  },
+  {
+   "code": "CR",
+   "names": {
+    "en": "Costa Rica",
+    "pt": "Costa Rica"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "NI",
+    "PA"
+   ],
+   "languages": [
+    "spa"
+   ],
+   "capital": "San José",
+   "lat": 9.93333,
+   "lon": -84.08333
+  },
+  {
+   "code": "CU",
+   "names": {
+    "en": "Cuba",
+    "pt": "Cuba"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [],
+   "languages": [
+    "spa"
+   ],
+   "capital": "Havana",
+   "lat": 23.13302,
+   "lon": -82.38304
+  },
+  {
+   "code": "CV",
+   "names": {
+    "en": "Cape Verde",
+    "pt": "Cabo Verde"
+   },
+   "aliases": {
+    "en": [
+     "Cabo Verde"
+    ],
+    "pt": [
+     "Cabo Verde"
+    ]
+   },
+   "continent": "Africa",
+   "borders": [],
+   "languages": [
+    "kea",
+    "por"
+   ],
+   "capital": "Praia",
+   "lat": 14.93152,
+   "lon": -23.51254
+  },
+  {
+   "code": "CY",
+   "names": {
+    "en": "Cyprus",
+    "pt": "Chipre"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [],
+   "languages": [
+    "ell",
+    "tur"
+   ],
+   "capital": "Nicosia",
+   "lat": 35.17531,
+   "lon": 33.3642
+  },
+  {
+   "code": "CZ",
+   "names": {
+    "en": "Czechia",
+    "pt": "Tchéquia"
+   },
+   "aliases": {
+    "en": [
+     "Czech Republic"
+    ],
+    "pt": [
+     "República Tcheca",
+     "Chéquia"
+    ]
+   },
+   "continent": "Europe",
+   "borders": [
+    "AT",
+    "DE",
+    "PL",
+    "SK"
+   ],
+   "languages": [
+    "ces"
+   ],
+   "capital": "Prague",
+   "lat": 50.08804,
+   "lon": 14.42076
+  },
+  {
+   "code": "DE",
+   "names": {
+    "en": "Germany",
+    "pt": "Alemanha"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "AT",
+    "BE",
+    "CH",
+    "CZ",
+    "DK",
+    "FR",
+    "LU",
+    "NL",
+    "PL"
+   ],
+   "languages": [
+    "deu"
+   ],
+   "capital": "Berlin",
+   "lat": 52.51767,
+   "lon": 13.405538
+  },
+  {
+   "code": "DJ",
+   "names": {
+    "en": "Djibouti",
+    "pt": "Djibuti"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "ER",
+    "ET",
+    "SO"
+   ],
+   "languages": [
+    "ara",
+    "fra"
+   ],
+   "capital": "Djibouti",
+   "lat": 11.58901,
+   "lon": 43.14503
+  },
+  {
+   "code": "DK",
+   "names": {
+    "en": "Denmark",
+    "pt": "Dinamarca"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "DE"
+   ],
+   "languages": [
+    "dan"
+   ],
+   "capital": "Copenhagen",
+   "lat": 55.67594,
+   "lon": 12.56553
+  },
+  {
+   "code": "DM",
+   "names": {
+    "en": "Dominica",
+    "pt": "Dominica"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [],
+   "languages": [
+    "eng"
+   ],
+   "capital": "Roseau",
+   "lat": 15.30174,
+   "lon": -61.38808
+  },
+  {
+   "code": "DO",
+   "names": {
+    "en": "Dominican Republic",
+    "pt": "República Dominicana"
+   },
+   "aliases": {
+    "en": [
+     "DR"
+    ]
+   },
+   "continent": "Americas",
+   "borders": [
+    "HT"
+   ],
+   "languages": [
+    "spa"
+   ],
+   "capital": "Santo Domingo",
+   "lat": 18.50012,
+   "lon": -69.98857
+  },
+  {
+   "code": "DZ",
+   "names": {
+    "en": "Algeria",
+    "pt": "Argélia"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "LY",
+    "MA",
+    "ML",
+    "MR",
+    "NE",
+    "TN"
+   ],
+   "languages": [
+    "ara",
+    "ber"
+   ],
+   "capital": "Algiers",
+   "lat": 36.7525,
+   "lon": 3.04197
+  },
+  {
+   "code": "EC",
+   "names": {
+    "en": "Ecuador",
+    "pt": "Equador"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "CO",
+    "PE"
+   ],
+   "languages": [
+    "spa"
+   ],
+   "capital": "Quito",
+   "lat": -0.22985,
+   "lon": -78.52495
+  },
+  {
+   "code": "EE",
+   "names": {
+    "en": "Estonia",
+    "pt": "Estônia"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "LV",
+    "RU"
+   ],
+   "languages": [
+    "est"
+   ],
+   "capital": "Tallinn",
+   "lat": 59.43696,
+   "lon": 24.75353
+  },
+  {
+   "code": "EG",
+   "names": {
+    "en": "Egypt",
+    "pt": "Egito"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "IL",
+    "LY",
+    "PS",
+    "SD"
+   ],
+   "languages": [
+    "ara"
+   ],
+   "capital": "Cairo",
+   "lat": 30.06263,
+   "lon": 31.24967
+  },
+  {
+   "code": "ER",
+   "names": {
+    "en": "Eritrea",
+    "pt": "Eritreia"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "DJ",
+    "ET",
+    "SD"
+   ],
+   "languages": [
+    "ara",
+    "eng",
+    "tir"
+   ],
+   "capital": "Asmara",
+   "lat": 15.33805,
+   "lon": 38.93184
+  },
+  {
+   "code": "ES",
+   "names": {
+    "en": "Spain",
+    "pt": "Espanha"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "AD",
+    "FR",
+    "MA",
+    "PT"
+   ],
+   "languages": [
+    "spa"
+   ],
+   "capital": "Madrid",
+   "lat": 40.4165,
+   "lon": -3.70256
+  },
+  {
+   "code": "ET",
+   "names": {
+    "en": "Ethiopia",
+    "pt": "Etiópia"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "DJ",
+    "ER",
+    "KE",
+    "SD",
+    "SO",
+    "SS"
+   ],
+   "languages": [
+    "amh"
+   ],
+   "capital": "Addis Ababa",
+   "lat": 9.02497,
+   "lon": 38.74689
+  },
+  {
+   "code": "FI",
+   "names": {
+    "en": "Finland",
+    "pt": "Finlândia"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "NO",
+    "RU",
+    "SE"
+   ],
+   "languages": [
+    "fin",
+    "swe"
+   ],
+   "capital": "Helsinki",
+   "lat": 60.16952,
+   "lon": 24.93545
+  },
+  {
+   "code": "FJ",
+   "names": {
+    "en": "Fiji",
+    "pt": "Fiji"
+   },
+   "aliases": {},
+   "continent": "Oceania",
+   "borders": [],
+   "languages": [
+    "eng",
+    "fij",
+    "hif"
+   ],
+   "capital": "Suva",
+   "lat": -18.14161,
+   "lon": 178.44149
+  },
+  {
+   "code": "FM",
+   "names": {
+    "en": "Micronesia",
+    "pt": "Micronésia"
+   },
+   "aliases": {
+    "en": [
+     "Federated States of Micronesia"
+    ]
+   },
+   "continent": "Oceania",
+   "borders": [],
+   "languages": [
+    "eng"
+   ],
+   "capital": "Palikir",
+   "lat": 6.91778,
+   "lon": 158.185
+  },
+  {
+   "code": "FR",
+   "names": {
+    "en": "France",
+    "pt": "França"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "AD",
+    "BE",
+    "CH",
+    "DE",
+    "ES",
+    "IT",
+    "LU",
+    "MC"
+   ],
+   "languages": [
+    "fra"
+   ],
+   "capital": "Paris",
+   "lat": 48.85341,
+   "lon": 2.3488
+  },
+  {
+   "code": "GA",
+   "names": {
+    "en": "Gabon",
+    "pt": "Gabão"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "CG",
+    "CM",
+    "GQ"
+   ],
+   "languages": [
+    "fra"
+   ],
+   "capital": "Libreville",
+   "lat": 0.39241,
+   "lon": 9.45356
+  },
+  {
+   "code": "GB",
+   "names": {
+    "en": "United Kingdom",
+    "pt": "Reino Unido"
+   },
+   "aliases": {
+    "en": [
+     "UK",
+     "Britain",
+     "Great Britain",
+     "England"
+    ],
+    "pt": [
+     "UK",
+     "Grã-Bretanha",
+     "Inglaterra"
+    ]
+   },
+   "continent": "Europe",
+   "borders": [
+    "IE"
+   ],
+   "languages": [
+    "eng"
+   ],
+   "capital": "London",
+   "lat": 51.50853,
+   "lon": -0.12574
+  },
+  {
+   "code": "GD",
+   "names": {
+    "en": "Grenada",
+    "pt": "Granada"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [],
+   "languages": [
+    "eng",
+    "gcl"
+   ],
+   "capital": "Saint George's",
+   "lat": 12.05644,
+   "lon": -61.74849
+  },
+  {
+   "code": "GE",
+   "names": {
+    "en": "Georgia",
+    "pt": "Geórgia"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "AM",
+    "AZ",
+    "RU",
+    "TR"
+   ],
+   "languages": [
+    "kat"
+   ],
+   "capital": "Tbilisi",
+   "lat": 41.69411,
+   "lon": 44.83368
+  },
+  {
+   "code": "GH",
+   "names": {
+    "en": "Ghana",
+    "pt": "Gana"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "BF",
+    "CI",
+    "TG"
+   ],
+   "languages": [
+    "eng"
+   ],
+   "capital": "Accra",
+   "lat": 5.55602,
+   "lon": -0.1969
+  },
+  {
+   "code": "GM",
+   "names": {
+    "en": "Gambia",
+    "pt": "Gâmbia"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "SN"
+   ],
+   "languages": [
+    "eng"
+   ],
+   "capital": "Banjul",
+   "lat": 13.45274,
+   "lon": -16.57803
+  },
+  {
+   "code": "GN",
+   "names": {
+    "en": "Guinea",
+    "pt": "Guiné"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "CI",
+    "GW",
+    "LR",
+    "ML",
+    "SL",
+    "SN"
+   ],
+   "languages": [
+    "fra"
+   ],
+   "capital": "Conakry",
+   "lat": 9.53795,
+   "lon": -13.67729
+  },
+  {
+   "code": "GQ",
+   "names": {
+    "en": "Equatorial Guinea",
+    "pt": "Guiné Equatorial"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "CM",
+    "GA"
+   ],
+   "languages": [
+    "fra",
+    "por",
+    "spa"
+   ],
+   "capital": "Ciudad de la Paz",
+   "lat": 1.59167,
+   "lon": 10.82222
+  },
+  {
+   "code": "GR",
+   "names": {
+    "en": "Greece",
+    "pt": "Grécia"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "AL",
+    "BG",
+    "MK",
+    "TR"
+   ],
+   "languages": [
+    "ell"
+   ],
+   "capital": "Athens",
+   "lat": 37.97945,
+   "lon": 23.71622
+  },
+  {
+   "code": "GT",
+   "names": {
+    "en": "Guatemala",
+    "pt": "Guatemala"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "BZ",
+    "HN",
+    "MX",
+    "SV"
+   ],
+   "languages": [
+    "spa"
+   ],
+   "capital": "Guatemala City",
+   "lat": 14.64072,
+   "lon": -90.51327
+  },
+  {
+   "code": "GW",
+   "names": {
+    "en": "Guinea-Bissau",
+    "pt": "Guiné-Bissau"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "GN",
+    "SN"
+   ],
+   "languages": [
+    "por"
+   ],
+   "capital": "Bissau",
+   "lat": 11.86357,
+   "lon": -15.59767
+  },
+  {
+   "code": "GY",
+   "names": {
+    "en": "Guyana",
+    "pt": "Guiana"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "BR",
+    "SR",
+    "VE"
+   ],
+   "languages": [
+    "eng"
+   ],
+   "capital": "Georgetown",
+   "lat": 6.80448,
+   "lon": -58.15527
+  },
+  {
+   "code": "HN",
+   "names": {
+    "en": "Honduras",
+    "pt": "Honduras"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "GT",
+    "NI",
+    "SV"
+   ],
+   "languages": [
+    "spa"
+   ],
+   "capital": "Tegucigalpa",
+   "lat": 14.0818,
+   "lon": -87.20681
+  },
+  {
+   "code": "HR",
+   "names": {
+    "en": "Croatia",
+    "pt": "Croácia"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "BA",
+    "HU",
+    "ME",
+    "RS",
+    "SI"
+   ],
+   "languages": [
+    "hrv"
+   ],
+   "capital": "Zagreb",
+   "lat": 45.81444,
+   "lon": 15.97798
+  },
+  {
+   "code": "HT",
+   "names": {
+    "en": "Haiti",
+    "pt": "Haiti"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "DO"
+   ],
+   "languages": [
+    "fra",
+    "hat"
+   ],
+   "capital": "Port-au-Prince",
+   "lat": 18.53917,
+   "lon": -72.335
+  },
+  {
+   "code": "HU",
+   "names": {
+    "en": "Hungary",
+    "pt": "Hungria"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "AT",
+    "HR",
+    "RO",
+    "RS",
+    "SI",
+    "SK",
+    "UA"
+   ],
+   "languages": [
+    "hun"
+   ],
+   "capital": "Budapest",
+   "lat": 47.49801,
+   "lon": 19.03991
+  },
+  {
+   "code": "ID",
+   "names": {
+    "en": "Indonesia",
+    "pt": "Indonésia"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "MY",
+    "PG",
+    "TL"
+   ],
+   "languages": [
+    "ind"
+   ],
+   "capital": "Jakarta",
+   "lat": -6.21462,
+   "lon": 106.84513,
+   "capital_note": "Nusantara is planned but not yet the working capital."
+  },
+  {
+   "code": "IE",
+   "names": {
+    "en": "Ireland",
+    "pt": "Irlanda"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "GB"
+   ],
+   "languages": [
+    "eng",
+    "gle"
+   ],
+   "capital": "Dublin",
+   "lat": 53.33306,
+   "lon": -6.24889
+  },
+  {
+   "code": "IL",
+   "names": {
+    "en": "Israel",
+    "pt": "Israel"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "EG",
+    "JO",
+    "LB",
+    "PS",
+    "SY"
+   ],
+   "languages": [
+    "heb"
+   ],
+   "capital": "Jerusalem",
+   "lat": 31.76904,
+   "lon": 35.21633,
+   "capital_note": "Seat of government."
+  },
+  {
+   "code": "IN",
+   "names": {
+    "en": "India",
+    "pt": "Índia"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "BD",
+    "BT",
+    "CN",
+    "MM",
+    "NP",
+    "PK"
+   ],
+   "languages": [
+    "eng",
+    "hin"
+   ],
+   "capital": "New Delhi",
+   "lat": 28.63576,
+   "lon": 77.22445
+  },
+  {
+   "code": "IQ",
+   "names": {
+    "en": "Iraq",
+    "pt": "Iraque"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "IR",
+    "JO",
+    "KW",
+    "SA",
+    "SY",
+    "TR"
+   ],
+   "languages": [
+    "ara",
+    "kur"
+   ],
+   "capital": "Baghdad",
+   "lat": 33.34058,
+   "lon": 44.40088
+  },
+  {
+   "code": "IR",
+   "names": {
+    "en": "Iran",
+    "pt": "Irã"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "AF",
+    "AM",
+    "AZ",
+    "IQ",
+    "PK",
+    "TM",
+    "TR"
+   ],
+   "languages": [
+    "fas"
+   ],
+   "capital": "Tehran",
+   "lat": 35.69439,
+   "lon": 51.42151
+  },
+  {
+   "code": "IS",
+   "names": {
+    "en": "Iceland",
+    "pt": "Islândia"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [],
+   "languages": [
+    "isl"
+   ],
+   "capital": "Reykjavík",
+   "lat": 64.13548,
+   "lon": -21.89541
+  },
+  {
+   "code": "IT",
+   "names": {
+    "en": "Italy",
+    "pt": "Itália"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "AT",
+    "CH",
+    "FR",
+    "SI",
+    "SM",
+    "VA"
+   ],
+   "languages": [
+    "ita"
+   ],
+   "capital": "Rome",
+   "lat": 41.89193,
+   "lon": 12.51133
+  },
+  {
+   "code": "JM",
+   "names": {
+    "en": "Jamaica",
+    "pt": "Jamaica"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [],
+   "languages": [
+    "eng",
+    "jam"
+   ],
+   "capital": "Kingston",
+   "lat": 17.99702,
+   "lon": -76.79358
+  },
+  {
+   "code": "JO",
+   "names": {
+    "en": "Jordan",
+    "pt": "Jordânia"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "IL",
+    "IQ",
+    "PS",
+    "SA",
+    "SY"
+   ],
+   "languages": [
+    "ara"
+   ],
+   "capital": "Amman",
+   "lat": 31.95522,
+   "lon": 35.94503
+  },
+  {
+   "code": "JP",
+   "names": {
+    "en": "Japan",
+    "pt": "Japão"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [],
+   "languages": [
+    "jpn"
+   ],
+   "capital": "Tokyo",
+   "lat": 35.6895,
+   "lon": 139.69171
+  },
+  {
+   "code": "KE",
+   "names": {
+    "en": "Kenya",
+    "pt": "Quênia"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "ET",
+    "SO",
+    "SS",
+    "TZ",
+    "UG"
+   ],
+   "languages": [
+    "eng",
+    "swa"
+   ],
+   "capital": "Nairobi",
+   "lat": -1.28333,
+   "lon": 36.81667
+  },
+  {
+   "code": "KG",
+   "names": {
+    "en": "Kyrgyzstan",
+    "pt": "Quirguistão"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "CN",
+    "KZ",
+    "TJ",
+    "UZ"
+   ],
+   "languages": [
+    "kir",
+    "rus"
+   ],
+   "capital": "Bishkek",
+   "lat": 42.87,
+   "lon": 74.59
+  },
+  {
+   "code": "KH",
+   "names": {
+    "en": "Cambodia",
+    "pt": "Camboja"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "LA",
+    "TH",
+    "VN"
+   ],
+   "languages": [
+    "khm"
+   ],
+   "capital": "Phnom Penh",
+   "lat": 11.56245,
+   "lon": 104.91601
+  },
+  {
+   "code": "KI",
+   "names": {
+    "en": "Kiribati",
+    "pt": "Quiribati"
+   },
+   "aliases": {},
+   "continent": "Oceania",
+   "borders": [],
+   "languages": [
+    "eng",
+    "gil"
+   ],
+   "capital": "Tarawa",
+   "lat": 1.3278,
+   "lon": 172.97696
+  },
+  {
+   "code": "KM",
+   "names": {
+    "en": "Comoros",
+    "pt": "Comores"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [],
+   "languages": [
+    "ara",
+    "fra"
+   ],
+   "capital": "Moroni",
+   "lat": -11.70216,
+   "lon": 43.25506
+  },
+  {
+   "code": "KN",
+   "names": {
+    "en": "Saint Kitts and Nevis",
+    "pt": "São Cristóvão e Névis"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [],
+   "languages": [
+    "eng"
+   ],
+   "capital": "Basseterre",
+   "lat": 17.29484,
+   "lon": -62.7261
+  },
+  {
+   "code": "KP",
+   "names": {
+    "en": "North Korea",
+    "pt": "Coreia do Norte"
+   },
+   "aliases": {
+    "en": [
+     "DPRK"
+    ]
+   },
+   "continent": "Asia",
+   "borders": [
+    "CN",
+    "KR",
+    "RU"
+   ],
+   "languages": [
+    "kor"
+   ],
+   "capital": "Pyongyang",
+   "lat": 39.03385,
+   "lon": 125.75432
+  },
+  {
+   "code": "KR",
+   "names": {
+    "en": "South Korea",
+    "pt": "Coreia do Sul"
+   },
+   "aliases": {
+    "en": [
+     "Korea"
+    ],
+    "pt": [
+     "Coreia"
+    ]
+   },
+   "continent": "Asia",
+   "borders": [
+    "KP"
+   ],
+   "languages": [
+    "kor"
+   ],
+   "capital": "Seoul",
+   "lat": 37.566,
+   "lon": 126.9784
+  },
+  {
+   "code": "KW",
+   "names": {
+    "en": "Kuwait",
+    "pt": "Kuwait"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "IQ",
+    "SA"
+   ],
+   "languages": [
+    "ara"
+   ],
+   "capital": "Kuwait City",
+   "lat": 29.36972,
+   "lon": 47.97833
+  },
+  {
+   "code": "KZ",
+   "names": {
+    "en": "Kazakhstan",
+    "pt": "Cazaquistão"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "CN",
+    "KG",
+    "RU",
+    "TM",
+    "UZ"
+   ],
+   "languages": [
+    "kaz",
+    "rus"
+   ],
+   "capital": "Nursultan",
+   "lat": 51.1801,
+   "lon": 71.44598
+  },
+  {
+   "code": "LA",
+   "names": {
+    "en": "Laos",
+    "pt": "Laos"
+   },
+   "aliases": {
+    "en": [
+     "Laos"
+    ]
+   },
+   "continent": "Asia",
+   "borders": [
+    "CN",
+    "KH",
+    "MM",
+    "TH",
+    "VN"
+   ],
+   "languages": [
+    "lao"
+   ],
+   "capital": "Vientiane",
+   "lat": 17.96667,
+   "lon": 102.6
+  },
+  {
+   "code": "LB",
+   "names": {
+    "en": "Lebanon",
+    "pt": "Líbano"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "IL",
+    "SY"
+   ],
+   "languages": [
+    "ara"
+   ],
+   "capital": "Beirut",
+   "lat": 33.88894,
+   "lon": 35.49442
+  },
+  {
+   "code": "LC",
+   "names": {
+    "en": "Saint Lucia",
+    "pt": "Santa Lúcia"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [],
+   "languages": [
+    "eng"
+   ],
+   "capital": "Castries",
+   "lat": 13.9957,
+   "lon": -61.00614
+  },
+  {
+   "code": "LI",
+   "names": {
+    "en": "Liechtenstein",
+    "pt": "Liechtenstein"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "AT",
+    "CH"
+   ],
+   "languages": [
+    "deu"
+   ],
+   "capital": "Vaduz",
+   "lat": 47.14151,
+   "lon": 9.52154
+  },
+  {
+   "code": "LK",
+   "names": {
+    "en": "Sri Lanka",
+    "pt": "Sri Lanka"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [],
+   "languages": [
+    "sin",
+    "tam"
+   ],
+   "capital": "Sri Jayawardenepura Kotte",
+   "lat": 6.9,
+   "lon": 79.91639,
+   "capital_note": "Official capital; Colombo is next to it."
+  },
+  {
+   "code": "LR",
+   "names": {
+    "en": "Liberia",
+    "pt": "Libéria"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "CI",
+    "GN",
+    "SL"
+   ],
+   "languages": [
+    "eng"
+   ],
+   "capital": "Monrovia",
+   "lat": 6.30054,
+   "lon": -10.7969
+  },
+  {
+   "code": "LS",
+   "names": {
+    "en": "Lesotho",
+    "pt": "Lesoto"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "ZA"
+   ],
+   "languages": [
+    "eng",
+    "sot"
+   ],
+   "capital": "Maseru",
+   "lat": -29.31667,
+   "lon": 27.48333
+  },
+  {
+   "code": "LT",
+   "names": {
+    "en": "Lithuania",
+    "pt": "Lituânia"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "BY",
+    "LV",
+    "PL",
+    "RU"
+   ],
+   "languages": [
+    "lit"
+   ],
+   "capital": "Vilnius",
+   "lat": 54.68916,
+   "lon": 25.2798
+  },
+  {
+   "code": "LU",
+   "names": {
+    "en": "Luxembourg",
+    "pt": "Luxemburgo"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "BE",
+    "DE",
+    "FR"
+   ],
+   "languages": [
+    "deu",
+    "fra",
+    "ltz"
+   ],
+   "capital": "Luxembourg",
+   "lat": 49.61167,
+   "lon": 6.13
+  },
+  {
+   "code": "LV",
+   "names": {
+    "en": "Latvia",
+    "pt": "Letônia"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "BY",
+    "EE",
+    "LT",
+    "RU"
+   ],
+   "languages": [
+    "lav"
+   ],
+   "capital": "Riga",
+   "lat": 56.946,
+   "lon": 24.10589
+  },
+  {
+   "code": "LY",
+   "names": {
+    "en": "Libya",
+    "pt": "Líbia"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "DZ",
+    "EG",
+    "NE",
+    "SD",
+    "TD",
+    "TN"
+   ],
+   "languages": [
+    "ara"
+   ],
+   "capital": "Tripoli",
+   "lat": 32.87519,
+   "lon": 13.18746
+  },
+  {
+   "code": "MA",
+   "names": {
+    "en": "Morocco",
+    "pt": "Marrocos"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "DZ",
+    "ES"
+   ],
+   "languages": [
+    "ara",
+    "ber"
+   ],
+   "capital": "Rabat",
+   "lat": 34.01325,
+   "lon": -6.83255
+  },
+  {
+   "code": "MC",
+   "names": {
+    "en": "Principality of Monaco",
+    "pt": "Mônaco"
+   },
+   "aliases": {
+    "en": [
+     "Monaco"
+    ]
+   },
+   "continent": "Europe",
+   "borders": [
+    "FR"
+   ],
+   "languages": [
+    "fra"
+   ],
+   "capital": "Monaco",
+   "lat": 43.73333,
+   "lon": 7.41667
+  },
+  {
+   "code": "MD",
+   "names": {
+    "en": "Moldova",
+    "pt": "Moldávia"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "RO",
+    "UA"
+   ],
+   "languages": [
+    "ron"
+   ],
+   "capital": "Chisinau",
+   "lat": 47.00556,
+   "lon": 28.8575
+  },
+  {
+   "code": "ME",
+   "names": {
+    "en": "Montenegro",
+    "pt": "Montenegro"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "AL",
+    "BA",
+    "HR",
+    "RS"
+   ],
+   "languages": [
+    "bos",
+    "cnr",
+    "hrv",
+    "sqi",
+    "srp"
+   ],
+   "capital": "Podgorica",
+   "lat": 42.44111,
+   "lon": 19.26361
+  },
+  {
+   "code": "MG",
+   "names": {
+    "en": "Madagascar",
+    "pt": "Madagascar"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [],
+   "languages": [
+    "fra",
+    "mlg"
+   ],
+   "capital": "Antananarivo",
+   "lat": -18.91368,
+   "lon": 47.53613
+  },
+  {
+   "code": "MH",
+   "names": {
+    "en": "Marshall Islands",
+    "pt": "Ilhas Marshall"
+   },
+   "aliases": {},
+   "continent": "Oceania",
+   "borders": [],
+   "languages": [
+    "eng",
+    "mah"
+   ],
+   "capital": "Majuro",
+   "lat": 7.08971,
+   "lon": 171.38027
+  },
+  {
+   "code": "MK",
+   "names": {
+    "en": "North Macedonia",
+    "pt": "Macedônia do Norte"
+   },
+   "aliases": {
+    "en": [
+     "Macedonia"
+    ],
+    "pt": [
+     "Macedônia"
+    ]
+   },
+   "continent": "Europe",
+   "borders": [
+    "AL",
+    "BG",
+    "GR",
+    "RS"
+   ],
+   "languages": [
+    "mkd",
+    "sqi"
+   ],
+   "capital": "Skopje",
+   "lat": 41.99646,
+   "lon": 21.43141
+  },
+  {
+   "code": "ML",
+   "names": {
+    "en": "Mali",
+    "pt": "Mali"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "BF",
+    "CI",
+    "DZ",
+    "GN",
+    "MR",
+    "NE",
+    "SN"
+   ],
+   "languages": [
+    "bam",
+    "ful",
+    "kao",
+    "mey",
+    "myk",
+    "myq",
+    "snk",
+    "taq"
+   ],
+   "capital": "Bamako",
+   "lat": 12.65,
+   "lon": -8
+  },
+  {
+   "code": "MM",
+   "names": {
+    "en": "Myanmar",
+    "pt": "Mianmar"
+   },
+   "aliases": {
+    "en": [
+     "Burma"
+    ],
+    "pt": [
+     "Birmânia"
+    ]
+   },
+   "continent": "Asia",
+   "borders": [
+    "BD",
+    "CN",
+    "IN",
+    "LA",
+    "TH"
+   ],
+   "languages": [
+    "mya"
+   ],
+   "capital": "Nay Pyi Taw",
+   "lat": 19.745,
+   "lon": 96.12972
+  },
+  {
+   "code": "MN",
+   "names": {
+    "en": "Mongolia",
+    "pt": "Mongólia"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "CN",
+    "RU"
+   ],
+   "languages": [
+    "mon"
+   ],
+   "capital": "Ulaanbaatar",
+   "lat": 47.90771,
+   "lon": 106.88324
+  },
+  {
+   "code": "MR",
+   "names": {
+    "en": "Mauritania",
+    "pt": "Mauritânia"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "DZ",
+    "ML",
+    "SN"
+   ],
+   "languages": [
+    "ara",
+    "fra"
+   ],
+   "capital": "Nouakchott",
+   "lat": 18.08581,
+   "lon": -15.9785
+  },
+  {
+   "code": "MT",
+   "names": {
+    "en": "Malta",
+    "pt": "Malta"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [],
+   "languages": [
+    "eng",
+    "mlt"
+   ],
+   "capital": "Valletta",
+   "lat": 35.89972,
+   "lon": 14.51472
+  },
+  {
+   "code": "MU",
+   "names": {
+    "en": "Mauritius",
+    "pt": "Maurício"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [],
+   "languages": [
+    "eng",
+    "fra"
+   ],
+   "capital": "Port Louis",
+   "lat": -20.16194,
+   "lon": 57.49889
+  },
+  {
+   "code": "MV",
+   "names": {
+    "en": "Maldives",
+    "pt": "Maldivas"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [],
+   "languages": [
+    "div"
+   ],
+   "capital": "Malé",
+   "lat": 4.1748,
+   "lon": 73.50888
+  },
+  {
+   "code": "MW",
+   "names": {
+    "en": "Malawi",
+    "pt": "Maláui"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "MZ",
+    "TZ",
+    "ZM"
+   ],
+   "languages": [
+    "eng",
+    "nya",
+    "tum"
+   ],
+   "capital": "Lilongwe",
+   "lat": -13.96692,
+   "lon": 33.78725
+  },
+  {
+   "code": "MX",
+   "names": {
+    "en": "Mexico",
+    "pt": "México"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "BZ",
+    "GT",
+    "US"
+   ],
+   "languages": [
+    "spa"
+   ],
+   "capital": "Mexico City",
+   "lat": 19.42847,
+   "lon": -99.12766
+  },
+  {
+   "code": "MY",
+   "names": {
+    "en": "Malaysia",
+    "pt": "Malásia"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "BN",
+    "ID",
+    "TH"
+   ],
+   "languages": [
+    "msa"
+   ],
+   "capital": "Kuala Lumpur",
+   "lat": 3.1412,
+   "lon": 101.68653,
+   "capital_note": "Official capital; the government sits in Putrajaya."
+  },
+  {
+   "code": "MZ",
+   "names": {
+    "en": "Mozambique",
+    "pt": "Moçambique"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "MW",
+    "SZ",
+    "TZ",
+    "ZA",
+    "ZM",
+    "ZW"
+   ],
+   "languages": [
+    "por"
+   ],
+   "capital": "Maputo",
+   "lat": -25.96553,
+   "lon": 32.58322
+  },
+  {
+   "code": "NA",
+   "names": {
+    "en": "Namibia",
+    "pt": "Namíbia"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "AO",
+    "BW",
+    "ZA",
+    "ZM"
+   ],
+   "languages": [
+    "eng"
+   ],
+   "capital": "Windhoek",
+   "lat": -22.55941,
+   "lon": 17.08323
+  },
+  {
+   "code": "NE",
+   "names": {
+    "en": "Niger",
+    "pt": "Níger"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "BF",
+    "BJ",
+    "DZ",
+    "LY",
+    "ML",
+    "NG",
+    "TD"
+   ],
+   "languages": [
+    "hau"
+   ],
+   "capital": "Niamey",
+   "lat": 13.51366,
+   "lon": 2.1098
+  },
+  {
+   "code": "NG",
+   "names": {
+    "en": "Nigeria",
+    "pt": "Nigéria"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "BJ",
+    "CM",
+    "NE",
+    "TD"
+   ],
+   "languages": [
+    "eng"
+   ],
+   "capital": "Abuja",
+   "lat": 9.05785,
+   "lon": 7.49508
+  },
+  {
+   "code": "NI",
+   "names": {
+    "en": "Nicaragua",
+    "pt": "Nicarágua"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "CR",
+    "HN"
+   ],
+   "languages": [
+    "spa"
+   ],
+   "capital": "Managua",
+   "lat": 12.13282,
+   "lon": -86.2504
+  },
+  {
+   "code": "NL",
+   "names": {
+    "en": "Netherlands",
+    "pt": "Países Baixos"
+   },
+   "aliases": {
+    "en": [
+     "Holland"
+    ],
+    "pt": [
+     "Holanda"
+    ]
+   },
+   "continent": "Europe",
+   "borders": [
+    "BE",
+    "DE"
+   ],
+   "languages": [
+    "nld"
+   ],
+   "capital": "Amsterdam",
+   "lat": 52.37403,
+   "lon": 4.88969,
+   "capital_note": "Official capital; the government sits in The Hague."
+  },
+  {
+   "code": "NO",
+   "names": {
+    "en": "Norway",
+    "pt": "Noruega"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "FI",
+    "RU",
+    "SE"
+   ],
+   "languages": [
+    "nor"
+   ],
+   "capital": "Oslo",
+   "lat": 59.91273,
+   "lon": 10.74609
+  },
+  {
+   "code": "NP",
+   "names": {
+    "en": "Nepal",
+    "pt": "Nepal"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "CN",
+    "IN"
+   ],
+   "languages": [
+    "nep"
+   ],
+   "capital": "Kathmandu",
+   "lat": 27.70169,
+   "lon": 85.3206
+  },
+  {
+   "code": "NR",
+   "names": {
+    "en": "Nauru",
+    "pt": "Nauru"
+   },
+   "aliases": {},
+   "continent": "Oceania",
+   "borders": [],
+   "languages": [
+    "eng",
+    "nau"
+   ],
+   "capital": "Yaren",
+   "lat": -0.55085,
+   "lon": 166.9252
+  },
+  {
+   "code": "NZ",
+   "names": {
+    "en": "New Zealand",
+    "pt": "Nova Zelândia"
+   },
+   "aliases": {},
+   "continent": "Oceania",
+   "borders": [],
+   "languages": [
+    "eng",
+    "mri"
+   ],
+   "capital": "Wellington",
+   "lat": -41.28664,
+   "lon": 174.77557
+  },
+  {
+   "code": "OM",
+   "names": {
+    "en": "Oman",
+    "pt": "Omã"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "AE",
+    "SA",
+    "YE"
+   ],
+   "languages": [
+    "ara"
+   ],
+   "capital": "Muscat",
+   "lat": 23.61387,
+   "lon": 58.5922
+  },
+  {
+   "code": "PA",
+   "names": {
+    "en": "Panama",
+    "pt": "Panamá"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "CO",
+    "CR"
+   ],
+   "languages": [
+    "spa"
+   ],
+   "capital": "Panama City",
+   "lat": 8.9936,
+   "lon": -79.51973
+  },
+  {
+   "code": "PE",
+   "names": {
+    "en": "Peru",
+    "pt": "Peru"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "BO",
+    "BR",
+    "CL",
+    "CO",
+    "EC"
+   ],
+   "languages": [
+    "aym",
+    "que",
+    "spa"
+   ],
+   "capital": "Lima",
+   "lat": -12.04318,
+   "lon": -77.02824
+  },
+  {
+   "code": "PG",
+   "names": {
+    "en": "Papua New Guinea",
+    "pt": "Papua-Nova Guiné"
+   },
+   "aliases": {},
+   "continent": "Oceania",
+   "borders": [
+    "ID"
+   ],
+   "languages": [
+    "eng",
+    "hmo",
+    "tpi"
+   ],
+   "capital": "Port Moresby",
+   "lat": -9.44314,
+   "lon": 147.17972
+  },
+  {
+   "code": "PH",
+   "names": {
+    "en": "Philippines",
+    "pt": "Filipinas"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [],
+   "languages": [
+    "eng",
+    "fil"
+   ],
+   "capital": "Manila",
+   "lat": 14.6042,
+   "lon": 120.9822
+  },
+  {
+   "code": "PK",
+   "names": {
+    "en": "Pakistan",
+    "pt": "Paquistão"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "AF",
+    "CN",
+    "IN",
+    "IR"
+   ],
+   "languages": [
+    "eng",
+    "urd"
+   ],
+   "capital": "Islamabad",
+   "lat": 33.72148,
+   "lon": 73.04329
+  },
+  {
+   "code": "PL",
+   "names": {
+    "en": "Poland",
+    "pt": "Polônia"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "BY",
+    "CZ",
+    "DE",
+    "LT",
+    "RU",
+    "SK",
+    "UA"
+   ],
+   "languages": [
+    "pol"
+   ],
+   "capital": "Warsaw",
+   "lat": 52.22977,
+   "lon": 21.01178
+  },
+  {
+   "code": "PS",
+   "names": {
+    "en": "Palestine",
+    "pt": "Palestina"
+   },
+   "aliases": {
+    "en": [
+     "State of Palestine"
+    ]
+   },
+   "continent": "Asia",
+   "borders": [
+    "EG",
+    "IL",
+    "JO"
+   ],
+   "languages": [
+    "ara"
+   ],
+   "capital": "Ramallah",
+   "lat": 31.89964,
+   "lon": 35.20422,
+   "capital_note": "Administrative seat."
+  },
+  {
+   "code": "PT",
+   "names": {
+    "en": "Portugal",
+    "pt": "Portugal"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "ES"
+   ],
+   "languages": [
+    "por"
+   ],
+   "capital": "Lisbon",
+   "lat": 38.71667,
+   "lon": -9.13333
+  },
+  {
+   "code": "PW",
+   "names": {
+    "en": "Palau",
+    "pt": "Palau"
+   },
+   "aliases": {},
+   "continent": "Oceania",
+   "borders": [],
+   "languages": [
+    "eng",
+    "jpn",
+    "pau"
+   ],
+   "capital": "Ngerulmud",
+   "lat": 7.50056,
+   "lon": 134.62417
+  },
+  {
+   "code": "PY",
+   "names": {
+    "en": "Paraguay",
+    "pt": "Paraguai"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "AR",
+    "BO",
+    "BR"
+   ],
+   "languages": [
+    "grn",
+    "spa"
+   ],
+   "capital": "Asunción",
+   "lat": -25.30066,
+   "lon": -57.63591
+  },
+  {
+   "code": "QA",
+   "names": {
+    "en": "Qatar",
+    "pt": "Catar"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "SA"
+   ],
+   "languages": [
+    "ara"
+   ],
+   "capital": "Doha",
+   "lat": 25.27932,
+   "lon": 51.52245
+  },
+  {
+   "code": "RO",
+   "names": {
+    "en": "Romania",
+    "pt": "Romênia"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "BG",
+    "HU",
+    "MD",
+    "RS",
+    "UA"
+   ],
+   "languages": [
+    "ron"
+   ],
+   "capital": "Bucharest",
+   "lat": 44.43225,
+   "lon": 26.10626
+  },
+  {
+   "code": "RS",
+   "names": {
+    "en": "Serbia",
+    "pt": "Sérvia"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "BA",
+    "BG",
+    "HR",
+    "HU",
+    "ME",
+    "MK",
+    "RO"
+   ],
+   "languages": [
+    "srp"
+   ],
+   "capital": "Belgrade",
+   "lat": 44.80401,
+   "lon": 20.46513
+  },
+  {
+   "code": "RU",
+   "names": {
+    "en": "Russia",
+    "pt": "Rússia"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "AZ",
+    "BY",
+    "CN",
+    "EE",
+    "FI",
+    "GE",
+    "KP",
+    "KZ",
+    "LT",
+    "LV",
+    "MN",
+    "NO",
+    "PL",
+    "UA"
+   ],
+   "languages": [
+    "rus"
+   ],
+   "capital": "Moscow",
+   "lat": 55.75222,
+   "lon": 37.61556
+  },
+  {
+   "code": "RW",
+   "names": {
+    "en": "Rwanda",
+    "pt": "Ruanda"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "BI",
+    "CD",
+    "TZ",
+    "UG"
+   ],
+   "languages": [
+    "eng",
+    "fra",
+    "kin",
+    "swa"
+   ],
+   "capital": "Kigali",
+   "lat": -1.94995,
+   "lon": 30.05885
+  },
+  {
+   "code": "SA",
+   "names": {
+    "en": "Saudi Arabia",
+    "pt": "Arábia Saudita"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "AE",
+    "IQ",
+    "JO",
+    "KW",
+    "OM",
+    "QA",
+    "YE"
+   ],
+   "languages": [
+    "ara"
+   ],
+   "capital": "Riyadh",
+   "lat": 24.68773,
+   "lon": 46.72185
+  },
+  {
+   "code": "SB",
+   "names": {
+    "en": "Solomon Islands",
+    "pt": "Ilhas Salomão"
+   },
+   "aliases": {},
+   "continent": "Oceania",
+   "borders": [],
+   "languages": [
+    "eng"
+   ],
+   "capital": "Honiara",
+   "lat": -9.43333,
+   "lon": 159.95
+  },
+  {
+   "code": "SC",
+   "names": {
+    "en": "Seychelles",
+    "pt": "Seicheles"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [],
+   "languages": [
+    "crs",
+    "eng",
+    "fra"
+   ],
+   "capital": "Victoria",
+   "lat": -4.61667,
+   "lon": 55.45
+  },
+  {
+   "code": "SD",
+   "names": {
+    "en": "Sudan",
+    "pt": "Sudão"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "CF",
+    "EG",
+    "ER",
+    "ET",
+    "LY",
+    "SS",
+    "TD"
+   ],
+   "languages": [
+    "ara",
+    "eng"
+   ],
+   "capital": "Khartoum",
+   "lat": 15.55177,
+   "lon": 32.53241
+  },
+  {
+   "code": "SE",
+   "names": {
+    "en": "Sweden",
+    "pt": "Suécia"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "FI",
+    "NO"
+   ],
+   "languages": [
+    "swe"
+   ],
+   "capital": "Stockholm",
+   "lat": 59.33258,
+   "lon": 18.0649
+  },
+  {
+   "code": "SG",
+   "names": {
+    "en": "Singapore",
+    "pt": "Singapura"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [],
+   "languages": [
+    "eng",
+    "msa",
+    "tam",
+    "zho"
+   ],
+   "capital": "Singapore",
+   "lat": 1.28967,
+   "lon": 103.85007
+  },
+  {
+   "code": "SI",
+   "names": {
+    "en": "Slovenia",
+    "pt": "Eslovênia"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "AT",
+    "HR",
+    "HU",
+    "IT"
+   ],
+   "languages": [
+    "slv"
+   ],
+   "capital": "Ljubljana",
+   "lat": 46.05108,
+   "lon": 14.50513
+  },
+  {
+   "code": "SK",
+   "names": {
+    "en": "Slovakia",
+    "pt": "Eslováquia"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "AT",
+    "CZ",
+    "HU",
+    "PL",
+    "UA"
+   ],
+   "languages": [
+    "slk"
+   ],
+   "capital": "Bratislava",
+   "lat": 48.14816,
+   "lon": 17.10674
+  },
+  {
+   "code": "SL",
+   "names": {
+    "en": "Sierra Leone",
+    "pt": "Serra Leoa"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "GN",
+    "LR"
+   ],
+   "languages": [
+    "eng",
+    "kri"
+   ],
+   "capital": "Freetown",
+   "lat": 8.484,
+   "lon": -13.22994
+  },
+  {
+   "code": "SM",
+   "names": {
+    "en": "San Marino",
+    "pt": "San Marino"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "IT"
+   ],
+   "languages": [
+    "ita"
+   ],
+   "capital": "San Marino",
+   "lat": 43.93667,
+   "lon": 12.44639
+  },
+  {
+   "code": "SN",
+   "names": {
+    "en": "Senegal",
+    "pt": "Senegal"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "GM",
+    "GN",
+    "GW",
+    "ML",
+    "MR"
+   ],
+   "languages": [
+    "fra",
+    "pbp",
+    "wol"
+   ],
+   "capital": "Dakar",
+   "lat": 14.6937,
+   "lon": -17.44406
+  },
+  {
+   "code": "SO",
+   "names": {
+    "en": "Somalia",
+    "pt": "Somália"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "DJ",
+    "ET",
+    "KE"
+   ],
+   "languages": [
+    "ara",
+    "som"
+   ],
+   "capital": "Mogadishu",
+   "lat": 2.03711,
+   "lon": 45.34375
+  },
+  {
+   "code": "SR",
+   "names": {
+    "en": "Suriname",
+    "pt": "Suriname"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "BR",
+    "GY"
+   ],
+   "languages": [
+    "nld"
+   ],
+   "capital": "Paramaribo",
+   "lat": 5.86638,
+   "lon": -55.16682
+  },
+  {
+   "code": "SS",
+   "names": {
+    "en": "South Sudan",
+    "pt": "Sudão do Sul"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "CD",
+    "CF",
+    "ET",
+    "KE",
+    "SD",
+    "UG"
+   ],
+   "languages": [
+    "eng"
+   ],
+   "capital": "Juba",
+   "lat": 4.85165,
+   "lon": 31.58247
+  },
+  {
+   "code": "ST",
+   "names": {
+    "en": "Sao Tome and Principe",
+    "pt": "São Tomé e Príncipe"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [],
+   "languages": [
+    "por"
+   ],
+   "capital": "São Tomé",
+   "lat": 0.33654,
+   "lon": 6.72732
+  },
+  {
+   "code": "SV",
+   "names": {
+    "en": "El Salvador",
+    "pt": "El Salvador"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "GT",
+    "HN"
+   ],
+   "languages": [
+    "spa"
+   ],
+   "capital": "San Salvador",
+   "lat": 13.68935,
+   "lon": -89.18718
+  },
+  {
+   "code": "SY",
+   "names": {
+    "en": "Syria",
+    "pt": "Síria"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "IL",
+    "IQ",
+    "JO",
+    "LB",
+    "TR"
+   ],
+   "languages": [
+    "ara"
+   ],
+   "capital": "Damascus",
+   "lat": 33.5102,
+   "lon": 36.29128
+  },
+  {
+   "code": "SZ",
+   "names": {
+    "en": "Eswatini",
+    "pt": "Essuatíni"
+   },
+   "aliases": {
+    "en": [
+     "Swaziland"
+    ],
+    "pt": [
+     "Suazilândia"
+    ]
+   },
+   "continent": "Africa",
+   "borders": [
+    "MZ",
+    "ZA"
+   ],
+   "languages": [
+    "eng",
+    "ssw"
+   ],
+   "capital": "Mbabane",
+   "lat": -26.31667,
+   "lon": 31.13333,
+   "capital_note": "Executive capital; Lobamba is the royal and legislative one."
+  },
+  {
+   "code": "TD",
+   "names": {
+    "en": "Chad",
+    "pt": "Chade"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "CF",
+    "CM",
+    "LY",
+    "NE",
+    "NG",
+    "SD"
+   ],
+   "languages": [
+    "ara",
+    "fra"
+   ],
+   "capital": "N'Djamena",
+   "lat": 12.10672,
+   "lon": 15.0444
+  },
+  {
+   "code": "TG",
+   "names": {
+    "en": "Togo",
+    "pt": "Togo"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "BF",
+    "BJ",
+    "GH"
+   ],
+   "languages": [
+    "fra"
+   ],
+   "capital": "Lomé",
+   "lat": 6.13748,
+   "lon": 1.21227
+  },
+  {
+   "code": "TH",
+   "names": {
+    "en": "Thailand",
+    "pt": "Tailândia"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "KH",
+    "LA",
+    "MM",
+    "MY"
+   ],
+   "languages": [
+    "tha"
+   ],
+   "capital": "Bangkok",
+   "lat": 13.75398,
+   "lon": 100.50144
+  },
+  {
+   "code": "TJ",
+   "names": {
+    "en": "Tajikistan",
+    "pt": "Tajiquistão"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "AF",
+    "CN",
+    "KG",
+    "UZ"
+   ],
+   "languages": [
+    "rus",
+    "tgk"
+   ],
+   "capital": "Dushanbe",
+   "lat": 38.53575,
+   "lon": 68.77905
+  },
+  {
+   "code": "TL",
+   "names": {
+    "en": "East Timor",
+    "pt": "Timor-Leste"
+   },
+   "aliases": {
+    "en": [
+     "East Timor"
+    ],
+    "pt": [
+     "Timor-Leste",
+     "Timor"
+    ]
+   },
+   "continent": "Asia",
+   "borders": [
+    "ID"
+   ],
+   "languages": [
+    "por",
+    "tet"
+   ],
+   "capital": "Dili",
+   "lat": -8.55861,
+   "lon": 125.57361
+  },
+  {
+   "code": "TM",
+   "names": {
+    "en": "Turkmenistan",
+    "pt": "Turcomenistão"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "AF",
+    "IR",
+    "KZ",
+    "UZ"
+   ],
+   "languages": [
+    "tuk"
+   ],
+   "capital": "Ashgabat",
+   "lat": 37.95,
+   "lon": 58.38333
+  },
+  {
+   "code": "TN",
+   "names": {
+    "en": "Tunisia",
+    "pt": "Tunísia"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "DZ",
+    "LY"
+   ],
+   "languages": [
+    "ara"
+   ],
+   "capital": "Tunis",
+   "lat": 36.81897,
+   "lon": 10.16579
+  },
+  {
+   "code": "TO",
+   "names": {
+    "en": "Tonga",
+    "pt": "Tonga"
+   },
+   "aliases": {},
+   "continent": "Oceania",
+   "borders": [],
+   "languages": [
+    "eng",
+    "ton"
+   ],
+   "capital": "Nuku‘alofa",
+   "lat": -21.13938,
+   "lon": -175.2018
+  },
+  {
+   "code": "TR",
+   "names": {
+    "en": "Turkey",
+    "pt": "Turquia"
+   },
+   "aliases": {
+    "en": [
+     "Turkiye"
+    ]
+   },
+   "continent": "Asia",
+   "borders": [
+    "AM",
+    "AZ",
+    "BG",
+    "GE",
+    "GR",
+    "IQ",
+    "IR",
+    "SY"
+   ],
+   "languages": [
+    "tur"
+   ],
+   "capital": "Ankara",
+   "lat": 39.91987,
+   "lon": 32.85427
+  },
+  {
+   "code": "TT",
+   "names": {
+    "en": "Trinidad and Tobago",
+    "pt": "Trinidad e Tobago"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [],
+   "languages": [
+    "eng"
+   ],
+   "capital": "Port-of-Spain",
+   "lat": 10.66668,
+   "lon": -61.51889
+  },
+  {
+   "code": "TV",
+   "names": {
+    "en": "Tuvalu",
+    "pt": "Tuvalu"
+   },
+   "aliases": {},
+   "continent": "Oceania",
+   "borders": [],
+   "languages": [
+    "eng",
+    "tvl"
+   ],
+   "capital": "Funafuti",
+   "lat": -8.52425,
+   "lon": 179.19417
+  },
+  {
+   "code": "TZ",
+   "names": {
+    "en": "Tanzania",
+    "pt": "Tanzânia"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "BI",
+    "CD",
+    "KE",
+    "MW",
+    "MZ",
+    "RW",
+    "UG",
+    "ZM"
+   ],
+   "languages": [
+    "eng",
+    "swa"
+   ],
+   "capital": "Dodoma",
+   "lat": -6.17221,
+   "lon": 35.73947
+  },
+  {
+   "code": "UA",
+   "names": {
+    "en": "Ukraine",
+    "pt": "Ucrânia"
+   },
+   "aliases": {},
+   "continent": "Europe",
+   "borders": [
+    "BY",
+    "HU",
+    "MD",
+    "PL",
+    "RO",
+    "RU",
+    "SK"
+   ],
+   "languages": [
+    "ukr"
+   ],
+   "capital": "Kyiv",
+   "lat": 50.45466,
+   "lon": 30.5238
+  },
+  {
+   "code": "UG",
+   "names": {
+    "en": "Uganda",
+    "pt": "Uganda"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "CD",
+    "KE",
+    "RW",
+    "SS",
+    "TZ"
+   ],
+   "languages": [
+    "eng",
+    "swa"
+   ],
+   "capital": "Kampala",
+   "lat": 0.31628,
+   "lon": 32.58219
+  },
+  {
+   "code": "US",
+   "names": {
+    "en": "United States of America",
+    "pt": "Estados Unidos"
+   },
+   "aliases": {
+    "en": [
+     "USA",
+     "US",
+     "United States",
+     "America"
+    ],
+    "pt": [
+     "EUA",
+     "Estados Unidos",
+     "América"
+    ]
+   },
+   "continent": "Americas",
+   "borders": [
+    "CA",
+    "MX"
+   ],
+   "languages": [
+    "eng"
+   ],
+   "capital": "Washington, D.C.",
+   "lat": 38.89511,
+   "lon": -77.03637
+  },
+  {
+   "code": "UY",
+   "names": {
+    "en": "Uruguay",
+    "pt": "Uruguai"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "AR",
+    "BR"
+   ],
+   "languages": [
+    "spa"
+   ],
+   "capital": "Montevideo",
+   "lat": -34.90328,
+   "lon": -56.18816
+  },
+  {
+   "code": "UZ",
+   "names": {
+    "en": "Uzbekistan",
+    "pt": "Uzbequistão"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "AF",
+    "KG",
+    "KZ",
+    "TJ",
+    "TM"
+   ],
+   "languages": [
+    "uzb"
+   ],
+   "capital": "Tashkent",
+   "lat": 41.26465,
+   "lon": 69.21627
+  },
+  {
+   "code": "VA",
+   "names": {
+    "en": "Vatican City",
+    "pt": "Cidade do Vaticano"
+   },
+   "aliases": {
+    "en": [
+     "Vatican",
+     "Holy See"
+    ],
+    "pt": [
+     "Vaticano",
+     "Santa Sé"
+    ]
+   },
+   "continent": "Europe",
+   "borders": [
+    "IT"
+   ],
+   "languages": [
+    "fra",
+    "ita",
+    "lat"
+   ],
+   "capital": "Vatican City",
+   "lat": 41.902226,
+   "lon": 12.450713
+  },
+  {
+   "code": "VC",
+   "names": {
+    "en": "St. Vincent & Grenadines",
+    "pt": "São Vicente e Granadinas"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [],
+   "languages": [
+    "eng"
+   ],
+   "capital": "Kingstown",
+   "lat": 13.15872,
+   "lon": -61.22475
+  },
+  {
+   "code": "VE",
+   "names": {
+    "en": "Venezuela",
+    "pt": "Venezuela"
+   },
+   "aliases": {},
+   "continent": "Americas",
+   "borders": [
+    "BR",
+    "CO",
+    "GY"
+   ],
+   "languages": [
+    "spa"
+   ],
+   "capital": "Caracas",
+   "lat": 10.48801,
+   "lon": -66.87919
+  },
+  {
+   "code": "VN",
+   "names": {
+    "en": "Vietnam",
+    "pt": "Vietnã"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "CN",
+    "KH",
+    "LA"
+   ],
+   "languages": [
+    "vie"
+   ],
+   "capital": "Hanoi",
+   "lat": 21.0245,
+   "lon": 105.84117
+  },
+  {
+   "code": "VU",
+   "names": {
+    "en": "Vanuatu",
+    "pt": "Vanuatu"
+   },
+   "aliases": {},
+   "continent": "Oceania",
+   "borders": [],
+   "languages": [
+    "bis",
+    "eng",
+    "fra"
+   ],
+   "capital": "Port-Vila",
+   "lat": -17.73381,
+   "lon": 168.32188
+  },
+  {
+   "code": "WS",
+   "names": {
+    "en": "Samoa",
+    "pt": "Samoa"
+   },
+   "aliases": {},
+   "continent": "Oceania",
+   "borders": [],
+   "languages": [
+    "eng",
+    "smo"
+   ],
+   "capital": "Apia",
+   "lat": -13.83333,
+   "lon": -171.76666
+  },
+  {
+   "code": "YE",
+   "names": {
+    "en": "Yemen",
+    "pt": "Iêmen"
+   },
+   "aliases": {},
+   "continent": "Asia",
+   "borders": [
+    "OM",
+    "SA"
+   ],
+   "languages": [
+    "ara"
+   ],
+   "capital": "Sanaa",
+   "lat": 15.35472,
+   "lon": 44.20667,
+   "capital_note": "Constitutional capital; the government also works from Aden."
+  },
+  {
+   "code": "ZA",
+   "names": {
+    "en": "South Africa",
+    "pt": "África do Sul"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "BW",
+    "LS",
+    "MZ",
+    "NA",
+    "SZ",
+    "ZW"
+   ],
+   "languages": [
+    "afr",
+    "eng",
+    "nbl",
+    "nso",
+    "sot",
+    "ssw",
+    "tsn",
+    "tso",
+    "ven",
+    "xho",
+    "zul"
+   ],
+   "capital": "Pretoria",
+   "lat": -25.74486,
+   "lon": 28.18783,
+   "capital_note": "Executive capital; Cape Town and Bloemfontein are the others."
+  },
+  {
+   "code": "ZM",
+   "names": {
+    "en": "Zambia",
+    "pt": "Zâmbia"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "AO",
+    "BW",
+    "CD",
+    "MW",
+    "MZ",
+    "NA",
+    "TZ",
+    "ZW"
+   ],
+   "languages": [
+    "eng"
+   ],
+   "capital": "Lusaka",
+   "lat": -15.40669,
+   "lon": 28.28713
+  },
+  {
+   "code": "ZW",
+   "names": {
+    "en": "Zimbabwe",
+    "pt": "Zimbábue"
+   },
+   "aliases": {},
+   "continent": "Africa",
+   "borders": [
+    "BW",
+    "MZ",
+    "ZA",
+    "ZM"
+   ],
+   "languages": [
+    "bwg",
+    "eng",
+    "kck",
+    "ndc",
+    "nde",
+    "nmq",
+    "nya",
+    "sna",
+    "sot",
+    "toi",
+    "tsn",
+    "tso",
+    "ven",
+    "xho"
+   ],
+   "capital": "Harare",
+   "lat": -17.82772,
+   "lon": 31.05337
+  }
+ ]
+}
