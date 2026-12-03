@@ -27,6 +27,8 @@ android {
 
     buildTypes {
         release {
+            isMinifyEnabled = true  // drops the unused icons and code: a much smaller APK
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             // The Flet APKs were signed with this PC's debug key; updates need the same one.
             signingConfig = signingConfigs.getByName("debug")
         }
@@ -58,6 +60,7 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.serialization.json)
 
