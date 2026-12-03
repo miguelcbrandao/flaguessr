@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Flaguessr"
-include(":app")
+include(":app", ":core")
