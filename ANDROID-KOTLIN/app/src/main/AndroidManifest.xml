@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
+        android:name=".FlaguessrApp"
         android:label="Flaguessr"
         android:icon="@mipmap/ic_flaguessr"
         android:roundIcon="@mipmap/ic_flaguessr_round"
