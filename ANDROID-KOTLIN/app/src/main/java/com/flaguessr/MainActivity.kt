@@ -6,7 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.os.ConfigurationCompat
 import com.flaguessr.core.deviceLanguage
-import com.flaguessr.ui.Gallery
+import com.flaguessr.ui.App
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -15,6 +15,6 @@ class MainActivity : ComponentActivity() {
         val data = (application as FlaguessrApp).data
         val locales = ConfigurationCompat.getLocales(resources.configuration)
         data.i18n.setLanguage(deviceLanguage((0 until locales.size()).map { locales[it]!!.language }))
-        setContent { Gallery(data.i18n) }
+        setContent { App(data) }
     }
 }

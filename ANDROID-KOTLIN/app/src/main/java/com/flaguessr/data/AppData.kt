@@ -38,10 +38,17 @@ class AppData(context: Context) {
         return mapOf("flags" to countries, "capitals" to withCapitals(countries), "match" to countries)
     }
 
-    suspend fun load() = coroutineScope {
-        listOf(
-            async { records.load() }, async { progress.load() }, async { mistakes.load() },
-            async { daily.load() }, async { reviews.load() }, async { preferences.load() },
-        ).awaitAll()
+    private var loaded = false
+
+    /** Reads every store once; later calls (a recreated screen) do nothing. */
+    suspend fun load() {
+        if (loaded) return
+        coroutineScope {
+            listOf(
+                async { records.load() }, async { progress.load() }, async { mistakes.load() },
+                async { daily.load() }, async { reviews.load() }, async { preferences.load() },
+            ).awaitAll()
+        }
+        loaded = true
     }
 }
