@@ -46,6 +46,7 @@ class GameViewModelTest {
     private val records = RecordStore(prefs)
     private val progress = CodeStore(prefs, PROGRESS_PREFIX)
     private val mistakes = CodeStore(prefs, MISTAKES_PREFIX)
+    private val reviews = ReviewStore(prefs)
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(main)
@@ -58,7 +59,7 @@ class GameViewModelTest {
     }
 
     private fun TestScope.newViewModel() = GameViewModel(
-        records, progress, mistakes, ReviewStore(prefs), PreferenceStore(prefs),
+        records, progress, mistakes, reviews, PreferenceStore(prefs),
         now = { testScheduler.currentTime * 1_000_000 },
     )
 
@@ -154,6 +155,41 @@ class GameViewModelTest {
         assertEquals(Stage.RUSH_END, vm.stage)
         vm.appHidden()
         assertFalse(vm.leaveAsked)
+    }
+
+    /** A classic game over all 8 flags, the first `wrongs` answered wrong: 80 - 15 * wrongs points. */
+    private fun TestScope.playClassic(vm: GameViewModel, wrongs: Int) {
+        vm.start(classic, pools)
+        repeat(countries.size) { i ->
+            if (i < wrongs) vm.answerWrong() else vm.answerRight()
+            advanceUntilIdle()
+        }
+        assertEquals(Stage.END, vm.stage)
+    }
+
+    @Test
+    fun `Play is asked when a win beats the record, from the fifth finished game on`() = runTest(main) {
+        val vm = newViewModel()
+        var calls = 0
+        vm.requestReview = { calls++; true }
+        repeat(3) { playClassic(vm, wrongs = 2) }
+        playClassic(vm, wrongs = 1)  // beats the record, but only 4 games
+        assertEquals(0, calls)
+        playClassic(vm, wrongs = 0)  // beats it again, 5th game
+        assertEquals(1, calls)
+        assertEquals(1, reviews.asks)
+        assertEquals(5, reviews.gamesFinished)
+    }
+
+    @Test
+    fun `an ask that doesn't reach Play isn't counted`() = runTest(main) {
+        val vm = newViewModel()
+        var calls = 0
+        vm.requestReview = { calls++; false }
+        repeat(4) { playClassic(vm, wrongs = 1) }
+        playClassic(vm, wrongs = 0)
+        assertEquals(1, calls)
+        assertEquals(0, reviews.asks)
     }
 
     @Test

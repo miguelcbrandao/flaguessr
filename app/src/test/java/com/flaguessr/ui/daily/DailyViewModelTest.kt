@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -33,6 +34,7 @@ class DailyViewModelTest {
     private val main = StandardTestDispatcher()
     private val prefs = PreferenceDataStoreFactory.create(scope = storeScope) { File(folder, "test.preferences_pb") }
     private val store = DailyStore(prefs)
+    private val reviews = ReviewStore(prefs)
 
     private val countries = (0 until 12).associate { i ->
         val code = "C$i"
@@ -51,7 +53,7 @@ class DailyViewModelTest {
         folder.deleteRecursively()
     }
 
-    private fun newViewModel() = DailyViewModel(store, ReviewStore(prefs), countries, schedule) { today }.apply { open() }
+    private fun newViewModel() = DailyViewModel(store, reviews, countries, schedule) { today }.apply { open() }
 
     @Test
     fun `solving shows the end a second later and counts the day`() = runTest(main) {
@@ -126,5 +128,48 @@ class DailyViewModelTest {
         assertEquals("C1", vm.answer)
         assertEquals(emptyList(), vm.guesses)
         assertFalse(vm.showEnd)
+    }
+
+    /** Solves today's country on try `tries`, then moves to the next day. */
+    private fun TestScope.solve(tries: Int, onAsk: suspend () -> Boolean) {
+        val vm = newViewModel()
+        vm.requestReview = onAsk
+        val wrong = countries.keys.filter { it != vm.answer }
+        repeat(tries - 1) {
+            vm.guess(wrong[it])
+            advanceUntilIdle()
+        }
+        vm.guess(vm.answer)
+        advanceUntilIdle()
+        today = today.plusDays(1)
+    }
+
+    @Test
+    fun `Play is asked once, for a quick solve from the second solved day on`() = runTest(main) {
+        repeat(4) { reviews.finishGame() }
+        var calls = 0
+        val ask: suspend () -> Boolean = { calls++; true }
+        solve(1, ask)  // the first solved day
+        assertEquals(0, calls)
+        solve(4, ask)  // too many tries
+        assertEquals(0, calls)
+        solve(3, ask)
+        assertEquals(1, calls)
+        assertTrue(store.state.value.reviewAsked)
+        assertEquals(1, reviews.asks)
+        today = today.plusDays(30)
+        solve(1, ask)  // asked before: this moment never comes back
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun `a daily ask that doesn't reach Play leaves the moment open`() = runTest(main) {
+        repeat(4) { reviews.finishGame() }
+        var calls = 0
+        solve(1) { calls++; false }
+        solve(2) { calls++; false }
+        assertEquals(1, calls)
+        assertFalse(store.state.value.reviewAsked)
+        assertEquals(0, reviews.asks)
     }
 }
