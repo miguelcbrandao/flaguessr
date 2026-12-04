@@ -43,6 +43,7 @@ import com.flaguessr.core.MODES
 import com.flaguessr.core.bestOfMode
 import com.flaguessr.data.AppData
 import com.flaguessr.ui.components.InkText
+import com.flaguessr.ui.daily.DailyCard
 import com.flaguessr.ui.components.NumberText
 import com.flaguessr.ui.components.Pill
 import com.flaguessr.ui.components.PressableBox
@@ -65,6 +66,7 @@ fun HomeScreen(
     data: AppData,
     onMode: (String) -> Unit,
     onPractice: () -> Unit,
+    onDaily: () -> Unit,
     onProgress: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -81,6 +83,7 @@ fun HomeScreen(
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 Header(onProgress, onSettings)
                 Spacer(Modifier.height(14.dp))
+                DailyCard(data, onDaily)
                 Spacer(Modifier.height(26.dp))
                 SectionTitle(t("home.modes"))
                 Spacer(Modifier.height(12.dp))

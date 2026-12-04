@@ -22,6 +22,8 @@ import androidx.navigation.compose.rememberNavController
 import com.flaguessr.core.PRACTICE_SETTINGS
 import com.flaguessr.data.AppData
 import com.flaguessr.ui.components.Background
+import com.flaguessr.ui.daily.DailyScreen
+import com.flaguessr.ui.daily.DailyViewModel
 import com.flaguessr.ui.game.GameScreen
 import com.flaguessr.ui.game.GameViewModel
 import com.flaguessr.ui.game.ReviewScreen
@@ -39,6 +41,7 @@ private const val GAME = "game"
 private const val REVIEW = "review"
 private const val PROGRESS = "progress"
 private const val SETTINGS = "settings"
+private const val DAILY = "daily"
 
 /** `deviceLanguage`: the phone's language, used until the player picks one in Settings. */
 @Composable
@@ -80,6 +83,9 @@ private fun Routes(data: AppData, language: String) {
         GameViewModel(data.records, data.progress, data.mistakes, data.reviews, data.preferences)
     }
     val setups: SetupViewModel = viewModel()
+    val daily: DailyViewModel = viewModel {
+        DailyViewModel(data.daily, data.reviews, data.dailyCountries, data.schedule)
+    }
 
     fun goHome() = nav.popBackStack(HOME, inclusive = false)
     fun leaveGame(to: () -> Unit) {
@@ -98,6 +104,10 @@ private fun Routes(data: AppData, language: String) {
                 onProgress = { nav.navigate(PROGRESS) },
                 onSettings = { nav.navigate(SETTINGS) },
                 onPractice = { if (game.start(PRACTICE_SETTINGS, pools)) nav.navigate(GAME) },
+                onDaily = {
+                    daily.open()
+                    nav.navigate(DAILY)
+                },
             )
         }
         composable(SETUP) { entry ->
@@ -121,6 +131,9 @@ private fun Routes(data: AppData, language: String) {
         }
         composable(PROGRESS) {
             ProgressScreen(data, pools, onBack = { nav.popBackStack() })
+        }
+        composable(DAILY) {
+            DailyScreen(daily, data.daily, onHome = ::goHome)
         }
         composable(SETTINGS) {
             SettingsScreen(data, onBack = { nav.popBackStack() })

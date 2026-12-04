@@ -37,11 +37,14 @@ fun RaisedButton(
     radius: Dp = Dimens.CORNER_RADIUS,
     shadow: Boolean = true,
     shadowColor: Color? = null,
+    icon: ImageVector? = null,
+    alwaysSink: Boolean = false,
     sfx: String? = "click",
 ) {
     val theme = Theme.current
     val palette = theme.palette
     val modern = theme.isModern
+    val ink = color ?: palette.onPrimary
     PressableBox(
         onClick = onClick,
         modifier = modifier.height(height),
@@ -50,9 +53,13 @@ fun RaisedButton(
         border = if (modern) null else BorderStroke(2.dp, palette.border),
         shadowDepth = if (shadow || modern) 4.dp else 0.dp,
         shadowColor = shadowColor ?: if (modern) palette.primaryShadow else palette.shadow,
+        alwaysSink = alwaysSink,
         sfx = sfx,
     ) {
-        InkText(label, size, color = color ?: palette.onPrimary, bold = bold || modern)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) Icon(icon, null, Modifier.size(size.value.dp), tint = ink)
+            InkText(label, size, color = ink, bold = bold || modern)
+        }
     }
 }
 
