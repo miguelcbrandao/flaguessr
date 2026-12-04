@@ -6,6 +6,7 @@ import com.flaguessr.core.GameSettings
 import com.flaguessr.core.MISTAKES_PREFIX
 import com.flaguessr.core.PRACTICE_SETTINGS
 import com.flaguessr.core.PROGRESS_PREFIX
+import com.flaguessr.core.isWon
 import com.flaguessr.data.CodeStore
 import com.flaguessr.data.PreferenceStore
 import com.flaguessr.data.RecordStore
@@ -23,6 +24,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import java.io.File
 import java.nio.file.Files
+import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -47,6 +49,7 @@ class GameViewModelTest {
     private val progress = CodeStore(prefs, PROGRESS_PREFIX)
     private val mistakes = CodeStore(prefs, MISTAKES_PREFIX)
     private val reviews = ReviewStore(prefs)
+    private var today: LocalDate = LocalDate.of(2027, 1, 1)
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(main)
@@ -61,6 +64,7 @@ class GameViewModelTest {
     private fun TestScope.newViewModel() = GameViewModel(
         records, progress, mistakes, reviews, PreferenceStore(prefs),
         now = { testScheduler.currentTime * 1_000_000 },
+        today = { today },
     )
 
     private fun GameViewModel.answerRight() = choose(question!!.choices.indexOfFirst { it.code == question!!.country.code })
@@ -158,8 +162,8 @@ class GameViewModelTest {
     }
 
     /** A classic game over all 8 flags, the first `wrongs` answered wrong: 80 - 15 * wrongs points. */
-    private fun TestScope.playClassic(vm: GameViewModel, wrongs: Int) {
-        vm.start(classic, pools)
+    private fun TestScope.playClassic(vm: GameViewModel, wrongs: Int, settings: GameSettings = classic) {
+        vm.start(settings, pools)
         repeat(countries.size) { i ->
             if (i < wrongs) vm.answerWrong() else vm.answerRight()
             advanceUntilIdle()
@@ -190,6 +194,103 @@ class GameViewModelTest {
         playClassic(vm, wrongs = 0)
         assertEquals(1, calls)
         assertEquals(0, reviews.asks)
+        assertNull(reviews.lastAsk)
+        vm.requestReview = { calls++; true }
+        val other = GameSettings("flags", setOf(1), 10, false)
+        records.submit(other, 10)
+        playClassic(vm, wrongs = 0, settings = other)
+        assertEquals(2, calls)
+        assertEquals(1, reviews.asks)
+    }
+
+    @Test
+    fun `after an ask Play waits 15 days, and stops after 3 asks`() = runTest(main) {
+        repeat(5) { reviews.finishGame() }
+        val vm = newViewModel()
+        var calls = 0
+        vm.requestReview = { calls++; true }
+        val setups = listOf(10, 20, 50, null).map { GameSettings("flags", setOf(1), it, false) } +
+            GameSettings("flags", setOf(1), 10, true)
+        setups.forEach { records.submit(it, 10) }
+        val start = today
+        for ((days, settings) in listOf(0L, 14L, 15L, 30L, 45L).zip(setups)) {
+            today = start.plusDays(days)
+            playClassic(vm, wrongs = 0, settings = settings)
+        }
+        assertEquals(3, calls)
+        assertEquals(start.plusDays(30), reviews.lastAsk)
+    }
+
+    @Test
+    fun `a first record, a tie or a lost game with more points doesn't ask`() = runTest(main) {
+        repeat(5) { reviews.finishGame() }
+        val vm = newViewModel()
+        var calls = 0
+        vm.requestReview = { calls++; true }
+        playClassic(vm, wrongs = 0)  // first record
+        playClassic(vm, wrongs = 0)  // tie
+        assertEquals(0, calls)
+        val threeLives = GameSettings("flags", setOf(1), 10, false)
+        records.submit(threeLives, 20)
+        vm.start(threeLives, pools)
+        repeat(countries.size) { i ->
+            if (i < 5) vm.answerRight() else vm.answerWrong()
+            advanceUntilIdle()
+        }
+        assertEquals(Stage.END, vm.stage)
+        assertFalse(isWon(vm.game!!))
+        assertEquals(35, vm.score)
+        assertEquals(0, calls)
+        playClassic(vm, wrongs = 0, settings = threeLives)  // the same setup, won and beaten
+        assertEquals(1, calls)
+    }
+
+    /** A rush with `rights` right answers; the clock then runs out. */
+    private fun TestScope.playRush(vm: GameViewModel, rights: Int) {
+        vm.start(rush, pools)
+        repeat(rights) {
+            vm.answerRight()
+            testScheduler.advanceTimeBy(2_000)
+        }
+        advanceUntilIdle()
+        assertEquals(Stage.RUSH_END, vm.stage)
+        assertEquals(rights * 10, vm.score)
+    }
+
+    @Test
+    fun `a rush asks only when it beats an earlier record`() = runTest(main) {
+        repeat(5) { reviews.finishGame() }
+        val vm = newViewModel()
+        var calls = 0
+        vm.requestReview = { calls++; true }
+        playRush(vm, rights = 1)  // first record
+        playRush(vm, rights = 1)  // tie
+        assertEquals(0, calls)
+        playRush(vm, rights = 2)
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun `practice asks only when it leaves no mistakes`() = runTest(main) {
+        repeat(5) { reviews.finishGame() }
+        val vm = newViewModel()
+        var calls = 0
+        vm.requestReview = { calls++; true }
+        mistakes.add("flags", "C1")
+        mistakes.add("flags", "C2")
+        vm.start(PRACTICE_SETTINGS, pools)
+        vm.answerRight()
+        advanceUntilIdle()
+        vm.answerWrong()
+        advanceUntilIdle()
+        assertEquals(Stage.END, vm.stage)
+        assertEquals(1, mistakes.count())
+        assertEquals(0, calls)
+        vm.start(PRACTICE_SETTINGS, pools)
+        vm.answerRight()
+        advanceUntilIdle()
+        assertEquals(0, mistakes.count())
+        assertEquals(1, calls)
     }
 
     @Test

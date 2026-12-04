@@ -144,6 +144,42 @@ class DailyViewModelTest {
         today = today.plusDays(1)
     }
 
+    /** Misses today's country 10 times, then moves to the next day. */
+    private fun TestScope.lose(onAsk: suspend () -> Boolean) {
+        val vm = newViewModel()
+        vm.requestReview = onAsk
+        countries.keys.filter { it != vm.answer }.take(10).forEach {
+            vm.guess(it)
+            advanceUntilIdle()
+        }
+        assertTrue(vm.finished)
+        today = today.plusDays(1)
+    }
+
+    @Test
+    fun `the second solved day is the first that may ask`() = runTest(main) {
+        repeat(4) { reviews.finishGame() }
+        var calls = 0
+        val ask: suspend () -> Boolean = { calls++; true }
+        solve(1, ask)
+        assertEquals(0, calls)
+        solve(3, ask)
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun `a lost day doesn't ask`() = runTest(main) {
+        repeat(4) { reviews.finishGame() }
+        var calls = 0
+        val ask: suspend () -> Boolean = { calls++; true }
+        solve(1, ask)
+        solve(4, ask)
+        lose(ask)
+        assertEquals(0, calls)
+        solve(3, ask)
+        assertEquals(1, calls)
+    }
+
     @Test
     fun `Play is asked once, for a quick solve from the second solved day on`() = runTest(main) {
         repeat(4) { reviews.finishGame() }
@@ -171,5 +207,9 @@ class DailyViewModelTest {
         assertEquals(1, calls)
         assertFalse(store.state.value.reviewAsked)
         assertEquals(0, reviews.asks)
+        solve(3) { calls++; true }
+        assertEquals(2, calls)
+        assertTrue(store.state.value.reviewAsked)
+        assertEquals(1, reviews.asks)
     }
 }

@@ -58,6 +58,7 @@ class GameViewModel(
     private val reviews: ReviewStore,
     private val preferences: PreferenceStore,
     private val now: () -> Long = System::nanoTime,
+    private val today: () -> LocalDate = LocalDate::now,
 ) : ViewModel() {
     var sounds: (String) -> Unit = {}
     /** Asks Play for a review; true if the request reached Play. */
@@ -292,7 +293,7 @@ class GameViewModel(
 
     private suspend fun gameEnded(goodMoment: Boolean) {
         reviews.finishGame()
-        val today = LocalDate.now()
-        if (goodMoment && reviews.mayAsk(today) && requestReview()) reviews.asked(today)
+        val date = today()
+        if (goodMoment && reviews.mayAsk(date) && requestReview()) reviews.asked(date)
     }
 }
