@@ -14,7 +14,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val data = (application as FlaguessrApp).data
         val locales = ConfigurationCompat.getLocales(resources.configuration)
-        data.i18n.setLanguage(deviceLanguage((0 until locales.size()).map { locales[it]!!.language }))
-        setContent { App(data) }
+        val language = deviceLanguage((0 until locales.size()).map { locales[it]!!.language })
+        setContent { App(data, language) }
     }
 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -112,7 +113,7 @@ fun StyledButton(
         enabled = enabled,
         sfx = sfx,
     ) {
-        InkText(label, size, color = palette.onPrimary, bold = true, role = FontRole.TITLE)
+        InkText(label, size, Modifier.padding(horizontal = 16.dp), color = palette.onPrimary, bold = true, role = FontRole.TITLE)
     }
 }
 

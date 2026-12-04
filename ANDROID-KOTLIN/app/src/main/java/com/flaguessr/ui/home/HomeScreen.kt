@@ -61,7 +61,13 @@ private val MODE_FLAGS = mapOf("flags" to "flags/fr.png", "capitals" to "flags/i
 private var fadedIn = false
 
 @Composable
-fun HomeScreen(data: AppData, onMode: (String) -> Unit, onPractice: () -> Unit) {
+fun HomeScreen(
+    data: AppData,
+    onMode: (String) -> Unit,
+    onPractice: () -> Unit,
+    onProgress: () -> Unit,
+    onSettings: () -> Unit,
+) {
     val records by data.records.records.collectAsState()
     val codes by data.mistakes.codes.collectAsState()
     val mistakes = codes.values.sumOf { it.size }
@@ -73,7 +79,7 @@ fun HomeScreen(data: AppData, onMode: (String) -> Unit, onPractice: () -> Unit) 
     Screen {
         Column(Modifier.weight(1f).width(Dimens.CONTENT_WIDTH).padding(top = 14.dp).alpha(fade.value)) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                Header()
+                Header(onProgress, onSettings)
                 Spacer(Modifier.height(14.dp))
                 Spacer(Modifier.height(26.dp))
                 SectionTitle(t("home.modes"))
@@ -91,7 +97,7 @@ fun HomeScreen(data: AppData, onMode: (String) -> Unit, onPractice: () -> Unit) 
 }
 
 @Composable
-private fun Header() {
+private fun Header(onProgress: () -> Unit, onSettings: () -> Unit) {
     val modern = Theme.isModern
     val palette = Theme.palette
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -105,9 +111,9 @@ private fun Header() {
             InkText("Flaguessr", 36.sp, bold = true)
         }
         Row {
-            TopIconButton(Icons.Filled.BarChart, {}, description = t("home.progress"))
+            TopIconButton(Icons.Filled.BarChart, onProgress, description = t("home.progress"))
             if (modern) Spacer(Modifier.width(8.dp))
-            TopIconButton(Icons.Filled.Settings, {}, description = t("home.settings"))
+            TopIconButton(Icons.Filled.Settings, onSettings, description = t("home.settings"))
         }
     }
 }
@@ -124,6 +130,7 @@ private fun ModeCard(mode: String, best: Int?, onClick: () -> Unit) {
         fill = palette.surface,
         border = if (modern) null else BorderStroke(2.dp, palette.border),
         shadowDepth = if (modern) 4.dp else 3.dp,
+        alwaysSink = true,
     ) {
         Row(
             Modifier.padding(horizontal = if (modern) 12.dp else 14.dp, vertical = 10.dp),
@@ -178,6 +185,7 @@ private fun PracticePill(count: Int, onClick: () -> Unit) {
         border = if (modern) null else BorderStroke(2.dp, palette.textMuted),
         shadowDepth = if (modern) 3.dp else 0.dp,
         shadowColor = palette.goldShadow,
+        alwaysSink = true,
         sfx = "bong",
     ) {
         Row(
