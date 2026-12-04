@@ -8,7 +8,7 @@ CLAUDE.md
 screenshots/
 privacy/
 keystore.properties
-ANDROID-KOTLIN/.gradle/
-ANDROID-KOTLIN/.idea/
-ANDROID-KOTLIN/.kotlin/
-ANDROID-KOTLIN/local.properties
+.gradle/
+.idea/
+.kotlin/
+local.properties

@@ -7,8 +7,8 @@ import resvg_py
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ROOT / "flag_sources"
-OUTPUT = ROOT / "assets" / "flags"
-COUNTRIES_FILE = ROOT / "assets" / "countries.json"
+OUTPUT = ROOT / "app" / "src" / "main" / "assets" / "flags"
+COUNTRIES_FILE = ROOT / "app" / "src" / "main" / "assets" / "countries.json"
 WIDTH = 600
 
 with open(COUNTRIES_FILE, encoding="utf-8") as f:

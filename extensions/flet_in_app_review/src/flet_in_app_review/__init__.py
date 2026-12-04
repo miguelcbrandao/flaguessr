@@ -1,1 +1,0 @@
-from flet_in_app_review.in_app_review import InAppReview

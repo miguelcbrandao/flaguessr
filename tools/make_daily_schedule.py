@@ -12,15 +12,15 @@ import random
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
-SCHEDULE_FILE = ROOT / "assets" / "daily_schedule.json"
+SCHEDULE_FILE = ROOT / "app" / "src" / "main" / "assets" / "daily_schedule.json"
 SEED = "flaguessr-daily"
 MIN_DAYS = 3 * 366
 
 
 def possible_answers():
     """Tiers 1 and 2 that can also be guessed (Guam, Hong Kong... can't)."""
-    tiers = json.load(open(ROOT / "assets" / "difficulty.json", encoding="utf-8"))
-    data = json.load(open(ROOT / "assets" / "daily_countries.json", encoding="utf-8"))
+    tiers = json.load(open(ROOT / "app" / "src" / "main" / "assets" / "difficulty.json", encoding="utf-8"))
+    data = json.load(open(ROOT / "app" / "src" / "main" / "assets" / "daily_countries.json", encoding="utf-8"))
     return sorted(c["code"] for c in data["countries"] if tiers.get(c["code"], 3) in (1, 2))
 
 

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
-OUT = Path(__file__).parent.parent / "assets" / "images"
+OUT = Path(__file__).parent.parent / "app" / "src" / "main" / "assets" / "images"
 WIDTH, HEIGHT = 1080, 2340  # a phone at 3x
 SCALE = 3  # design pixels -> image pixels
 GRID = 18 * SCALE

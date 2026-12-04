@@ -10,7 +10,7 @@ from pathlib import Path
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
-FONTS = Path(__file__).parent.parent / "assets" / "fonts"
+FONTS = Path(__file__).parent.parent / "app" / "src" / "main" / "assets" / "fonts"
 WEIGHTS = {
     "Fredoka": {"Medium": 500, "SemiBold": 600, "Bold": 700},
     "Nunito": {"SemiBold": 600, "Bold": 700, "ExtraBold": 800},

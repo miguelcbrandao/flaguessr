@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT))
 from countries import REGIONS, load_countries  # noqa: E402
 from i18n import LANGUAGES  # noqa: E402
 
-OUT_FILE = ROOT / "assets" / "daily_countries.json"
+OUT_FILE = ROOT / "app" / "src" / "main" / "assets" / "daily_countries.json"
 
 # The 193 UN members, plus the two observer states Vatican City and Palestine.
 GUESSABLE = """
@@ -203,7 +203,7 @@ def main():
     for code, chosen in LANGUAGE_CHOICES.items():
         languages[code] = {SAME_LANGUAGE.get(c, c) for c in chosen}
 
-    raw = {c["code"]: c for c in json.load(open(ROOT / "assets" / "countries.json", encoding="utf-8"))}
+    raw = {c["code"]: c for c in json.load(open(ROOT / "app" / "src" / "main" / "assets" / "countries.json", encoding="utf-8"))}
     names = {lang: {c.code: c.name for c in load_countries(lang)} for lang in LANGUAGES}
     guessable = set(GUESSABLE)
 
