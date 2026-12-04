@@ -139,6 +139,24 @@ class GameViewModelTest {
     }
 
     @Test
+    fun `hiding the app stops a rush clock and asks, a classic game or a finished rush doesn't`() = runTest(main) {
+        val vm = newViewModel()
+        vm.start(classic, pools)
+        vm.appHidden()
+        assertFalse(vm.leaveAsked)
+        vm.start(rush, pools)
+        vm.appHidden()
+        assertTrue(vm.leaveAsked)
+        testScheduler.advanceTimeBy(10_000)
+        assertEquals(30.0, vm.clock!!.left)
+        vm.stay()
+        advanceUntilIdle()
+        assertEquals(Stage.RUSH_END, vm.stage)
+        vm.appHidden()
+        assertFalse(vm.leaveAsked)
+    }
+
+    @Test
     fun `practice needs mistakes and clears the ones answered right`() = runTest(main) {
         val vm = newViewModel()
         assertFalse(vm.start(PRACTICE_SETTINGS, pools))

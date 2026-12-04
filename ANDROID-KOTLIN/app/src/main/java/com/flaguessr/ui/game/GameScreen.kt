@@ -2,6 +2,8 @@ package com.flaguessr.ui.game
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.animation.core.EaseIn
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.tween
@@ -82,12 +84,15 @@ private const val FLAG_START_OFFSET = 0.4f
 @Composable
 fun GameScreen(vm: GameViewModel, data: AppData, onHome: () -> Unit, onBack: () -> Unit, onReview: () -> Unit) {
     val sfx = LocalSfx.current
-    LaunchedEffect(sfx) { vm.sounds = sfx }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { vm.appHidden() }
     if (vm.game == null) {  // the app was closed and reopened here: the game is gone
         LaunchedEffect(Unit) { onHome() }
         return
     }
-    BackHandler { onBack() }
+    BackHandler {
+        sfx("click")
+        onBack()
+    }
     val restart = { if (!vm.restart()) onHome() }
     Screen {
         Column(Modifier.weight(1f).width(Dimens.CONTENT_WIDTH).padding(top = 8.dp)) {

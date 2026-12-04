@@ -212,6 +212,11 @@ class GameViewModel(
         leaveAsked = true
     }
 
+    /** The app left the screen: a running clock stops and the leave question waits for the player. */
+    fun appHidden() {
+        if (clock != null && !recorded && !leaveAsked) askLeave()
+    }
+
     fun stay() {
         paused = false
         leaveAsked = false

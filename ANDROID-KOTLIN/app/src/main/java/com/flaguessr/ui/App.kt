@@ -1,11 +1,13 @@
 package com.flaguessr.ui
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -13,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -22,6 +25,7 @@ import androidx.navigation.compose.rememberNavController
 import com.flaguessr.core.PRACTICE_SETTINGS
 import com.flaguessr.data.AppData
 import com.flaguessr.ui.components.Background
+import com.flaguessr.ui.components.LocalSfx
 import com.flaguessr.ui.daily.DailyScreen
 import com.flaguessr.ui.daily.DailyViewModel
 import com.flaguessr.ui.game.GameScreen
@@ -54,7 +58,13 @@ fun App(data: AppData, deviceLanguage: String) {
     }
     val language = preferences.language ?: deviceLanguage
     data.i18n.setLanguage(language)
-    CompositionLocalProvider(LocalI18n provides data.i18n, LocalLanguage provides language) {
+    val context = LocalContext.current
+    val sounds = remember { SoundPlayer(context) }
+    DisposableEffect(Unit) { onDispose { sounds.release() } }
+    val sfx = remember { { name: String -> sounds.play(name, data.preferences.values.value.sfxVolume) } }
+    CompositionLocalProvider(
+        LocalI18n provides data.i18n, LocalLanguage provides language, LocalSfx provides sfx,
+    ) {
         FlaguessrTheme(preferences.theme) {
             SystemBarIcons(Theme.current.isDark)
             if (loaded) Routes(data, language) else Background {}
@@ -86,6 +96,21 @@ private fun Routes(data: AppData, language: String) {
     val daily: DailyViewModel = viewModel {
         DailyViewModel(data.daily, data.reviews, data.dailyCountries, data.schedule)
     }
+    val activity = LocalContext.current as Activity
+    val sfx = LocalSfx.current
+    SideEffect {
+        game.sounds = sfx
+        daily.sounds = sfx
+        game.requestReview = { requestPlayReview(activity) }
+        daily.requestReview = { requestPlayReview(activity) }
+    }
+
+    /** The system back plays the click, like the app's own back buttons. */
+    @Composable
+    fun BackClick() = BackHandler {
+        sfx("click")
+        nav.popBackStack()
+    }
 
     fun goHome() = nav.popBackStack(HOME, inclusive = false)
     fun leaveGame(to: () -> Unit) {
@@ -111,6 +136,7 @@ private fun Routes(data: AppData, language: String) {
             )
         }
         composable(SETUP) { entry ->
+            BackClick()
             val mode = entry.arguments?.getString("mode") ?: return@composable
             SetupScreen(
                 setups.states.getValue(mode), pools.getValue(mode), data,
@@ -127,15 +153,19 @@ private fun Routes(data: AppData, language: String) {
             )
         }
         composable(REVIEW) {
+            BackClick()
             ReviewScreen(game, onBack = { nav.popBackStack() }, onGone = ::goHome)
         }
         composable(PROGRESS) {
+            BackClick()
             ProgressScreen(data, pools, onBack = { nav.popBackStack() })
         }
         composable(DAILY) {
+            BackClick()
             DailyScreen(daily, data.daily, onHome = ::goHome)
         }
         composable(SETTINGS) {
+            BackClick()
             SettingsScreen(data, onBack = { nav.popBackStack() })
         }
     }
