@@ -23,7 +23,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true  // drops the unused icons and code: a much smaller APK
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // The Flet APKs were signed with this PC's debug key; updates need the same one.
             signingConfig = signingConfigs.getByName("debug")
         }
