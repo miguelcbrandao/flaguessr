@@ -12,8 +12,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 
 /** A set of country codes per mode on the device: progress or mistakes, by prefix. */
-class CodeStore(private val prefs: DataStore<Preferences>, private val prefix: String) {
-    private val _codes = MutableStateFlow(MODES.associateWith { emptySet<String>() })
+class CodeStore(
+    private val prefs: DataStore<Preferences>,
+    private val prefix: String,
+    private val modes: List<String> = MODES,
+) {
+    private val _codes = MutableStateFlow(modes.associateWith { emptySet<String>() })
     val codes: StateFlow<Map<String, Set<String>>> = _codes
 
     private fun key(mode: String) = stringPreferencesKey(prefix + mode)
@@ -21,7 +25,7 @@ class CodeStore(private val prefs: DataStore<Preferences>, private val prefix: S
     /** Read every mode's codes into memory. Call once when the app starts. */
     suspend fun load() {
         val saved = prefs.data.first()
-        _codes.value = MODES.associateWith { decode(saved[key(it)]) }
+        _codes.value = modes.associateWith { decode(saved[key(it)]) }
     }
 
     fun known(mode: String): Set<String> = _codes.value.getValue(mode)
@@ -43,7 +47,7 @@ class CodeStore(private val prefs: DataStore<Preferences>, private val prefix: S
 
     /** Forget every mode's codes, on the device and in memory. */
     suspend fun clear() {
-        prefs.edit { all -> MODES.forEach { all.remove(key(it)) } }
-        _codes.value = MODES.associateWith { emptySet() }
+        prefs.edit { all -> modes.forEach { all.remove(key(it)) } }
+        _codes.value = modes.associateWith { emptySet() }
     }
 }

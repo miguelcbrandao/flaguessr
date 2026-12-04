@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.flaguessr.core.GUESS
 import com.flaguessr.core.MODES
 import com.flaguessr.core.bestOfMode
 import com.flaguessr.data.AppData
@@ -56,7 +57,9 @@ import com.flaguessr.ui.theme.Dimens
 import com.flaguessr.ui.theme.Theme
 import com.flaguessr.ui.theme.assetImage
 
-private val MODE_FLAGS = mapOf("flags" to "flags/fr.png", "capitals" to "flags/it.png", "match" to "flags/mx.png")
+private val MODE_FLAGS = mapOf(
+    "flags" to "flags/fr.png", "capitals" to "flags/it.png", "match" to "flags/mx.png", GUESS to "flags/jp.png",
+)
 
 /** Faded in once per app start, like the Flet app's first screen. */
 private var fadedIn = false
@@ -67,10 +70,12 @@ fun HomeScreen(
     onMode: (String) -> Unit,
     onPractice: () -> Unit,
     onDaily: () -> Unit,
+    onGuess: () -> Unit,
     onProgress: () -> Unit,
     onSettings: () -> Unit,
 ) {
     val records by data.records.records.collectAsState()
+    val guess by data.guess.state.collectAsState()
     val codes by data.mistakes.codes.collectAsState()
     val mistakes = codes.values.sumOf { it.size }
     val fade = remember { Animatable(if (fadedIn) 1f else 0f) }
@@ -88,7 +93,12 @@ fun HomeScreen(
                 SectionTitle(t("home.modes"))
                 Spacer(Modifier.height(12.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    for (mode in MODES) ModeCard(mode, bestOfMode(records, mode)) { onMode(mode) }
+                    for (mode in MODES) {
+                        val best = bestOfMode(records, mode)
+                        ModeCard(mode, best?.takeIf { it > 0 }?.let { t("game.best", "best" to it) }) { onMode(mode) }
+                    }
+                    val streak = guess.streak.best
+                    ModeCard(GUESS, streak.takeIf { it > 0 }?.let { t("guess.best", "n" to it) }, onGuess)
                 }
             }
             Box(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 28.dp), contentAlignment = Alignment.Center) {
@@ -122,7 +132,7 @@ private fun Header(onProgress: () -> Unit, onSettings: () -> Unit) {
 }
 
 @Composable
-private fun ModeCard(mode: String, best: Int?, onClick: () -> Unit) {
+private fun ModeCard(mode: String, best: String?, onClick: () -> Unit) {
     val palette = Theme.palette
     val modern = Theme.isModern
     val shape = RoundedCornerShape(if (modern) 20.dp else Dimens.CORNER_RADIUS)
@@ -163,15 +173,15 @@ private fun ModeCard(mode: String, best: Int?, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ModeLines(mode: String, best: Int?, modifier: Modifier) {
+private fun ModeLines(mode: String, best: String?, modifier: Modifier) {
     val palette = Theme.palette
     val modern = Theme.isModern
     Column(modifier) {
         InkText(t("mode.$mode"), 22.sp, bold = modern)
-        if (best != null && best > 0) {
+        if (best != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.EmojiEvents, null, Modifier.size(15.dp), tint = if (modern) palette.gold else palette.textMuted)
-                NumberText(t("game.best", "best" to best), 13.sp, color = palette.textMuted, bold = modern)
+                NumberText(best, 13.sp, color = palette.textMuted, bold = modern)
             }
         }
     }

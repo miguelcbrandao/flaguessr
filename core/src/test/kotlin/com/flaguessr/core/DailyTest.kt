@@ -170,7 +170,9 @@ class DailyTest {
     @Test
     fun `points go down with each try`() {
         assertEquals(Daily.POINTS, (1..Daily.MAX_TRIES).map { points(it) })
-        assertEquals(1000, points(1))
+        assertEquals(1200, points(1))
+        assertEquals(1000, points(3))
+        assertEquals(750, points(4))
         assertEquals(50, points(Daily.MAX_TRIES))
         assertEquals(0, points(null))
     }
@@ -195,9 +197,9 @@ class DailyTest {
     @Test
     fun `sharing never shows the country`() {
         val text = shareText(122, listOf("FR", "BR", "PE"), "PE", countries)
-        assertEquals(listOf("Flaguessr #123 · 3/10", "🟥🟥🟥↙️", "🟩🟩🟥⬅️", "🟩🟩🟩🎯"), text.lines())
+        assertEquals(listOf("Flaguessr #123 · 3/12", "🟥🟥🟥↙️", "🟩🟩🟥⬅️", "🟩🟩🟩🎯"), text.lines())
         assertFalse("Peru" in text)
-        assertTrue(shareText(0, listOf("BR"), "PE", countries).startsWith("Flaguessr #1 · X/10"))
+        assertTrue(shareText(0, listOf("BR"), "PE", countries).startsWith("Flaguessr #1 · X/12"))
     }
 
     // ---------- Streak ----------

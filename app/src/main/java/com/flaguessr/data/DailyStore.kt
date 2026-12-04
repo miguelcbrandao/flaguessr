@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.flaguessr.core.Daily
 import com.flaguessr.core.Stats
 import com.flaguessr.core.addResult
 import com.flaguessr.core.todaysGuesses
@@ -96,8 +97,15 @@ class DailyStore(private val prefs: DataStore<Preferences>) {
                 played = json.getValue("played").jsonPrimitive.int,
                 lastPlayed = json["last_played"]?.jsonPrimitive?.intOrNull,
                 lastSolved = json["last_solved"]?.jsonPrimitive?.intOrNull,
-                solves = json.getValue("solves").jsonArray.map { it.jsonPrimitive.int },
+                solves = padSolves(json.getValue("solves").jsonArray.map { it.jsonPrimitive.int }),
             )
+        }
+
+        /** Stats saved with fewer tries keep their failed count in the last slot. */
+        private fun padSolves(solves: List<Int>): List<Int> {
+            val size = Daily.MAX_TRIES + 1
+            if (solves.size >= size || solves.isEmpty()) return solves
+            return solves.dropLast(1) + List(size - solves.size) { 0 } + solves.last()
         }
     }
 }

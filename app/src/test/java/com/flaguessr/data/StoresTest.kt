@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import com.flaguessr.core.GameSettings
 import com.flaguessr.core.PROGRESS_PREFIX
 import com.flaguessr.core.Preferences as Prefs
+import com.flaguessr.core.Daily
 import com.flaguessr.core.Stats
 import com.flaguessr.core.addResult
 import kotlinx.coroutines.CoroutineScope
@@ -148,6 +149,16 @@ class StoresTest {
         val stats = addResult(Stats(), 4, null)
         assertEquals(stats, DailyStore.decodeStats(DailyStore.encodeStats(stats)))
         assertEquals(Stats(), DailyStore.decodeStats(DailyStore.encodeStats(Stats())))
+    }
+
+    @Test
+    fun `stats saved with 10 tries keep their misses as misses`() {
+        val old = """{"streak":1,"best_streak":2,"played":5,"last_played":4,"last_solved":4,"solves":[1,0,0,0,0,0,0,0,0,1,3]}"""
+        val solves = DailyStore.decodeStats(old).solves
+        assertEquals(Daily.MAX_TRIES + 1, solves.size)
+        assertEquals(1, solves[9])
+        assertEquals(0, solves[10])
+        assertEquals(3, solves[Daily.FAILED])
     }
 
     @Test

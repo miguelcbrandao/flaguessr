@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.flaguessr.core.Country
+import com.flaguessr.core.GUESS
 import com.flaguessr.core.MODES
 import com.flaguessr.core.REGION_NAMES
 import com.flaguessr.core.regionLabel
@@ -69,7 +70,7 @@ fun ProgressScreen(data: AppData, pools: Map<String, List<Country>>, onBack: () 
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Segmented(42.dp, Modifier.fillMaxWidth()) {
-                for (option in MODES) {
+                for (option in MODES + GUESS) {
                     val label = t("mode.$option")
                     Segment(option == mode, { mode = option }, weight = label.length.toFloat()) { ink ->
                         InkText(label, 16.sp, color = ink, bold = Theme.isModern, maxLines = 1, overflow = TextOverflow.Clip)

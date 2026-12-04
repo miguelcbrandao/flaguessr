@@ -1,5 +1,6 @@
 package com.flaguessr.ui.theme
 
+import com.flaguessr.core.GUESS
 import com.flaguessr.core.MODES
 import com.flaguessr.core.REGION_NAMES
 import com.flaguessr.core.ThemeNames
@@ -21,7 +22,7 @@ class ThemeTest {
         for ((name, palette) in THEMES) {
             assertTrue(File(assets, palette.background).exists(), name)
             assertTrue(palette.faded > 0 && palette.faded < 1, name)
-            assertEquals(MODES.toSet(), palette.modeColors.keys, name)
+            assertEquals(MODES.toSet() + GUESS, palette.modeColors.keys, name)
             assertEquals(REGION_NAMES.toSet(), palette.regionColors.keys, name)
             assertEquals(3, palette.difficulty.size, name)
         }

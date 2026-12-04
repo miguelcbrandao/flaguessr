@@ -22,12 +22,12 @@ import kotlin.math.sqrt
 import kotlin.math.tan
 import kotlin.math.withSign
 
-/** The daily challenge: guess today's country in up to 10 tries, helped by hints.
+/** The daily challenge: guess today's country in up to 12 tries, helped by hints.
  *  Pure rules; the data comes from assets/daily_countries.json and daily_schedule.json. */
 object Daily {
     val LAUNCH: LocalDate = LocalDate.of(2026, 12, 2)  // day #1; changing it changes every day's country
-    const val MAX_TRIES = 10
-    val POINTS = listOf(1000, 750, 600, 500, 400, 300, 200, 150, 100, 50)
+    const val MAX_TRIES = 12
+    val POINTS = listOf(1200, 1100, 1000, 750, 600, 500, 400, 300, 200, 150, 100, 50)
     const val MAX_SUGGESTIONS = 6
     const val EARTH_RADIUS_KM = 6371.0
     val DIRECTIONS = listOf("north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west")
@@ -83,7 +83,7 @@ fun answerOf(day: Int, schedule: List<String>): String = schedule[day % schedule
 /** Until the next local midnight, when a new country comes. */
 fun timeToNext(now: LocalDateTime): Duration = Duration.between(now, now.toLocalDate().plusDays(1).atStartOfDay())
 
-/** Points for solving on try `tries` (1-10); null = not solved. */
+/** Points for solving on try `tries` (1-12); null = not solved. */
 fun points(tries: Int?): Int = if (tries != null && tries > 0) Daily.POINTS[tries - 1] else 0
 
 // ---------- Search ----------
@@ -223,7 +223,7 @@ fun formatKm(km: Int, thousands: String): String = String.format(Locale.US, "%,d
 fun todaysGuesses(savedDay: Int?, saved: List<String>, today: Int): List<String> =
     if (savedDay == today) saved.toList() else emptyList()
 
-/** The try (1-10) that found the answer, or null. */
+/** The try (1-12) that found the answer, or null. */
 fun solvedOn(guesses: List<String>, answer: String): Int? = guesses.indexOf(answer).takeIf { it >= 0 }?.plus(1)
 
 fun isFinished(guesses: List<String>, answer: String): Boolean = answer in guesses || guesses.size >= Daily.MAX_TRIES
@@ -253,7 +253,7 @@ data class Stats(
     val played: Int = 0,
     val lastPlayed: Int? = null,  // day index
     val lastSolved: Int? = null,
-    val solves: List<Int> = List(Daily.MAX_TRIES + 1) { 0 },  // tries 1-10, failed
+    val solves: List<Int> = List(Daily.MAX_TRIES + 1) { 0 },  // tries 1-12, failed
 )
 
 /** Counts a finished day once; a failed day breaks the streak. */

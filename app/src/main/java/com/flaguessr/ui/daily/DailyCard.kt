@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.flaguessr.core.Daily
 import androidx.compose.ui.unit.sp
 import com.flaguessr.core.answerOf
 import com.flaguessr.core.dayIndex
@@ -99,7 +100,7 @@ fun DailyCard(data: AppData, onPlay: () -> Unit) {
                 }
             }
             if (!isFinished(guesses, answer)) {
-                InkText(t("daily.intro"), 15.sp, color = muted)
+                InkText(t("daily.intro", "max" to Daily.MAX_TRIES), 15.sp, color = muted)
                 RaisedButton(
                     t("daily.play"), onPlay, Modifier.fillMaxWidth(), fill = palette.gold, color = palette.onGold,
                     height = 50.dp, size = 22.sp, bold = true, radius = 14.dp, shadow = false,

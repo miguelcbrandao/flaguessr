@@ -228,7 +228,7 @@ private fun General(data: AppData) {
                         coroutineScope {
                             listOf(
                                 async { data.records.clear() }, async { data.progress.clear() },
-                                async { data.mistakes.clear() }, async { data.daily.clear() },
+                                async { data.mistakes.clear() }, async { data.daily.clear() }, async { data.guess.clear() },
                             ).awaitAll()
                         }
                         asking = false

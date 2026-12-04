@@ -29,6 +29,8 @@ import com.flaguessr.ui.components.LocalSfx
 import com.flaguessr.ui.daily.DailyScreen
 import com.flaguessr.ui.daily.DailyViewModel
 import com.flaguessr.ui.game.GameScreen
+import com.flaguessr.ui.guess.GuessScreen
+import com.flaguessr.ui.guess.GuessViewModel
 import com.flaguessr.ui.game.GameViewModel
 import com.flaguessr.ui.game.ReviewScreen
 import com.flaguessr.ui.home.HomeScreen
@@ -46,6 +48,7 @@ private const val REVIEW = "review"
 private const val PROGRESS = "progress"
 private const val SETTINGS = "settings"
 private const val DAILY = "daily"
+private const val GUESS_ROUTE = "guess"
 
 /** `deviceLanguage`: the phone's language, used until the player picks one in Settings. */
 @Composable
@@ -96,11 +99,15 @@ private fun Routes(data: AppData, language: String) {
     val daily: DailyViewModel = viewModel {
         DailyViewModel(data.daily, data.reviews, data.dailyCountries, data.schedule)
     }
+    val guess: GuessViewModel = viewModel {
+        GuessViewModel(data.guess, data.progress, data.reviews, data.dailyCountries, data.guessAnswers)
+    }
     val activity = LocalContext.current as Activity
     val sfx = LocalSfx.current
     SideEffect {
         game.sounds = sfx
         daily.sounds = sfx
+        guess.sounds = sfx
         game.requestReview = { requestPlayReview(activity) }
         daily.requestReview = { requestPlayReview(activity) }
     }
@@ -133,6 +140,10 @@ private fun Routes(data: AppData, language: String) {
                     daily.open()
                     nav.navigate(DAILY)
                 },
+                onGuess = {
+                    guess.open()
+                    nav.navigate(GUESS_ROUTE)
+                },
             )
         }
         composable(SETUP) { entry ->
@@ -163,6 +174,10 @@ private fun Routes(data: AppData, language: String) {
         composable(DAILY) {
             BackClick()
             DailyScreen(daily, data.daily, onHome = ::goHome)
+        }
+        composable(GUESS_ROUTE) {
+            BackClick()
+            GuessScreen(guess, data.guess, onHome = ::goHome)
         }
         composable(SETTINGS) {
             BackClick()

@@ -3,11 +3,14 @@ package com.flaguessr.data
 import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
 import com.flaguessr.core.Country
+import com.flaguessr.core.GUESS
 import com.flaguessr.core.I18n
+import com.flaguessr.core.MODES
 import com.flaguessr.core.MISTAKES_PREFIX
 import com.flaguessr.core.PROGRESS_PREFIX
 import com.flaguessr.core.loadCountries
 import com.flaguessr.core.loadDailyCountries
+import com.flaguessr.core.guessAnswers
 import com.flaguessr.core.loadSchedule
 import com.flaguessr.core.withCapitals
 import kotlinx.coroutines.async
@@ -23,19 +26,26 @@ class AppData(context: Context) {
 
     private val prefs = context.applicationContext.dataStore
     val records = RecordStore(prefs)
-    val progress = CodeStore(prefs, PROGRESS_PREFIX)
+    val progress = CodeStore(prefs, PROGRESS_PREFIX, MODES + GUESS)
     val mistakes = CodeStore(prefs, MISTAKES_PREFIX)
     val daily = DailyStore(prefs)
+    val guess = GuessStore(prefs)
     val reviews = ReviewStore(prefs)
     val preferences = PreferenceStore(prefs)
 
     val dailyCountries by lazy { loadDailyCountries(assets) }
     val schedule by lazy { loadSchedule(assets) }
+    val guessAnswers by lazy { guessAnswers(schedule) }
 
-    /** Each mode's countries in `language`: Capitals leaves out the places without a capital. */
+    /** Each mode's countries in `language`: Capitals leaves out the places without a capital,
+     *  Country Guess has only its answers. */
     fun pools(language: String): Map<String, List<Country>> {
         val countries = loadCountries(assets, i18n, language)
-        return mapOf("flags" to countries, "capitals" to withCapitals(countries), "match" to countries)
+        val answers = guessAnswers.toSet()
+        return mapOf(
+            "flags" to countries, "capitals" to withCapitals(countries), "match" to countries,
+            GUESS to countries.filter { it.code in answers },
+        )
     }
 
     private var loaded = false
@@ -46,7 +56,7 @@ class AppData(context: Context) {
         coroutineScope {
             listOf(
                 async { records.load() }, async { progress.load() }, async { mistakes.load() },
-                async { daily.load() }, async { reviews.load() }, async { preferences.load() },
+                async { daily.load() }, async { guess.load() }, async { reviews.load() }, async { preferences.load() },
             ).awaitAll()
         }
         loaded = true

@@ -36,7 +36,7 @@ class DailyViewModelTest {
     private val store = DailyStore(prefs)
     private val reviews = ReviewStore(prefs)
 
-    private val countries = (0 until 12).associate { i ->
+    private val countries = (0 until 14).associate { i ->
         val code = "C$i"
         code to DailyCountry(code, mapOf("en" to "Country $i"), emptyMap(), "Europe", emptySet(), emptySet(), i.toDouble(), 0.0)
     }
@@ -86,9 +86,9 @@ class DailyViewModelTest {
     }
 
     @Test
-    fun `ten misses end the day as failed`() = runTest(main) {
+    fun `twelve misses end the day as failed`() = runTest(main) {
         val vm = newViewModel()
-        for (i in 2 until 12) {
+        for (i in 2 until 14) {
             vm.guess("C$i")
             advanceUntilIdle()
         }
@@ -144,11 +144,11 @@ class DailyViewModelTest {
         today = today.plusDays(1)
     }
 
-    /** Misses today's country 10 times, then moves to the next day. */
+    /** Misses today's country 12 times, then moves to the next day. */
     private fun TestScope.lose(onAsk: suspend () -> Boolean) {
         val vm = newViewModel()
         vm.requestReview = onAsk
-        countries.keys.filter { it != vm.answer }.take(10).forEach {
+        countries.keys.filter { it != vm.answer }.take(Daily.MAX_TRIES).forEach {
             vm.guess(it)
             advanceUntilIdle()
         }
